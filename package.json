@@ -1,0 +1,24 @@
+{
+  "name": "ypsi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/abril-fatface": "^6.0.0",
+    "@fontsource/big-shoulders-display": "^6.0.0",
+    "@fontsource/oswald": "^6.0.0",
+    "@fontsource/public-sans": "^6.0.0",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.180.0"
+  }
+}

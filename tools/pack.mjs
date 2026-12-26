@@ -1,0 +1,6 @@
+import {NodeIO,Logger} from '@gltf-transform/core'; import {KHRONOS_EXTENSIONS} from '@gltf-transform/extensions'; import {weld,quantize,dedup,prune} from '@gltf-transform/functions'; import fs from 'fs';
+const io=new NodeIO().registerExtensions(KHRONOS_EXTENSIONS);
+for(const n of (process.argv[2]?.split(',')??['town','kit'])){const d=await io.read(`assets/${n}.glb`);d.setLogger(new Logger(Logger.Verbosity.SILENT));
+ // texture coordinates are stored as uv/64 in 16 bits; materials.js scales them back up
+ for(const m of d.getRoot().listMeshes())for(const p of m.listPrimitives()){const a=p.getAttribute('TEXCOORD_0');if(!a)continue;const s=a.getArray(),o=new Int16Array(s.length);for(let i=0;i<s.length;i+=2)for(let k=0;k<2;k++)o[i+k]=Math.max(-32767,Math.min(32767,Math.round(s[i+k]/64*32767)));p.setAttribute('TEXCOORD_0',d.createAccessor().setType('VEC2').setArray(o).setNormalized(true).setBuffer(a.getBuffer()))}
+ await d.transform(weld(),quantize({pattern:/^(POSITION|NORMAL|COLOR)(_\d+)?$/,quantizePosition:n=='town'?16:14,quantizeNormal:8,quantizeColor:8,quantizationVolume:'mesh'}),prune({keepAttributes:true,keepLeaves:true}));await io.write(`assets/${n}.glb`,d);console.log(n,(fs.statSync(`assets/${n}.glb`).size/1e6).toFixed(2),'MB')}
