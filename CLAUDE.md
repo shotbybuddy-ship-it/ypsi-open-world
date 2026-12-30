@@ -11,7 +11,8 @@ This repo holds **two games**. Know which one you are working on.
 Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, built in Unity WebGL. Later it grows into separate city servers (Lil Detroit, Lil Lansing), so keep city data apart from game code.
 
 - [x] **Step 1:** Unity project, folders, and a drivable test scene
-- [ ] **Later (order not decided):** real Ypsi streets and buildings from `data/`, walking and getting in and out of cars, UI, multiplayer servers, more cities
+- [x] **Step 2:** real Ypsilanti roads (flat) and a tested browser build
+- [ ] **Later (order not decided):** buildings, hills and the river, walking and getting in and out of cars, UI, multiplayer servers, more cities
 
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
@@ -30,29 +31,38 @@ lil-ypsi-unity/Assets/
   Settings/              URP quality settings (web uses "Mobile")
   _Project/              everything we make
     Scripts/Core/        shared game code (empty so far)
-    Scripts/MapData/     will load the Ypsi map (empty so far)
+    Scripts/MapData/     CityRoads (one city's streets), RoadMeshBuilder
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip
     Scripts/Player/      PlayerCarInput (keyboard), FollowCamera
     Scripts/UI/          (empty so far)
     Prefabs/             TestCar
-    Data/                (empty so far)
+    Data/Ypsi/           road data and meshes, made by the importer. One folder per city.
     Materials/           plain colours
-    Scenes/              TestDrive
+    Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
+    Editor/              the "Lil Ypsi" menu: road importer, web build
     Tests/PlayMode/      automatic drive tests
 ```
 
 - `CarController` never reads the keyboard. Anything can drive it through `SetInput(throttle, steer, brake)`, so AI and network players can use it later.
 - Game code is in the `LilYpsi` assembly. Add new package references to `Scripts/LilYpsi.asmdef`.
 
-### TestDrive controls
+### Real roads
+- Unity menu **Lil Ypsi > Import Ypsi Roads** reads `data/world.json` (never writes to it) and refreshes `Data/Ypsi/`. Do not edit those files by hand.
+- Everything is **flat** for now: no hills, river, bridges, sidewalks or buildings yet.
+- Road names and positions are real. Widths are estimates (`tools/prep_map.py` works them out mostly from lane counts), and the dashed yellow lines are made up.
+- Start point: E Cross St in Depot Town, facing east.
+
+### Driving controls
 W/S go and reverse, A/D steer (arrow keys work too), Space brake, R start over.
 
-### Web build settings
+### Web build
+- Unity menu **Lil Ypsi > Build Web Version** makes `lil-ypsi-unity/Builds/Web` (not saved in Git). The first build takes about 7 minutes.
+- It needs a web server to run; double-clicking `index.html` will not work. It is **not published anywhere yet**.
 - Brotli compression with the **decompression fallback on**, because GitHub Pages cannot send the header Brotli needs.
 - Engine code stripping on, managed stripping Medium. If something works in the editor but not in the browser, suspect stripping first.
 - Memory starts at 128 MB and grows up to 2048 MB. Exceptions: explicitly thrown only.
 
-### Run the tests (close the Unity editor first)
+### Run the tests (close the Unity editor first, or run them on a copy of the project)
 ```powershell
 & "C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe" -batchmode -projectPath lil-ypsi-unity -buildTarget WebGL -runTests -testPlatform PlayMode -testResults "$env:TEMP\ypsi-tests.xml" -logFile "$env:TEMP\ypsi-tests.log" | Out-Null
 ```
@@ -66,7 +76,7 @@ From SEMCOG open data. Metres, x = east, y = up, **z = south**, origin 29 E Cros
 | Key | Count | What it holds |
 |---|---|---|
 | `buildings` | 1556 | `p` outline, `h` height, `st` storeys, `yr` year built (1479 have one), `t` use code, `a` address, `nr` non-residential amount, `c` centre |
-| `roads` | 329 (94 names) | `n` name, `p` centre line, `w` width, `lanes`, `nfc` road class, `paser` pavement condition, `town` |
+| `roads` | 329 (94 names) | `n` name, `p` centre line, `w` width (estimated), `lanes`, `nfc` road class, `paser` pavement condition, `town` |
 | `walks` | 2324 | `p` line, `t` type (such as sidewalk), `w` width |
 | `rail` | 13 | track lines |
 | `west`, `east` | 84 points each | Huron River banks |

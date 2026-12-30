@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/YpsiStreets.unity
+    guid: 1a2ffd35f43a44849b595a9646d7e829
+  - enabled: 1
     path: Assets/_Project/Scenes/TestDrive.unity
     guid: 6dc502fb864293842b3ce2f1c16a7198
   m_configObjects:

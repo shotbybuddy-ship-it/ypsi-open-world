@@ -1,0 +1,7 @@
+{
+    "name": "LilYpsi.Editor",
+    "rootNamespace": "LilYpsi.EditorTools",
+    "references": ["LilYpsi"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

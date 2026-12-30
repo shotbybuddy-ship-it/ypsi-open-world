@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace LilYpsi.MapData
+{
+    /// <summary>Turns road centre lines into flat meshes: one for the asphalt, one for the painted lines.</summary>
+    public static class RoadMeshBuilder
+    {
+        const int CapSides = 16;
+        const float DashLength = 3f, DashGap = 9f, LineWidth = 0.15f;
+        const float NarrowestPaintedRoad = 7.5f;
+
+        public static Mesh Asphalt(CityRoads city, float height)
+        {
+            var shape = new Shape(height);
+            foreach (CityRoads.Road road in city.roads)
+            {
+                Strip(shape, road.points, road.width);
+                // Round ends fill the notch where two pieces of road meet at an angle.
+                Disc(shape, road.points[0], road.width / 2f);
+                Disc(shape, road.points[^1], road.width / 2f);
+            }
+            return shape.ToMesh(city.cityName + " Asphalt");
+        }
+
+        /// <summary>Dashed yellow centre lines on two-way streets, left out at intersections.</summary>
+        public static Mesh CentreLines(CityRoads city, float height)
+        {
+            var shape = new Shape(height);
+            Dictionary<Vector2Int, float> junctions = Junctions(city);
+            foreach (CityRoads.Road road in city.roads)
+            {
+                if (road.lanes < 2 || road.roadClass == 0 || road.width < NarrowestPaintedRoad) continue;
+
+                float length = Length(road.points);
+                float start = Clearance(junctions, road.points[0]);
+                float end = length - Clearance(junctions, road.points[^1]);
+                for (float s = start; s + DashLength <= end; s += DashLength + DashGap)
+                    Strip(shape, new[] { At(road.points, s), At(road.points, s + DashLength) }, LineWidth);
+            }
+            return shape.ToMesh(city.cityName + " Centre Lines");
+        }
+
+        // Spots where three or more road ends meet, with the widest road there.
+        static Dictionary<Vector2Int, float> Junctions(CityRoads city)
+        {
+            var count = new Dictionary<Vector2Int, int>();
+            var widest = new Dictionary<Vector2Int, float>();
+            foreach (CityRoads.Road road in city.roads)
+                foreach (Vector2 end in new[] { road.points[0], road.points[^1] })
+                {
+                    Vector2Int key = Key(end);
+                    count[key] = count.GetValueOrDefault(key) + 1;
+                    widest[key] = Mathf.Max(widest.GetValueOrDefault(key), road.width);
+                }
+            foreach (KeyValuePair<Vector2Int, int> c in count)
+                if (c.Value < 3) widest.Remove(c.Key);
+            return widest;
+        }
+
+        static float Clearance(Dictionary<Vector2Int, float> junctions, Vector2 end) =>
+            junctions.TryGetValue(Key(end), out float width) ? width / 2f + 4f : DashGap / 2f;
+
+        static Vector2Int Key(Vector2 p) => Vector2Int.RoundToInt(p);
+
+        static float Length(Vector2[] points)
+        {
+            float length = 0f;
+            for (int i = 1; i < points.Length; i++) length += Vector2.Distance(points[i - 1], points[i]);
+            return length;
+        }
+
+        static Vector2 At(Vector2[] points, float distance)
+        {
+            for (int i = 1; i < points.Length; i++)
+            {
+                float piece = Vector2.Distance(points[i - 1], points[i]);
+                if (distance <= piece) return Vector2.Lerp(points[i - 1], points[i], distance / piece);
+                distance -= piece;
+            }
+            return points[^1];
+        }
+
+        static void Strip(Shape shape, Vector2[] points, float width)
+        {
+            int first = shape.Count;
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector2 before = i > 0 ? (points[i] - points[i - 1]).normalized : Vector2.zero;
+                Vector2 after = i < points.Length - 1 ? (points[i + 1] - points[i]).normalized : Vector2.zero;
+                Vector2 along = (before + after).normalized;
+                if (along == Vector2.zero) along = after;
+                // On a bend, reach out further so the road keeps its width. Capped for sharp corners.
+                float stretch = 1f / Mathf.Max(0.5f, Vector2.Dot(along, i > 0 ? before : after));
+                Vector2 right = new Vector2(along.y, -along.x) * (width / 2f * stretch);
+                shape.Add(points[i] - right);
+                shape.Add(points[i] + right);
+                if (i == 0) continue;
+                int v = first + i * 2;
+                shape.Triangle(v - 2, v, v - 1);
+                shape.Triangle(v - 1, v, v + 1);
+            }
+        }
+
+        static void Disc(Shape shape, Vector2 centre, float radius)
+        {
+            int first = shape.Count;
+            shape.Add(centre);
+            for (int i = 0; i < CapSides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / CapSides;
+                shape.Add(centre + new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * radius);
+                shape.Triangle(first, first + 1 + i, first + 1 + (i + 1) % CapSides);
+            }
+        }
+
+        class Shape
+        {
+            readonly float height;
+            readonly List<Vector3> vertices = new();
+            readonly List<int> triangles = new();
+
+            public Shape(float height) => this.height = height;
+            public int Count => vertices.Count;
+            public void Add(Vector2 p) => vertices.Add(new Vector3(p.x, height, p.y));
+
+            public void Triangle(int a, int b, int c)
+            {
+                triangles.Add(a);
+                triangles.Add(b);
+                triangles.Add(c);
+            }
+
+            public Mesh ToMesh(string name)
+            {
+                var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+                mesh.SetVertices(vertices);
+                mesh.SetTriangles(triangles, 0);
+                var normals = new Vector3[vertices.Count];
+                System.Array.Fill(normals, Vector3.up);
+                mesh.SetNormals(normals);
+                mesh.RecalculateBounds();
+                return mesh;
+            }
+        }
+    }
+}

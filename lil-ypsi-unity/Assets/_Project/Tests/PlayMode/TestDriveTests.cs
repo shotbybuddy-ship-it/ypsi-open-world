@@ -1,46 +1,15 @@
 using System.Collections;
-using System.IO;
-using LilYpsi.Vehicles;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace LilYpsi.Tests
 {
     /// <summary>Opens the TestDrive scene and drives it with pretend key presses.</summary>
-    public class TestDriveTests
+    public class TestDriveTests : DrivingTest
     {
-        CarController car;
-        Rigidbody body;
-        Keyboard keyboard;
-
-        [UnitySetUp]
-        public IEnumerator OpenScene()
-        {
-            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-#if UNITY_EDITOR
-            InputSystem.settings.editorInputBehaviorInPlayMode =
-                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-#endif
-            keyboard = InputSystem.AddDevice<Keyboard>();
-            yield return SceneManager.LoadSceneAsync("TestDrive");
-            car = Object.FindAnyObjectByType<CarController>();
-            body = car.GetComponent<Rigidbody>();
-            yield return new WaitForSeconds(1f);
-        }
-
-        [TearDown]
-        public void RemoveKeyboard() => InputSystem.RemoveDevice(keyboard);
-
-        IEnumerator Hold(float seconds, params Key[] keys)
-        {
-            keyboard.MakeCurrent();
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
-            yield return new WaitForSeconds(seconds);
-        }
+        protected override string SceneName => "TestDrive";
 
         [UnityTest]
         public IEnumerator CarSitsStillOnItsWheels()
@@ -103,21 +72,5 @@ namespace LilYpsi.Tests
             Assert.Greater(Vector3.Dot(cam.forward, body.transform.forward), 0.8f);
         }
 
-        // Saves a picture only when LILYPSI_PHOTO_DIR is set.
-        static void Photo(string name)
-        {
-            string folder = System.Environment.GetEnvironmentVariable("LILYPSI_PHOTO_DIR");
-            if (string.IsNullOrEmpty(folder)) return;
-            var target = new RenderTexture(1280, 720, 24);
-            Camera cam = Camera.main;
-            cam.targetTexture = target;
-            cam.Render();
-            cam.targetTexture = null;
-            RenderTexture.active = target;
-            var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
-            RenderTexture.active = null;
-            File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
-        }
     }
 }

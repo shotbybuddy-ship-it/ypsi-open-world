@@ -1,0 +1,2592 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b21222af7daa7f45baf2c73b9f6141f, type: 3}
+  m_Name: YpsiRoads
+  m_EditorClassIdentifier: LilYpsi::LilYpsi.MapData.CityRoads
+  cityName: Ypsi
+  roads:
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1588.09, y: 26.47}
+    - {x: -1500.02, y: 12.5}
+    - {x: -1438.58, y: -2.96}
+    - {x: -1389.65, y: -18.93}
+    - {x: -1348.68, y: -30.42}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1348.68, y: -30.42}
+    - {x: -1266.91, y: -59.09}
+    - {x: -1206.1, y: -80.88}
+  - name: Washtenaw Ave
+    width: 10.5
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1206.1, y: -80.88}
+    - {x: -1104.18, y: -141.82}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1104.18, y: -141.82}
+    - {x: -991.48, y: -204.62}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -991.48, y: -204.62}
+    - {x: -962.15, y: -223.74}
+    - {x: -928.58, y: -243.65}
+    - {x: -911.34, y: -250.46}
+    - {x: -895.17, y: -256.12}
+    - {x: -870.68, y: -261.11}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -870.68, y: -261.11}
+    - {x: -759.98, y: -265.71}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -759.98, y: -265.71}
+    - {x: -666.15, y: -268.04}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -666.15, y: -268.04}
+    - {x: -625.64, y: -269.04}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -625.64, y: -269.04}
+    - {x: -503, y: -269.38}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -503, y: -269.38}
+    - {x: -380.93, y: -267.07}
+  - name: Washtenaw Ave
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -380.93, y: -267.07}
+    - {x: -262.94, y: -267.39}
+  - name: Michigan Ave W
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -1206.96, y: -890.03}
+    - {x: -1113.43, y: -825.5}
+  - name: Michigan Ave W
+    width: 16.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -1113.43, y: -825.5}
+    - {x: -1081.84, y: -804.61}
+  - name: Michigan Ave W
+    width: 16.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -1081.84, y: -804.61}
+    - {x: -1011.63, y: -757.27}
+  - name: Michigan Ave W
+    width: 16.1
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -1011.63, y: -757.27}
+    - {x: -852.02, y: -643.49}
+    - {x: -742.36, y: -559.17}
+  - name: Michigan Ave W
+    width: 15.7
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -742.36, y: -559.17}
+    - {x: -720.23, y: -559.65}
+  - name: Michigan Ave W
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -720.23, y: -559.65}
+    - {x: -622.74, y: -561.79}
+  - name: Michigan Ave W
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -622.74, y: -561.79}
+    - {x: -503.33, y: -560.86}
+  - name: Michigan Ave W
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -503.33, y: -560.86}
+    - {x: -379.67, y: -560.52}
+  - name: Michigan Ave W
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -379.67, y: -560.52}
+    - {x: -260.86, y: -559.17}
+  - name: Michigan Ave E
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -260.86, y: -559.17}
+    - {x: -202.37, y: -558.24}
+    - {x: -121.2, y: -558.5}
+  - name: Michigan Ave E
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -121.2, y: -558.5}
+    - {x: 113.1, y: -554.74}
+  - name: Michigan Ave E
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: 113.1, y: -554.74}
+    - {x: 223.94, y: -552.89}
+  - name: Michigan Ave E
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: 223.94, y: -552.89}
+    - {x: 309.15, y: -552.23}
+  - name: Michigan Ave E
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: 309.15, y: -552.23}
+    - {x: 493.13, y: -549.54}
+  - name: Michigan Ave E
+    width: 17.5
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: 493.13, y: -549.54}
+    - {x: 642.93, y: -547.46}
+  - name: Summit St S
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1206.96, y: -890.03}
+    - {x: -1208.46, y: -739.14}
+  - name: Summit St S
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1208.46, y: -739.14}
+    - {x: -1208.25, y: -564.89}
+  - name: Summit St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1208.25, y: -564.89}
+    - {x: -1209.37, y: -437.43}
+  - name: Summit St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1209.37, y: -437.43}
+    - {x: -1209.63, y: -345.66}
+  - name: Summit St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1209.63, y: -345.66}
+    - {x: -1208.79, y: -146.83}
+  - name: Summit St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1208.79, y: -146.83}
+    - {x: -1208.45, y: -93.46}
+    - {x: -1206.1, y: -80.88}
+  - name: Summit St N
+    width: 5.7
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1206.1, y: -80.88}
+    - {x: -1191.76, y: -40.7}
+  - name: Hawkins St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1084.92, y: -918.18}
+    - {x: -1105.95, y: -851.81}
+    - {x: -1113.43, y: -825.5}
+  - name: Normal St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1081.84, y: -804.61}
+    - {x: -1090.07, y: -563.05}
+  - name: Normal St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1090.07, y: -563.05}
+    - {x: -1092.5, y: -433.35}
+  - name: Normal St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1092.5, y: -433.35}
+    - {x: -1101.39, y: -222.15}
+    - {x: -1104.18, y: -141.82}
+  - name: Normal St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1104.18, y: -141.82}
+    - {x: -1105.02, y: -39.16}
+  - name: Ainsworth St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1011.63, y: -757.27}
+    - {x: -999.84, y: -786.55}
+    - {x: -975.68, y: -864.99}
+  - name: Ainsworth St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -975.68, y: -864.99}
+    - {x: -961.43, y: -937.33}
+    - {x: -951.14, y: -994.68}
+    - {x: -951.16, y: -1018.57}
+    - {x: -955.78, y: -1029.72}
+    - {x: -966.26, y: -1048.66}
+    - {x: -970.59, y: -1061.14}
+    - {x: -972.13, y: -1080.34}
+    - {x: -971.52, y: -1093.96}
+    - {x: -965.88, y: -1105.06}
+    - {x: -960.41, y: -1110.86}
+    - {x: -953.63, y: -1115.34}
+    - {x: -938.95, y: -1113.13}
+    - {x: -896.26, y: -1091.13}
+    - {x: -885.27, y: -1089.12}
+    - {x: -870.21, y: -1089.13}
+  - name: Congress St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1566.98, y: -569.46}
+    - {x: -1423.27, y: -567.62}
+  - name: Congress St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1423.27, y: -567.62}
+    - {x: -1208.25, y: -564.89}
+  - name: Congress St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1208.25, y: -564.89}
+    - {x: -1090.07, y: -563.05}
+  - name: Congress St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -1090.07, y: -563.05}
+    - {x: -742.36, y: -559.17}
+  - name: Hamilton St N
+    width: 7.7
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -629.96, y: 265.54}
+    - {x: -627.19, y: 148.5}
+  - name: Hamilton St N
+    width: 7.7
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -627.19, y: 148.5}
+    - {x: -627.08, y: 59.09}
+  - name: Hamilton St N
+    width: 7.7
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -627.08, y: 59.09}
+    - {x: -626.83, y: -32.08}
+  - name: Hamilton St N
+    width: 7.7
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -626.83, y: -32.08}
+    - {x: -625.77, y: -149.03}
+  - name: Hamilton St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -625.77, y: -149.03}
+    - {x: -625.64, y: -269.04}
+  - name: Hamilton St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -625.64, y: -269.04}
+    - {x: -625.4, y: -320.81}
+  - name: Hamilton St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -625.4, y: -320.81}
+    - {x: -624.89, y: -430.31}
+  - name: Hamilton St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -624.89, y: -430.31}
+    - {x: -622.74, y: -561.79}
+  - name: Adams St S
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -498.17, y: -960.18}
+    - {x: -504.75, y: -829.81}
+  - name: Adams St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -504.75, y: -829.81}
+    - {x: -500.9, y: -697.43}
+  - name: Adams St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -500.9, y: -697.43}
+    - {x: -503.33, y: -560.86}
+  - name: Adams St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -503.33, y: -560.86}
+    - {x: -500.21, y: -428.1}
+  - name: Adams St N
+    width: 7.7
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -500.21, y: -428.1}
+    - {x: -503, y: -269.38}
+  - name: Adams St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -503, y: -269.38}
+    - {x: -505.43, y: -147.85}
+  - name: Adams St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -505.43, y: -147.85}
+    - {x: -505.25, y: -30.22}
+  - name: Adams St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -505.25, y: -30.22}
+    - {x: -506.74, y: 61.75}
+  - name: Adams St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -506.74, y: 61.75}
+    - {x: -506.75, y: 149.9}
+  - name: Adams St N
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -506.75, y: 149.9}
+    - {x: -505.23, y: 222.15}
+  - name: Adams St N
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -505.23, y: 222.15}
+    - {x: -510.88, y: 301.78}
+  - name: Adams St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -510.88, y: 301.78}
+    - {x: -549.08, y: 495.78}
+  - name: Washington St S
+    width: 8.1
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -377.87, y: -959.45}
+    - {x: -379.06, y: -827.42}
+  - name: Washington St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -379.06, y: -827.42}
+    - {x: -379.62, y: -695.82}
+  - name: Washington St S
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -379.62, y: -695.82}
+    - {x: -379.67, y: -560.52}
+  - name: Washington St N
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -379.67, y: -560.52}
+    - {x: -382.05, y: -424.58}
+  - name: Washington St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -382.05, y: -424.58}
+    - {x: -380.93, y: -267.07}
+  - name: Washington St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -380.93, y: -267.07}
+    - {x: -384.12, y: -144.97}
+  - name: Washington St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -384.12, y: -144.97}
+    - {x: -385.61, y: -28.71}
+  - name: Washington St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -385.61, y: -28.71}
+    - {x: -386.3, y: 62.38}
+  - name: Washington St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -386.3, y: 62.38}
+    - {x: -388.07, y: 151.87}
+  - name: Washington St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -388.07, y: 151.87}
+    - {x: -385.91, y: 236.19}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -524.76, y: 609.59}
+    - {x: -501.81, y: 579.19}
+    - {x: -485.95, y: 551.1}
+    - {x: -471.42, y: 511.63}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -471.42, y: 511.63}
+    - {x: -414.97, y: 333.56}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -414.97, y: 333.56}
+    - {x: -393.56, y: 258.08}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -393.56, y: 258.08}
+    - {x: -385.91, y: 236.19}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -385.91, y: 236.19}
+    - {x: -356.93, y: 151.48}
+    - {x: -328.13, y: 64.77}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -328.13, y: 64.77}
+    - {x: -297.57, y: -26.24}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -297.57, y: -26.24}
+    - {x: -288.38, y: -52.9}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -288.38, y: -52.9}
+    - {x: -282.58, y: -69.74}
+    - {x: -268.95, y: -116}
+    - {x: -265.03, y: -132.28}
+    - {x: -263.01, y: -143.04}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -263.01, y: -143.04}
+    - {x: -262.94, y: -267.39}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -262.94, y: -267.39}
+    - {x: -262.02, y: -424.04}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -262.02, y: -424.04}
+    - {x: -260.86, y: -559.17}
+  - name: Water St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -83.28, y: -801.16}
+    - {x: -95.33, y: -791.48}
+    - {x: -104.96, y: -781.26}
+    - {x: -110.33, y: -768.88}
+    - {x: -114.51, y: -754.61}
+    - {x: -117.49, y: -737.08}
+    - {x: -119.6, y: -692.54}
+    - {x: -121.2, y: -558.5}
+  - name: River St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 118.59, y: -652.98}
+    - {x: 113.1, y: -554.74}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 113.1, y: -554.74}
+    - {x: 113.39, y: -459.42}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 113.39, y: -459.42}
+    - {x: 112.58, y: -363.99}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 112.58, y: -363.99}
+    - {x: 112.44, y: -187.4}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 112.44, y: -187.4}
+    - {x: 110.22, y: -113.59}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 110.22, y: -113.59}
+    - {x: 110.55, y: -34.41}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 110.55, y: -34.41}
+    - {x: 109.58, y: -9.52}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 109.58, y: -9.52}
+    - {x: 109.54, y: 29.34}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 109.54, y: 29.34}
+    - {x: 109.5, y: 88.93}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 109.5, y: 88.93}
+    - {x: 108.69, y: 191.18}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 108.69, y: 191.18}
+    - {x: 108.46, y: 221.12}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 108.46, y: 221.12}
+    - {x: 104.04, y: 392.55}
+  - name: River St N
+    width: 7.7
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 104.04, y: 392.55}
+    - {x: 101.09, y: 484.78}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 101.09, y: 484.78}
+    - {x: 99.93, y: 594.75}
+  - name: River St N
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 99.93, y: 594.75}
+    - {x: 100.46, y: 811.29}
+  - name: Lincoln St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 223.94, y: -552.89}
+    - {x: 220.67, y: -458.25}
+  - name: Lincoln St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 220.67, y: -458.25}
+    - {x: 215.83, y: -423.09}
+    - {x: 213.13, y: -389.47}
+    - {x: 213.12, y: -361.91}
+  - name: Lincoln St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 213.12, y: -361.91}
+    - {x: 211.38, y: -212.58}
+  - name: Park St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 331.24, y: -743.58}
+    - {x: 319.74, y: -739.16}
+    - {x: 313.58, y: -732.63}
+    - {x: 311.17, y: -722.13}
+    - {x: 312.04, y: -648.76}
+  - name: Park St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 312.04, y: -648.76}
+    - {x: 309.15, y: -552.23}
+  - name: Park St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 309.15, y: -552.23}
+    - {x: 309.33, y: -457.18}
+  - name: Park St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 309.33, y: -457.18}
+    - {x: 309.5, y: -362.18}
+  - name: Park St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 309.5, y: -362.18}
+    - {x: 308.95, y: -254.82}
+  - name: Park St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 308.95, y: -254.82}
+    - {x: 308, y: -166.12}
+  - name: Park St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 308, y: -166.12}
+    - {x: 305.49, y: -4.65}
+  - name: Grove St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 489.52, y: -2.33}
+    - {x: 489.79, y: -160.45}
+  - name: Grove St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 489.79, y: -160.45}
+    - {x: 490.66, y: -278.5}
+  - name: Grove St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 490.66, y: -278.5}
+    - {x: 491.7, y: -381}
+  - name: Grove St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 491.7, y: -381}
+    - {x: 492.05, y: -390.34}
+    - {x: 491.6, y: -456.88}
+  - name: Grove St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 491.6, y: -456.88}
+    - {x: 493.13, y: -549.54}
+  - name: Grove St S
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 493.13, y: -549.54}
+    - {x: 494.49, y: -647.87}
+  - name: Grove St S
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 494.49, y: -647.87}
+    - {x: 494.01, y: -746.1}
+  - name: Grove St S
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 494.01, y: -746.1}
+    - {x: 493.12, y: -929.3}
+    - {x: 492.2, y: -982.56}
+    - {x: 493.77, y: -1015.83}
+    - {x: 495.57, y: -1028.51}
+    - {x: 509.78, y: -1073.34}
+    - {x: 537.17, y: -1144.9}
+    - {x: 567.29, y: -1233.02}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 642.93, y: -547.46}
+    - {x: 636.05, y: -470.95}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 636.05, y: -470.95}
+    - {x: 631.23, y: -422.64}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 631.23, y: -422.64}
+    - {x: 624.77, y: -352.94}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 624.77, y: -352.94}
+    - {x: 618.59, y: -274.47}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 618.59, y: -274.47}
+    - {x: 608.13, y: -159.48}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 608.13, y: -159.48}
+    - {x: 594.2, y: -1.79}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 594.2, y: -1.79}
+    - {x: 591.04, y: 98.61}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 591.04, y: 98.61}
+    - {x: 589.74, y: 229.19}
+  - name: Prospect St N
+    width: 5
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 589.74, y: 229.19}
+    - {x: 586.5, y: 409.53}
+  - name: Prospect St N
+    width: 7.7
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 586.5, y: 409.53}
+    - {x: 582.2, y: 611.38}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 582.2, y: 611.38}
+    - {x: 580.89, y: 683.22}
+  - name: Prospect St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: 580.89, y: 683.22}
+    - {x: 578.05, y: 821.74}
+  - name: Miles St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: 833.83, y: -274.47}
+    - {x: 594.2, y: -1.79}
+  - name: Olive St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -763.87, y: 146.71}
+    - {x: -627.19, y: 148.5}
+  - name: Olive St
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -627.19, y: 148.5}
+    - {x: -506.75, y: 149.9}
+  - name: Olive St
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -506.75, y: 149.9}
+    - {x: -388.07, y: 151.87}
+  - name: Florence St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -763.16, y: 57.86}
+    - {x: -627.08, y: 59.09}
+  - name: Florence St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -627.08, y: 59.09}
+    - {x: -506.74, y: 61.75}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1425.55, y: -441.32}
+    - {x: -1239.45, y: -439.65}
+    - {x: -1223.61, y: -438.97}
+    - {x: -1209.37, y: -437.43}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1209.37, y: -437.43}
+    - {x: -1192.6, y: -434.57}
+    - {x: -1174.12, y: -433.59}
+    - {x: -1092.5, y: -433.35}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1092.5, y: -433.35}
+    - {x: -864.95, y: -433.08}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -864.95, y: -433.08}
+    - {x: -758.11, y: -430.36}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -758.11, y: -430.36}
+    - {x: -624.89, y: -430.31}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -624.89, y: -430.31}
+    - {x: -500.21, y: -428.1}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -500.21, y: -428.1}
+    - {x: -382.05, y: -424.58}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -382.05, y: -424.58}
+    - {x: -262.02, y: -424.04}
+  - name: Woodward St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: -620.02, y: -829.39}
+    - {x: -612.95, y: -828.96}
+    - {x: -504.75, y: -829.81}
+  - name: Woodward St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: -504.75, y: -829.81}
+    - {x: -379.06, y: -827.42}
+  - name: Woodward St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: -379.06, y: -827.42}
+    - {x: -255.96, y: -828.2}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -975.68, y: -864.99}
+    - {x: -944.35, y: -847.03}
+    - {x: -923.21, y: -833.77}
+    - {x: -868.75, y: -808.38}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -868.75, y: -808.38}
+    - {x: -845.67, y: -802.6}
+    - {x: -836.38, y: -799.79}
+    - {x: -831.13, y: -798.05}
+    - {x: -826.71, y: -795.6}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -826.71, y: -795.6}
+    - {x: -813.17, y: -782.79}
+    - {x: -800.16, y: -768.25}
+    - {x: -785.7, y: -754.6}
+  - name: Ferris St
+    width: 8.1
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -785.7, y: -754.6}
+    - {x: -726.2, y: -725.05}
+    - {x: -681.1, y: -710.28}
+    - {x: -651.66, y: -701.95}
+    - {x: -634.97, y: -698.98}
+    - {x: -622.72, y: -698.42}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -622.72, y: -698.42}
+    - {x: -500.9, y: -697.43}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -500.9, y: -697.43}
+    - {x: -379.62, y: -695.82}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -379.62, y: -695.82}
+    - {x: -257.52, y: -692.44}
+  - name: Florence St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: -386.3, y: 62.38}
+    - {x: -328.13, y: 64.77}
+  - name: Jarvis St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -760.42, y: 452.04}
+    - {x: -665.69, y: 470.71}
+  - name: Jarvis St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -665.69, y: 470.71}
+    - {x: -549.08, y: 495.78}
+  - name: Jarvis St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -549.08, y: 495.78}
+    - {x: -471.42, y: 511.63}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1573.6, y: -67.42}
+    - {x: -1425.2, y: -50.06}
+    - {x: -1389.08, y: -44.23}
+    - {x: -1369.68, y: -39.21}
+    - {x: -1348.68, y: -30.42}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1348.68, y: -30.42}
+    - {x: -1267.16, y: -39.35}
+    - {x: -1238.15, y: -40.92}
+    - {x: -1191.76, y: -40.7}
+  - name: Cross St W
+    width: 11.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1191.76, y: -40.7}
+    - {x: -1105.02, y: -39.16}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -1105.02, y: -39.16}
+    - {x: -994.53, y: -38.21}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -994.53, y: -38.21}
+    - {x: -872.41, y: -35.96}
+  - name: Cross St W
+    width: 11.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -872.41, y: -35.96}
+    - {x: -763.02, y: -35.55}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -763.02, y: -35.55}
+    - {x: -626.83, y: -32.08}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -626.83, y: -32.08}
+    - {x: -505.25, y: -30.22}
+  - name: Cross St W
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -505.25, y: -30.22}
+    - {x: -385.61, y: -28.71}
+  - name: Cross St W
+    width: 11.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -385.61, y: -28.71}
+    - {x: -340.92, y: -27.46}
+  - name: Cross St W
+    width: 9.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -340.92, y: -27.46}
+    - {x: -297.57, y: -26.24}
+  - name: Cross St W
+    width: 11.7
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -297.57, y: -26.24}
+    - {x: -254.3, y: -23.94}
+    - {x: -175.46, y: -17.14}
+  - name: Cross St E
+    width: 8.1
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -175.46, y: -17.14}
+    - {x: -122.05, y: -13.83}
+    - {x: -54.43, y: -12.67}
+  - name: Cross St E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -54.43, y: -12.67}
+    - {x: 53.18, y: -12.11}
+  - name: Cross St E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 53.18, y: -12.11}
+    - {x: 91.37, y: -10.7}
+  - name: Cross St E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 91.37, y: -10.7}
+    - {x: 109.58, y: -9.52}
+  - name: Cross St E
+    width: 11.7
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 109.58, y: -9.52}
+    - {x: 213.26, y: -5.92}
+  - name: Cross St E
+    width: 11.7
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 213.26, y: -5.92}
+    - {x: 305.49, y: -4.65}
+  - name: Cross St E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 305.49, y: -4.65}
+    - {x: 489.52, y: -2.33}
+  - name: Cross St E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 489.52, y: -2.33}
+    - {x: 594.2, y: -1.79}
+  - name: Cross St E
+    width: 11.7
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 594.2, y: -1.79}
+    - {x: 858.59, y: 6.01}
+  - name: Rice St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -54.43, y: -12.67}
+    - {x: -55.49, y: 104.56}
+    - {x: -60.52, y: 130.15}
+    - {x: -71, y: 156.6}
+    - {x: -92.28, y: 186.99}
+    - {x: -217.02, y: 351.39}
+  - name: Lincoln St N
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 213.26, y: -5.92}
+    - {x: 215.56, y: -77.96}
+    - {x: 217.84, y: -85.52}
+  - name: Pearl St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1567.12, y: -464.18}
+    - {x: -1424.59, y: -460.03}
+  - name: Forest Ave W
+    width: 10.9
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -999.76, y: 130.66}
+    - {x: -997.42, y: 138.8}
+    - {x: -994.32, y: 144.31}
+    - {x: -987.14, y: 148.81}
+    - {x: -916.73, y: 171.99}
+  - name: Forest Ave W
+    width: 12.1
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -916.73, y: 171.99}
+    - {x: -877.04, y: 183.8}
+  - name: Forest Ave W
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -877.04, y: 183.8}
+    - {x: -764.48, y: 219.8}
+  - name: Forest Ave W
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -764.48, y: 219.8}
+    - {x: -710.48, y: 237.67}
+  - name: Forest Ave W
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -710.48, y: 237.67}
+    - {x: -629.96, y: 265.54}
+  - name: Forest Ave W
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -629.96, y: 265.54}
+    - {x: -510.88, y: 301.78}
+  - name: Forest Ave W
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -510.88, y: 301.78}
+    - {x: -414.97, y: 333.56}
+  - name: Forest Ave W
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -414.97, y: 333.56}
+    - {x: -349.19, y: 352.54}
+    - {x: -332.22, y: 355.81}
+    - {x: -310.65, y: 356.13}
+    - {x: -258.61, y: 353.08}
+  - name: Forest Ave E
+    width: 7.7
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -258.61, y: 353.08}
+    - {x: -227.34, y: 350.54}
+    - {x: -217.02, y: 351.39}
+  - name: Forest Ave E
+    width: 5
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -217.02, y: 351.39}
+    - {x: -200.36, y: 355.34}
+  - name: Forest Ave E
+    width: 12.1
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -200.36, y: 355.34}
+    - {x: -191.92, y: 357.35}
+    - {x: -176.7, y: 361.8}
+    - {x: -164.22, y: 366.49}
+    - {x: -117.53, y: 381.89}
+    - {x: -97.4, y: 387.09}
+    - {x: -73.35, y: 389.95}
+    - {x: -23.71, y: 389.03}
+  - name: Forest Ave E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: -23.71, y: 389.03}
+    - {x: 104.04, y: 392.55}
+  - name: Forest Ave E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 104.04, y: 392.55}
+    - {x: 265.49, y: 399.16}
+  - name: Forest Ave E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 265.49, y: 399.16}
+    - {x: 370.01, y: 402.25}
+  - name: Forest Ave E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 370.01, y: 402.25}
+    - {x: 475.81, y: 405.97}
+  - name: Forest Ave E
+    width: 12.2
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 475.81, y: 405.97}
+    - {x: 586.5, y: 409.53}
+  - name: Forest Ave E
+    width: 10.5
+    lanes: 3
+    roadClass: 4
+    points:
+    - {x: 586.5, y: 409.53}
+    - {x: 677.72, y: 412.31}
+  - name: College Pl
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -984, y: -371.08}
+    - {x: -991.48, y: -204.62}
+  - name: College Pl
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -991.48, y: -204.62}
+    - {x: -992.7, y: -137.2}
+  - name: College Pl
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -992.7, y: -137.2}
+    - {x: -994.53, y: -38.21}
+  - name: College Pl
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -994.53, y: -38.21}
+    - {x: -999.76, y: 130.66}
+  - name: Perrin St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -864.95, y: -433.08}
+    - {x: -870.68, y: -261.11}
+  - name: Perrin St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -870.68, y: -261.11}
+    - {x: -871.84, y: -142.31}
+  - name: Perrin St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -871.84, y: -142.31}
+    - {x: -871.36, y: -82.26}
+    - {x: -872.41, y: -35.96}
+  - name: Perrin St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -872.41, y: -35.96}
+    - {x: -877.04, y: 183.8}
+  - name: Grant St
+    width: 6.1
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1567.63, y: -362.17}
+    - {x: -1426.86, y: -360.53}
+  - name: Grant St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1426.86, y: -360.53}
+    - {x: -1397.53, y: -360.56}
+    - {x: -1386.86, y: -359.72}
+    - {x: -1374.57, y: -355.88}
+    - {x: -1356.88, y: -349.14}
+    - {x: -1342.59, y: -347.26}
+    - {x: -1227.41, y: -345.11}
+    - {x: -1209.63, y: -345.66}
+  - name: Martin Pl
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 624.77, y: -352.94}
+    - {x: 812.75, y: -342.49}
+    - {x: 824.16, y: -344.04}
+    - {x: 832.59, y: -349.61}
+    - {x: 836.84, y: -358.34}
+    - {x: 838.75, y: -377.24}
+    - {x: 846.21, y: -388.11}
+    - {x: 854.62, y: -394.49}
+    - {x: 865.97, y: -398.1}
+    - {x: 876.62, y: -397.59}
+    - {x: 884.08, y: -394.11}
+    - {x: 894.56, y: -385.4}
+    - {x: 915.39, y: -366.75}
+  - name: Oak St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 108.46, y: 221.12}
+    - {x: 315, y: 223.97}
+  - name: Oak St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 315, y: 223.97}
+    - {x: 589.74, y: 229.19}
+  - name: Oak St
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: 589.74, y: 229.19}
+    - {x: 722.51, y: 230.2}
+  - name: Maple St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: 320.23, y: 94.24}
+    - {x: 315, y: 223.97}
+  - name: Oak St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -21.56, y: 202.85}
+    - {x: -16.52, y: 194.64}
+    - {x: -8.16, y: 191.71}
+    - {x: 4.5, y: 192.11}
+    - {x: 108.69, y: 191.18}
+  - name: Norris St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -21.56, y: 202.85}
+    - {x: -23.71, y: 389.03}
+  - name: Norris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -23.71, y: 389.03}
+    - {x: -27.49, y: 562.35}
+    - {x: -25.71, y: 573.01}
+    - {x: -13.77, y: 586.57}
+    - {x: -2.43, y: 589.95}
+    - {x: 13.9, y: 592.92}
+    - {x: 32.16, y: 593.76}
+    - {x: 99.93, y: 594.75}
+  - name: Locust St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 490.66, y: -278.5}
+    - {x: 618.59, y: -274.47}
+  - name: Thomas St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 580.89, y: 683.22}
+    - {x: 675.18, y: 682.12}
+  - name: Gordon Ave
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 263.85, y: 602.3}
+    - {x: 367.35, y: 605.57}
+  - name: Gordon Ave
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 367.35, y: 605.57}
+    - {x: 472.91, y: 607.79}
+  - name: Gordon Ave
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 472.91, y: 607.79}
+    - {x: 562.15, y: 609.79}
+    - {x: 582.2, y: 611.38}
+  - name: Prospect Ct
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 636.05, y: -470.95}
+    - {x: 596.17, y: -470.88}
+  - name: Dwight St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 265.49, y: 399.16}
+    - {x: 263.21, y: 483.95}
+  - name: Dwight St
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 263.21, y: 483.95}
+    - {x: 263.85, y: 602.3}
+  - name: Dwight St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 263.85, y: 602.3}
+    - {x: 255.67, y: 809.32}
+  - name: Hemphill St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 370.01, y: 402.25}
+    - {x: 367.35, y: 605.57}
+  - name: Hemphill St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 367.35, y: 605.57}
+    - {x: 363.87, y: 812.67}
+  - name: Stanley St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 475.81, y: 405.97}
+    - {x: 472.91, y: 607.79}
+  - name: Stanley St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 472.91, y: 607.79}
+    - {x: 468.65, y: 817.45}
+  - name: Cherry Ct
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 101.09, y: 484.78}
+    - {x: 212.36, y: 484.21}
+  - name: Cherry Ct
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: 212.36, y: 484.21}
+    - {x: 263.21, y: 483.95}
+  - name: Ferrier St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: 112.44, y: -187.4}
+    - {x: 176.16, y: -188.71}
+    - {x: 198.85, y: -190.13}
+    - {x: 206.03, y: -194.97}
+    - {x: 211.38, y: -212.58}
+  - name: Photo St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 110.22, y: -113.59}
+    - {x: 52.55, y: -114.16}
+  - name: Photo St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 52.55, y: -114.16}
+    - {x: 12.39, y: -115.97}
+    - {x: -26.39, y: -115.32}
+  - name: Babbitt St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 113.39, y: -459.42}
+    - {x: 220.67, y: -458.25}
+  - name: North St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 57.28, y: -362.73}
+    - {x: 112.58, y: -363.99}
+  - name: North St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 112.58, y: -363.99}
+    - {x: 213.12, y: -361.91}
+  - name: North St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 213.12, y: -361.91}
+    - {x: 309.5, y: -362.18}
+  - name: Farmer St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 406.04, y: -744.51}
+    - {x: 402.18, y: -650.02}
+  - name: South St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 331.24, y: -743.58}
+    - {x: 406.04, y: -744.51}
+  - name: South St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 406.04, y: -744.51}
+    - {x: 494.01, y: -746.1}
+  - name: Parsons St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: 312.04, y: -648.76}
+    - {x: 402.18, y: -650.02}
+  - name: Parsons St
+    width: 5
+    lanes: 1
+    roadClass: 7
+    points:
+    - {x: 402.18, y: -650.02}
+    - {x: 494.49, y: -647.87}
+  - name: Babbitt St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 309.33, y: -457.18}
+    - {x: 397.72, y: -457.2}
+  - name: River St S
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 4.72, y: -835.18}
+    - {x: 16.64, y: -826.41}
+    - {x: 22.99, y: -817.8}
+    - {x: 26.33, y: -807.58}
+    - {x: 26.41, y: -764.77}
+    - {x: 25.06, y: -659.19}
+  - name: Parsons St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 25.06, y: -659.19}
+    - {x: 26.9, y: -654.76}
+    - {x: 32.58, y: -652.46}
+    - {x: 118.59, y: -652.98}
+  - name: Parsons St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 118.59, y: -652.98}
+    - {x: 188.44, y: -656}
+  - name: Follet Ave
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -83.28, y: -801.16}
+    - {x: -67.35, y: -814.07}
+    - {x: -41.39, y: -827.04}
+    - {x: -9.55, y: -834.45}
+    - {x: 4.72, y: -835.18}
+  - name: Middle Dr
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -870.21, y: -1089.13}
+    - {x: -867.02, y: -1074.35}
+    - {x: -865.27, y: -982.66}
+    - {x: -868.75, y: -808.38}
+  - name: Ainsworth St E
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -780.25, y: -1101.26}
+    - {x: -781.19, y: -975.38}
+    - {x: -779.91, y: -958.8}
+    - {x: -774.7, y: -946.39}
+    - {x: -746.45, y: -906.27}
+    - {x: -738.69, y: -889.48}
+    - {x: -735.36, y: -857.56}
+    - {x: -738.23, y: -830.73}
+    - {x: -747, y: -811.85}
+    - {x: -758.13, y: -801.63}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -758.13, y: -801.63}
+    - {x: -772.02, y: -785.69}
+    - {x: -785.7, y: -754.6}
+  - name: Jenness St
+    width: 8.5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -665.69, y: 470.71}
+    - {x: -691.36, y: 578}
+  - name: Lowell St
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -710.48, y: 237.67}
+    - {x: -738.13, y: 358.76}
+    - {x: -750.26, y: 402.77}
+    - {x: -760.42, y: 452.04}
+  - name: Lowell St
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -760.42, y: 452.04}
+    - {x: -780.48, y: 559.19}
+  - name: Lowell St
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -780.48, y: 559.19}
+    - {x: -815.58, y: 737.18}
+    - {x: -829.85, y: 802.35}
+    - {x: -836.1, y: 826.46}
+    - {x: -843.37, y: 842.11}
+    - {x: -857.61, y: 856.41}
+    - {x: -896.92, y: 885.68}
+  - name: Pleasant Dr
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1520.05, y: -793.67}
+    - {x: -1498.73, y: -858.93}
+    - {x: -1491.4, y: -866.75}
+    - {x: -1484.63, y: -868.23}
+    - {x: -1469.8, y: -868.43}
+    - {x: -1329.21, y: -830.38}
+    - {x: -1321.46, y: -827.61}
+    - {x: -1317.45, y: -821.32}
+    - {x: -1320.89, y: -775.71}
+    - {x: -1322.32, y: -745.15}
+  - name: Woods Dr
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1520.05, y: -793.67}
+    - {x: -1516.04, y: -784.14}
+    - {x: -1507.13, y: -779.66}
+    - {x: -1392.4, y: -760.59}
+    - {x: -1322.32, y: -745.15}
+  - name: Woods Dr
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1322.32, y: -745.15}
+    - {x: -1296.32, y: -738.45}
+  - name: Woods Dr
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1296.32, y: -738.45}
+    - {x: -1208.46, y: -739.14}
+  - name: Linden Ct
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1296.32, y: -738.45}
+    - {x: -1301.17, y: -652.98}
+  - name: Sheridan St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1570.36, y: -151.94}
+    - {x: -1426.95, y: -150.63}
+  - name: Sheridan St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1426.95, y: -150.63}
+    - {x: -1228.35, y: -147.55}
+    - {x: -1208.79, y: -146.83}
+  - name: Elm St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1423.27, y: -567.62}
+    - {x: -1424.59, y: -460.03}
+  - name: Elm St
+    width: 7.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1424.59, y: -460.03}
+    - {x: -1425.55, y: -441.32}
+  - name: Elm St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1425.55, y: -441.32}
+    - {x: -1426.86, y: -360.53}
+  - name: Elm St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1426.86, y: -360.53}
+    - {x: -1426.01, y: -259.61}
+  - name: Elm St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1426.01, y: -259.61}
+    - {x: -1426.95, y: -150.63}
+  - name: Railroad St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1008.35, y: 982.71}
+    - {x: -889.31, y: 934.53}
+    - {x: -788.93, y: 885.33}
+    - {x: -711.71, y: 835.26}
+    - {x: -664.89, y: 800.72}
+    - {x: -624.95, y: 763.94}
+    - {x: -399.44, y: 567.8}
+  - name: Circle Dr E
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1112.1, y: 448.94}
+    - {x: -1112.71, y: 596.26}
+    - {x: -1109.01, y: 609.16}
+    - {x: -1103.66, y: 616.95}
+    - {x: -1095.59, y: 621.86}
+    - {x: -1082.9, y: 625.23}
+    - {x: -993.92, y: 624.75}
+    - {x: -940.19, y: 625.77}
+  - name: Ann St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -919.2, y: 554.9}
+    - {x: -931.55, y: 558.2}
+    - {x: -937.54, y: 563.04}
+    - {x: -939.89, y: 575.13}
+    - {x: -940.91, y: 591.11}
+    - {x: -940.19, y: 625.77}
+  - name: Ann St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -940.19, y: 625.77}
+    - {x: -942.41, y: 744.6}
+  - name: Saint John
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -919.2, y: 554.9}
+    - {x: -780.48, y: 559.19}
+  - name: Saint John
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -780.48, y: 559.19}
+    - {x: -691.36, y: 578}
+  - name: Best Hall
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -919.92, y: 449.17}
+    - {x: -919.2, y: 554.9}
+  - name: High St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 608.13, y: -159.48}
+    - {x: 489.79, y: -160.45}
+  - name: High St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 489.79, y: -160.45}
+    - {x: 308, y: -166.12}
+  - name: High St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 308, y: -166.12}
+    - {x: 260.94, y: -167.88}
+  - name: North St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 309.5, y: -362.18}
+    - {x: 415.49, y: -359.99}
+  - name: Driscoll Ct
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -752.84, y: -493.37}
+    - {x: -690.04, y: -493.04}
+  - name: Huron St N
+    width: 8.6
+    lanes: 2
+    roadClass: 4
+    points:
+    - {x: -896.92, y: 885.68}
+    - {x: -807, y: 846.47}
+    - {x: -749.48, y: 808.54}
+    - {x: -692.16, y: 763.1}
+    - {x: -630.34, y: 711.29}
+    - {x: -542.97, y: 631.81}
+    - {x: -524.76, y: 609.59}
+  - name: Structure Dr
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1595.55, y: 462.78}
+    - {x: -1436.42, y: 465.23}
+    - {x: -1419.59, y: 467.8}
+    - {x: -1399.02, y: 476.88}
+    - {x: -1351.85, y: 495.42}
+  - name: Furnace St E
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -21.56, y: 202.85}
+    - {x: -29.23, y: 202.54}
+    - {x: -35.84, y: 204.07}
+    - {x: -42.85, y: 206.93}
+    - {x: -51.02, y: 216.05}
+    - {x: -90.37, y: 266.47}
+  - name: Huron St S
+    width: 5
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -255.75, y: -957.8}
+    - {x: -255.96, y: -828.2}
+  - name: Huron St S
+    width: 11.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -255.96, y: -828.2}
+    - {x: -257.52, y: -692.44}
+  - name: Huron St S
+    width: 11.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -257.52, y: -692.44}
+    - {x: -260.86, y: -559.17}
+  - name: Hamilton St S
+    width: 11.7
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -618.76, y: -960.67}
+    - {x: -620.02, y: -829.39}
+  - name: Hamilton St S
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -620.02, y: -829.39}
+    - {x: -622.72, y: -698.42}
+  - name: Hamilton St S
+    width: 12.2
+    lanes: 3
+    roadClass: 3
+    points:
+    - {x: -622.72, y: -698.42}
+    - {x: -622.74, y: -561.79}
+  - name: Ferris St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -826.71, y: -795.6}
+    - {x: -787.27, y: -798.45}
+    - {x: -758.13, y: -801.63}
+  - name: Circle Dr E
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -760.42, y: 452.04}
+    - {x: -775.37, y: 449.49}
+    - {x: -790.55, y: 447.7}
+    - {x: -919.92, y: 449.17}
+  - name: Circle Dr E
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -919.92, y: 449.17}
+    - {x: -1112.1, y: 448.94}
+  - name: Ford St
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1112.1, y: 448.94}
+    - {x: -1123.6, y: 431.1}
+    - {x: -1128.82, y: 426.47}
+    - {x: -1136.5, y: 425.41}
+    - {x: -1151.01, y: 430.29}
+    - {x: -1174.94, y: 437.33}
+  - name: Circle Dr W
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1594.03, y: 343.8}
+    - {x: -1418.27, y: 356.9}
+    - {x: -1261.59, y: 361.34}
+    - {x: -1218.44, y: 362.21}
+    - {x: -1211.41, y: 360.89}
+    - {x: -1204.86, y: 356.44}
+    - {x: -1200.55, y: 350.34}
+    - {x: -1199.55, y: 343.43}
+    - {x: -1199.16, y: 257.53}
+  - name: Circle Dr W
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1199.16, y: 257.53}
+    - {x: -1201.18, y: 251.17}
+    - {x: -1204.59, y: 247.74}
+    - {x: -1209.52, y: 244.78}
+    - {x: -1227.2, y: 243.52}
+    - {x: -1262.69, y: 242.09}
+    - {x: -1392.33, y: 238.28}
+    - {x: -1420.77, y: 225.67}
+    - {x: -1440.48, y: 220.06}
+    - {x: -1451.22, y: 219.29}
+    - {x: -1454.42, y: 219.47}
+  - name: Sherman St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1570.15, y: -263.63}
+    - {x: -1426.01, y: -259.61}
+  - name: Sherman Ct
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1426.01, y: -259.61}
+    - {x: -1338.78, y: -260.09}
+    - {x: -1321.58, y: -258.35}
+    - {x: -1304.17, y: -255.48}
+  - name: Maple St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 44.91, y: 86.11}
+    - {x: 80.9, y: 88.75}
+    - {x: 109.5, y: 88.93}
+  - name: Maple St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 109.5, y: 88.93}
+    - {x: 320.23, y: 94.24}
+  - name: Maple St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 320.23, y: 94.24}
+    - {x: 591.04, y: 98.61}
+  - name: Depot Dr
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 109.54, y: 29.34}
+    - {x: 94.79, y: 29.4}
+    - {x: 85.02, y: 32.82}
+    - {x: 44.91, y: 86.11}
+  - name: Arcade St
+    width: 5
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -505.23, y: 222.15}
+    - {x: -393.56, y: 258.08}
+  - name: Babbitt St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 397.72, y: -457.2}
+    - {x: 491.6, y: -456.88}
+  - name: Ninde St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: 52.55, y: -114.16}
+    - {x: 53.18, y: -12.11}
+  - name: McKenny Dr
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1590.72, y: 145.16}
+    - {x: -1570.59, y: 143.65}
+    - {x: -1563.51, y: 142.61}
+    - {x: -1558.81, y: 141.18}
+    - {x: -1555.19, y: 139.11}
+    - {x: -1550.11, y: 134.7}
+    - {x: -1543.66, y: 127.87}
+    - {x: -1534.08, y: 114.78}
+    - {x: -1528.41, y: 110.05}
+    - {x: -1521.54, y: 105.88}
+    - {x: -1514.52, y: 102.83}
+    - {x: -1439.7, y: 84.81}
+  - name: McKenny Dr
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1439.7, y: 84.81}
+    - {x: -1373.76, y: 68.92}
+    - {x: -1344.66, y: 58.29}
+    - {x: -1333.31, y: 54.9}
+    - {x: -1322.12, y: 53.41}
+    - {x: -1314.44, y: 54}
+    - {x: -1307.04, y: 55.18}
+    - {x: -1266.82, y: 63.03}
+  - name: Jones Goddard Dr
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -916.73, y: 171.99}
+    - {x: -919.27, y: 184.93}
+    - {x: -921.02, y: 201.86}
+    - {x: -925.28, y: 315.69}
+    - {x: -925.68, y: 318.01}
+    - {x: -928.97, y: 324.23}
+    - {x: -931.91, y: 326.52}
+    - {x: -937.77, y: 327.24}
+    - {x: -1004.77, y: 327.61}
+    - {x: -1008.7, y: 327.2}
+    - {x: -1033.86, y: 319.71}
+  - name: Saint John St
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -691.36, y: 578}
+    - {x: -654.37, y: 584.26}
+  - name: Ballard St
+    width: 5.7
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -742.36, y: -559.17}
+    - {x: -747.32, y: -541.93}
+    - {x: -750.18, y: -527.29}
+    - {x: -752.23, y: -510.13}
+    - {x: -752.84, y: -493.37}
+  - name: Ballard St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -752.84, y: -493.37}
+    - {x: -758.11, y: -430.36}
+  - name: Ballard St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -758.11, y: -430.36}
+    - {x: -759.03, y: -349.29}
+  - name: Ballard St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -759.03, y: -349.29}
+    - {x: -759.98, y: -265.71}
+  - name: Ballard St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -759.98, y: -265.71}
+    - {x: -762.01, y: -145.07}
+  - name: Ballard St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -762.01, y: -145.07}
+    - {x: -763.02, y: -35.55}
+  - name: Ballard St
+    width: 8.6
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -763.02, y: -35.55}
+    - {x: -763.16, y: 57.86}
+  - name: Ballard St
+    width: 7.7
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -763.16, y: 57.86}
+    - {x: -763.87, y: 146.71}
+  - name: Ballard St
+    width: 5.7
+    lanes: 2
+    roadClass: 5
+    points:
+    - {x: -763.87, y: 146.71}
+    - {x: -764.48, y: 219.8}
+  - name: Driscoll Ct
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -759.03, y: -349.29}
+    - {x: -721.77, y: -348.5}
+  - name: Emmet St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -1104.18, y: -141.82}
+    - {x: -1093.7, y: -137.04}
+    - {x: -1087.94, y: -135.68}
+    - {x: -1081.56, y: -134.97}
+    - {x: -992.7, y: -137.2}
+  - name: Emmet St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -992.7, y: -137.2}
+    - {x: -871.84, y: -142.31}
+  - name: Emmet St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -871.84, y: -142.31}
+    - {x: -762.01, y: -145.07}
+  - name: Emmet St
+    width: 8.6
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -762.01, y: -145.07}
+    - {x: -625.77, y: -149.03}
+  - name: Emmet St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -625.77, y: -149.03}
+    - {x: -505.43, y: -147.85}
+  - name: Emmet St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -505.43, y: -147.85}
+    - {x: -384.12, y: -144.97}
+  - name: Emmet St
+    width: 5.7
+    lanes: 2
+    roadClass: 7
+    points:
+    - {x: -384.12, y: -144.97}
+    - {x: -263.01, y: -143.04}
+  - name: Eastern Michigan University
+    width: 6
+    lanes: 2
+    roadClass: 0
+    points:
+    - {x: -1439.7, y: 84.81}
+    - {x: -1434.38, y: 114.2}
+    - {x: -1433.73, y: 127.6}
+    - {x: -1433.69, y: 138.59}
+    - {x: -1434.17, y: 149.87}
+    - {x: -1436.29, y: 160.12}
+    - {x: -1439.92, y: 173.91}
+    - {x: -1447.17, y: 192.08}
+    - {x: -1452.51, y: 201.89}
+    - {x: -1453.92, y: 208.91}
+    - {x: -1454.42, y: 219.47}
+  - name: M 17 Ramp
+    width: 7.7
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -666.15, y: -268.04}
+    - {x: -656.59, y: -272.81}
+    - {x: -649.07, y: -277.12}
+    - {x: -645.16, y: -279.71}
+    - {x: -640.55, y: -284.37}
+    - {x: -638.17, y: -287.79}
+    - {x: -634.71, y: -294.89}
+    - {x: -633.11, y: -299.15}
+    - {x: -629.61, y: -312.3}
+    - {x: -625.4, y: -320.81}
+  - name: M 17 Ramp
+    width: 8.6
+    lanes: 2
+    roadClass: 3
+    points:
+    - {x: -288.38, y: -52.9}
+    - {x: -297.61, y: -46.27}
+    - {x: -311.23, y: -37.92}
+    - {x: -315.68, y: -35.64}
+    - {x: -320.46, y: -33.68}
+    - {x: -328.13, y: -31.3}
+    - {x: -335.38, y: -29.7}
+    - {x: -340.92, y: -27.46}
