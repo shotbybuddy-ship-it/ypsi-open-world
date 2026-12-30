@@ -1,0 +1,162 @@
+using UnityEngine;
+
+namespace LilYpsi.Vehicles
+{
+    /// <summary>
+    /// A simple arcade car. Four invisible springs hold the body off the ground, and each wheel
+    /// pushes, brakes and grips. Something else (keyboard, AI, network) calls SetInput.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public class CarController : MonoBehaviour
+    {
+        [Header("Wheels: front left, front right, rear left, rear right")]
+        [SerializeField] Transform[] wheels = new Transform[4];
+        [SerializeField] float wheelRadius = 0.35f;
+
+        [Header("Engine and brakes")]
+        [Tooltip("Top speed in metres per second. 30 is about 67 mph.")]
+        [SerializeField] float topSpeed = 30f;
+        [SerializeField] float reverseSpeed = 8f;
+        [SerializeField] float acceleration = 7f;
+        [SerializeField] float brakeStrength = 12f;
+        [Tooltip("How quickly the car slows when no key is held.")]
+        [SerializeField] float coastSlowdown = 1.5f;
+
+        [Header("Steering and grip")]
+        [SerializeField] float steerAngleSlow = 32f;
+        [SerializeField] float steerAngleFast = 7f;
+        [SerializeField] float steerSpeed = 6f;
+        [SerializeField] float grip = 1.2f;
+
+        [Header("Springs")]
+        [SerializeField] float suspensionTravel = 0.3f;
+        [SerializeField] float springForce = 30000f;
+        [SerializeField] float springDamping = 3500f;
+
+        const float FallLimit = -10f;
+
+        readonly Vector3[] anchors = new Vector3[4];
+        readonly float[] spin = new float[4];
+        readonly RaycastHit[] hits = new RaycastHit[8];
+        Rigidbody body;
+        Vector3 startPosition;
+        Quaternion startRotation;
+        float throttle, steer, steerAngle;
+        bool brake;
+
+        /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
+        public float ForwardSpeed => Vector3.Dot(body.linearVelocity, transform.forward);
+        public int WheelsOnGround { get; private set; }
+
+        void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.centerOfMass = new Vector3(0f, -0.1f, 0f);
+            startPosition = transform.position;
+            startRotation = transform.rotation;
+            // The wheels are placed at their resting height, so the spring starts above them.
+            for (int i = 0; i < 4; i++)
+                anchors[i] = wheels[i].localPosition + Vector3.up * (suspensionTravel * 0.67f);
+        }
+
+        /// <param name="throttle">-1 (back) to 1 (forward)</param>
+        /// <param name="steer">-1 (left) to 1 (right)</param>
+        public void SetInput(float throttle, float steer, bool brake)
+        {
+            this.throttle = Mathf.Clamp(throttle, -1f, 1f);
+            this.steer = Mathf.Clamp(steer, -1f, 1f);
+            this.brake = brake;
+        }
+
+        /// <summary>Puts the car back where it started, the right way up.</summary>
+        public void ResetToStart()
+        {
+            body.position = startPosition;
+            body.rotation = startRotation;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            steerAngle = 0f;
+        }
+
+        void FixedUpdate()
+        {
+            if (body.position.y < FallLimit) { ResetToStart(); return; }
+
+            float dt = Time.fixedDeltaTime;
+            float speed = ForwardSpeed;
+            float maxAngle = Mathf.Lerp(steerAngleSlow, steerAngleFast, Mathf.Abs(speed) / topSpeed);
+            steerAngle = Mathf.Lerp(steerAngle, steer * maxAngle, 1f - Mathf.Exp(-steerSpeed * dt));
+
+            WheelsOnGround = 0;
+            for (int i = 0; i < 4; i++) UpdateWheel(i, speed, dt);
+        }
+
+        void UpdateWheel(int i, float speed, float dt)
+        {
+            Vector3 up = transform.up;
+            Vector3 anchor = transform.TransformPoint(anchors[i]);
+            float reach = suspensionTravel + wheelRadius;
+            Quaternion turn = i < 2 ? Quaternion.Euler(0f, steerAngle, 0f) : Quaternion.identity;
+            float drop = suspensionTravel;
+
+            if (FindGround(anchor, -up, reach, out RaycastHit hit))
+            {
+                WheelsOnGround++;
+                drop = Mathf.Max(0f, hit.distance - wheelRadius);
+
+                Vector3 velocity = body.GetPointVelocity(hit.point);
+                float load = Mathf.Max(0f, (suspensionTravel - drop) * springForce
+                                           - Vector3.Dot(velocity, up) * springDamping);
+                body.AddForceAtPosition(up * load, anchor);
+
+                Vector3 forward = Vector3.ProjectOnPlane(transform.rotation * turn * Vector3.forward, hit.normal).normalized;
+                Vector3 side = Vector3.Cross(hit.normal, forward);
+                float share = body.mass * 0.25f;
+
+                float sideways = -Vector3.Dot(velocity, side) * share / dt * 0.5f;
+                float push = WheelPush(Vector3.Dot(velocity, forward), speed, share, dt);
+                Vector3 tyre = Vector3.ClampMagnitude(side * sideways + forward * push, load * grip);
+
+                // Pushing near the car's middle height keeps it from tipping over in corners.
+                Vector3 pushPoint = hit.point + up * (Vector3.Dot(body.worldCenterOfMass - hit.point, up) * 0.8f);
+                body.AddForceAtPosition(tyre, pushPoint);
+            }
+
+            spin[i] = Mathf.Repeat(spin[i] + speed / wheelRadius * Mathf.Rad2Deg * dt, 360f);
+            wheels[i].localPosition = anchors[i] + Vector3.down * drop;
+            wheels[i].localRotation = turn * Quaternion.Euler(spin[i], 0f, 0f);
+        }
+
+        float WheelPush(float wheelSpeed, float speed, float share, float dt)
+        {
+            bool changingDirection = throttle * speed < 0f && Mathf.Abs(speed) > 1f;
+            if (brake || changingDirection) return SlowDown(wheelSpeed, brakeStrength, share, dt);
+            if (Mathf.Approximately(throttle, 0f)) return SlowDown(wheelSpeed, coastSlowdown, share, dt);
+
+            float limit = throttle > 0f ? topSpeed : reverseSpeed;
+            return throttle * acceleration * share * Mathf.Clamp01(1f - Mathf.Abs(speed) / limit);
+        }
+
+        // Never more than what is needed to stop, so a stopped car stays still.
+        static float SlowDown(float wheelSpeed, float strength, float share, float dt)
+        {
+            float needed = Mathf.Abs(wheelSpeed) / dt * 0.5f;
+            return -Mathf.Sign(wheelSpeed) * Mathf.Min(needed, strength) * share;
+        }
+
+        // Closest thing under the wheel that is not part of this car.
+        bool FindGround(Vector3 from, Vector3 direction, float distance, out RaycastHit best)
+        {
+            best = default;
+            bool found = false;
+            int count = Physics.RaycastNonAlloc(from, direction, hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (hits[i].rigidbody == body || (found && hits[i].distance >= best.distance)) continue;
+                best = hits[i];
+                found = true;
+            }
+            return found;
+        }
+    }
+}

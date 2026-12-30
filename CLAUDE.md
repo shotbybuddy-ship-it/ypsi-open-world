@@ -1,0 +1,115 @@
+# Lil Ypsi: project cheat sheet
+
+This repo holds **two games**. Know which one you are working on.
+
+| | Where | Status |
+|---|---|---|
+| **Ypsi Open World** (three.js web game) | `index.html`, `src/`, `data/`, `assets/` at the repo root | **LIVE** on GitHub Pages, from the `main` branch. Do not change it. |
+| **Lil Ypsi** (Unity WebGL game) | `lil-ypsi-unity/` | New. All new work goes here. |
+
+## The plan
+Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, built in Unity WebGL. Later it grows into separate city servers (Lil Detroit, Lil Lansing), so keep city data apart from game code.
+
+- [x] **Step 1:** Unity project, folders, and a drivable test scene
+- [ ] **Later (order not decided):** real Ypsi streets and buildings from `data/`, walking and getting in and out of cars, UI, multiplayer servers, more cities
+
+## Strict rules
+1. **Build one system at a time.** Finish it and test it before starting the next.
+2. **Never break working features.** Run the tests before and after every change.
+3. **Never edit or delete the live web game** (`index.html`, `src/`, `data/`, `assets/`). Unity may read or copy `data/`, never write to it.
+4. **Explain in simple terms.** The owner is not a coder: plain English, exact things to click, and do the work for them where possible.
+5. Do not push to or merge into `main` without asking. That is what publishes the live site.
+6. Streets, building outlines, the river and the railroad are real. Shop names, building fronts, people and traffic are made up. Never imply anything about a real address.
+
+## Unity project (`lil-ypsi-unity/`)
+- **Unity 6.7 LTS, version 6000.7.1f1**, Universal 3D (URP 17.7), new Input System only. Open it with this exact version.
+- Editor: `C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe`
+
+```
+lil-ypsi-unity/Assets/
+  Settings/              URP quality settings (web uses "Mobile")
+  _Project/              everything we make
+    Scripts/Core/        shared game code (empty so far)
+    Scripts/MapData/     will load the Ypsi map (empty so far)
+    Scripts/Vehicles/    CarController: springs, engine, brakes, grip
+    Scripts/Player/      PlayerCarInput (keyboard), FollowCamera
+    Scripts/UI/          (empty so far)
+    Prefabs/             TestCar
+    Data/                (empty so far)
+    Materials/           plain colours
+    Scenes/              TestDrive
+    Tests/PlayMode/      automatic drive tests
+```
+
+- `CarController` never reads the keyboard. Anything can drive it through `SetInput(throttle, steer, brake)`, so AI and network players can use it later.
+- Game code is in the `LilYpsi` assembly. Add new package references to `Scripts/LilYpsi.asmdef`.
+
+### TestDrive controls
+W/S go and reverse, A/D steer (arrow keys work too), Space brake, R start over.
+
+### Web build settings
+- Brotli compression with the **decompression fallback on**, because GitHub Pages cannot send the header Brotli needs.
+- Engine code stripping on, managed stripping Medium. If something works in the editor but not in the browser, suspect stripping first.
+- Memory starts at 128 MB and grows up to 2048 MB. Exceptions: explicitly thrown only.
+
+### Run the tests (close the Unity editor first)
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe" -batchmode -projectPath lil-ypsi-unity -buildTarget WebGL -runTests -testPlatform PlayMode -testResults "$env:TEMP\ypsi-tests.xml" -logFile "$env:TEMP\ypsi-tests.log" | Out-Null
+```
+Or in Unity: **Window > General > Test Runner > PlayMode > Run All**. Set `LILYPSI_PHOTO_DIR` to a folder to also save a picture of the car driving.
+
+## Ypsilanti map data we can reuse
+From SEMCOG open data. Metres, x = east, y = up, **z = south**, origin 29 E Cross St (42.24607, -83.60992). **Unity's z points north, so Unity position = (x, y, -z).** Map bounds x -1380..580, z -640..820; roads run past the edges.
+
+`data/world.json`:
+
+| Key | Count | What it holds |
+|---|---|---|
+| `buildings` | 1556 | `p` outline, `h` height, `st` storeys, `yr` year built (1479 have one), `t` use code, `a` address, `nr` non-residential amount, `c` centre |
+| `roads` | 329 (94 names) | `n` name, `p` centre line, `w` width, `lanes`, `nfc` road class, `paser` pavement condition, `town` |
+| `walks` | 2324 | `p` line, `t` type (such as sidewalk), `w` width |
+| `rail` | 13 | track lines |
+| `west`, `east` | 84 points each | Huron River banks |
+| `bridges` | 4 | `k` kind, ends `a` and `b`, width `w`, deck heights `ya` and `yb` |
+| `parks`, `canopy` | 9, 149 | outlines (`canopy` `c` = tree cover) |
+| `signals`, `nodes` | 26, 185 | traffic signals, intersections |
+
+- `height.png`: ground height on a 2 m grid, (red x 256 + green) / 65535 x 48 - 12.
+- `ground.png`: ground type per metre (codes `C` in `src/world.js`). `surface.png` is the same at half a metre, plus curb lift.
+- `ground.json`: parking stalls, driveways, doors, bus and signal stops, ramps, footpaths. `ground.bin`: ready-made ground meshes (gzip).
+- Landmarks are in code, in `src/world.js`: `PLACES` (9 areas), `STORIES` (12 landmark write-ups), `LANTERNS` (12 hidden spots).
+- Sources and licences: `docs/CREDITS.md`.
+
+---
+
+# Reference: the live web game (read only)
+Plain ES modules and three.js r180 in `vendor/`, no build step. Run it with any static web server in the repo root, such as `python3 -m http.server`. `tools/play_test.py` (Playwright, Linux only) plays it without drawing, through `window.__ypsi`.
+
+### Controls
+WASD/arrows move, mouse look (pointer lock), Shift run, Space jump, **E** ride/drive/read, **V** switch view (1st/3rd), **M** map, **O** settings, **C** drone camera (fly: Space/E up, Q down), **H** hide text. Settings: time of day, season, weather, quality, north-up, real/live weather (NWS), sound.
+
+### Architecture (`src/`)
+Coordinates: x=east, y=up, z=south, metres; origin 29 E Cross St. Bounds in `data/world.json` (`[-1380,-640,580,820]`).
+
+- `main.js` — boot, game loop, player. Exports `pl` (player state: x,y,z,yaw,pitch,speed,view,drone,vehicle — "all a server would need for multiplayer"), `ctx` (shared object passed to every module: THREE, W, M, U, pl, store, mods, keys, scene, cam, renderer, snd, atmo, me), `store` (localStorage, prefix `ypsi2.`), `frame`, `draw`, `go`, `chase` (wall-aware 3rd-person cam). Boot order: world data+textures+kit → atmosphere → modules in `ORDER = ground, buildings, trees, clutter, people, vehicles` (each `export async build(ctx)` returns an api with optional `update(dt,now,focus)`, `setQuality(q)`) → avatar → post → UI. A module that throws is logged and skipped. Auto quality drops level (0–2) if avg frame >26 ms.
+- `world.js` — the map: `D` (parsed world.json: roads, buildings, walks, rail, bridges, parks, west/east river banks, signals…), height/ground grids, `floorAt`, `height`, `ground` (class codes `C`: YARD, ROAD, WALK, BUILDING, LOT, PARK, WATER, BALLAST, PATH, BANK, CROSSWALK), `LIFT` (curb/sidewalk offsets), bridge `DECKS`, `openSpot`, `whereAmI`, `nearestRoad`, `rng/hash`. Also hardcoded content: `PLACES`, `STORIES` (12 landmark blurbs), `LANTERNS` (12 collectibles). `WATER_Y=-6`.
+- `collide.js` — circle/polygon colliders (`addCircle`, `addPoly`, `solve`, `near`, `blocked`). Player walking uses `solve`; falling in water respawns at last safe spot.
+- `ground.js` — roads, curbs, sidewalks, rails, bridges, grass shaders; reads `data/ground.bin`; exposes stalls/drives/stops/doors/railTop. `water.js` — Huron River mesh + height texture.
+- `buildings.js` + `facades.js` — every real footprint extruded; cheap far version at load, detailed per-96 m cell built incrementally near the player and discarded behind. Shops/names are invented. `facades.js` = windows, doors, cornices, awnings, roofs, etc.
+- `trees.js` (procedural trees, near/mid/baked-billboard LODs, `Inst` instancing helper), `clutter.js` (poles, wires, signals, lamps, bus stops, benches, traffic-light state `signalState(i)`).
+- `people.js` + `avatar.js` — pool of 34 NPCs walking sidewalk graph, waiting at crosswalks/bus stops, sitting; skinned MakeHuman-based avatar with procedural gait/IK poses (walk, ride_bike, scooter, sit, drive, paddle…). Player avatar is the same class.
+- `traffic.js` (pure logic: lane network, signals, stop signs, rail crossings, car/bus AI; vehicle `SPEC` table) + `vehicles.js` (draws/drives cars, parked cars, city buses, bikes, scooters, kayaks, trains; `control()` when player rides) + `train.js` (passenger train stopping at Depot, freights, crossing gates) + `vehicles-sound.js`.
+- `sky.js` — scattering-based sky, sun/moon, `SEASONS` (summer/fall/winter/spring), weather (`clear/partly/cloudy/rain/snow/fog` in `UI.WX`), `liveWeather()` via NWS. `materials.js` — texture loading, shared uniforms `U` (snow, wet, night, wind, leaf…), shader ageing. `post.js` — AO from depth, bloom, AgX tone map, grade/vignette/grain. `audio.js` — all sound synthesized with WebAudio.
+- `ui.js` + `map.js` + `index.html` — title/loading, HUD (place, street, clock, speed, minimap), big map with jump-to markers, settings, story panels at landmarks, lantern collecting (`found` saved in store), keyboard/mouse. `kit.js` — GLB loader/placer (`kit`, `group`, `place`, `cull`); mesh names `name|material`.
+
+### Data & assets
+- `data/`: `world.json` (SEMCOG-derived map), `ground.png/bin/json`, `height.png` (16-bit packed, −12..36 m, 2 m grid), `surface.png`, `ginfo.png`.
+- `assets/`: `kit.glb`, `clutter.glb`, `landmarks.glb`, `people.glb` (+ `people/*.webp`), `tex/*.webp` (CC0 ambientCG + generated), `street/signs.*`, `trees/cards.webp`, fonts.
+- `tools/` (Python/Blender/node, offline): `prep_map.py`/`fetch_map.py`/`ground_bake.py` (map data), `vehicles.py`/`kit.py`/`clutter.py`/`people.py`/`landmarks.py`/`arch.py` (models), `textures.py`, `street_*.py`, `pack.mjs` (glb pack, uv/64), `shot.py`/`check.py`/`play_test.py`/`test_vehicles.py` (QA). Gitignored: `node_modules/ raw/ shots/ __pycache__/`.
+- Credits and licences: `docs/CREDITS.md`. `src/main.js` mentions `docs/CONTRACT.md`, which is not in the repo.
+
+### Gotchas
+- Real vs invented: streets, building outlines, river, rail are real; storefront names, facades, people, traffic are made up (keep it that way; don't imply anything about real addresses).
+- Per-frame hot path: `main.js frame()` calls each module's `update` inside try/catch (disables erroring module's logging after first).
+- Persistence keys (`ypsi2.*`): view, hour, season, wx, q, pos, yaw, found.
+- Test build: "expect rough spots"; desktop keyboard+mouse only.
