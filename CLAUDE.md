@@ -27,11 +27,18 @@ The owner locked the map's edges after Step 8. **Do not extend, shrink or move t
 - Still fine: fixing mistakes inside the edges, and landmarks inside the edges. Slice again only for those.
 
 ## Roadmap (locked in by the owner)
-**1. Starter spawn.** The player picks their starting neighborhood.
+The numbers are the owner's phases. "Phase 2" means item 2.
+
+**1. Starter spawn.** The player picks their starting neighborhood. The rules for the picker are under Phase 2.
 
 **2. Core controls and quality**
 - Unity New Input System for all of it: keyboard and mouse, USB and Bluetooth controllers, and touch on phones.
 - Graphics Quality Presets: Performance, Balanced, High/Realistic.
+- **Locked design rules for Phase 2 (December 31, 2026):**
+  - **Corner GPS minimap** on screen while playing.
+  - **Starter Neighborhood Picker on load:** the first thing a player sees once the map has loaded.
+  - **The T quick-jump menu is for Admin/Dev mode only.** Normal players must not be able to open it. Until this is built, T still works for everyone.
+  - **Ypsi Bus Stops:** paid fast travel between neighborhoods, alongside Yber (Phase 3). This is how normal players get around quickly once T is locked.
 
 **3. Solo-first RP loop.** Everything works alone first, then with real players.
 - "Yber" rideshare/taxi job: AI passengers when solo, real players later.
@@ -41,6 +48,14 @@ The owner locked the map's edges after Step 8. **Do not extend, shrink or move t
 **4. Multiplayer (Photon Fusion 2)**
 - Server-authoritative, FiveM-style admin system with tiers: Owner, Admin, Mod, Helper. Tools: noclip, spectate, teleport/bring, kick/ban, admin-jail, vehicle and cash controls.
 - WebRTC proximity voice, later.
+
+**5. Street life and night**
+- **Locked design rules for Phase 5 (December 31, 2026):**
+  - Street signs, stop signs and traffic lights.
+  - Working streetlights, together with day/night and car headlights.
+  - **GTA-style breakaway physics on poles and signs:** a hit at speed knocks them down.
+  - Poles and signs stay **static until they are hit at speed**, to keep WebGL frame rates high. No moving parts or rigid bodies before that.
+  - **Large trees stay solid.** They never break or fall.
 
 **Still open, when the owner asks:** the remaining landmarks in `lil-ypsi-unity/LANDMARKS.md`, one at a time. **Not planned yet:** the railroad, more cities (Lil Detroit, Lil Lansing).
 
@@ -103,8 +118,9 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - `GroundHeights` answers "how high is it here?". The middle is `data/height.png` (hills there are **estimates**). Everywhere else heights are real, bent a little to meet the middle.
 - The answer is kept in `MapDownloads/ground.saved` and worked out again when the code or the downloads change.
 - The grass dips 0.1 m under roads so it never shows through. Tests check roads for grass, gaps and steps, around every jump spot too.
-- Bridges in the middle come from the web game. Others are found where a road follows a real bridge or crosses water. A road that ends on the deck of another one gets its own short deck (`JoinDecks`), and humps under bridges are dug away (`RoomUnderBridges`). The slicer lists leftovers as `[Slice] check:` lines. One is left: a 10 cm lip where Miles St meets E Cross St.
+- Bridges in the middle come from the web game. Others are found where a road follows a real bridge or crosses water. A road that ends on the deck of another one gets its own short deck (`JoinDecks`), and humps under bridges are dug away (`RoomUnderBridges`). The slicer lists leftovers as `[Slice] check:` lines. None are left.
 - `Airfield` makes the airport: runways, taxiways and aprons are where OpenStreetMap has them. Taxiway widths and painted lines are made up.
+- **Water never lies on a road.** `BigMap.KeepDry` lifts the ground under a road or sidewalk that runs close to water, and a pond beside the old map cannot spread into it (`GroundHeights.UnderWater`). `YpsiClearRoadsTests` checks all asphalt on the whole map.
 - The railroad is **not in yet**. Road bridges over it are.
 
 ### Roads, sidewalks and buildings
@@ -120,14 +136,15 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - `AreaNames` (Editor) holds the list. Neighborhood names are real, but **where one ends and the next begins is our guess**: a middle point and a size. Elsewhere it shows the city or township. Change the list, then slice again.
 
 ### Landmarks
-- **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
+- **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). The Water Tower stands on its real island between W Cross St, Washtenaw Ave and N Summit St; the web game has it 12 m too far east, partly on N Summit St. Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
 - Other landmarks (Depot, Freighthouse, Thompson Block and so on) look like ordinary buildings, not like the real ones.
 
 ### The look
 - **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**.
 - **Lil Ypsi > Set Daylight In This Scene** (`Daylight.cs`) sets the sun, sky, fog and shadows, and the web quality file `Settings/Mobile_RPAsset`.
 - **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
-- Trees and streetlights are planted by the slicer (`SceneryImporter`): about 181,000 trees and 11,100 lights in all. Woods and parks are real places; where each tree stands is made up. They have **no colliders**, so cars pass through them. `SceneryDrawer` draws them in batches; do not turn them into separate objects.
+- Trees and streetlights are planted by the slicer (`SceneryImporter`): about 180,000 trees and 11,500 lights in all. Woods and parks are real places; where each tree stands is made up. `SceneryDrawer` draws them in batches; do not turn them into separate objects. `TreeTrunks` gives every **tree** an invisible solid trunk, so cars and people stop at it. **Streetlights are not solid yet**, that comes with the breakaway poles in Phase 5. Trunks are on layer 9, which the camera ignores.
+- Trunks stand at least 1.8 m from the edge of the asphalt and poles 0.9 m (`SceneryImporter`). `YpsiClearRoadsTests` checks every one on the whole map.
 - **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.
 
 ### Diners

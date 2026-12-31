@@ -25,7 +25,7 @@ namespace LilYpsi.EditorTools
 
         // Depot Town is 0 in the game. This makes the real heights match the old map on average.
         const float SeaLevel = 217.3f;
-        const float Bend = 400f, Seam = 40f, Shore = 25f;
+        const float Bend = 400f, Seam = 40f, Shore = 25f, Bank = 10f;
         const float Spacing = MapChunk.Spacing, OldCell = 2f;
         const int Step = MapChunk.Squares / MapChunk.WaterSquares; // small squares in one water square
 
@@ -142,7 +142,12 @@ namespace LilYpsi.EditorTools
         bool UnderWater(int i, int j)
         {
             int k = j * columns + i;
-            return inside[k] > 0 || Away(At(i, j)) < Seam && heights[k] < Level(i, j) - 0.02f;
+            if (inside[k] > 0) return true;
+            if (Away(At(i, j)) >= Seam) return false;
+            // Where the maps meet, low ground is under water only beside the river. A pond just outside the old
+            // map has its own height, and must not spread over streets that happen to lie lower.
+            float level = Level(i, j);
+            return level < WaterLevel + 1f && heights[k] < level - 0.02f;
         }
 
         /// <summary>In water, or a few metres from it.</summary>
@@ -154,6 +159,28 @@ namespace LilYpsi.EditorTools
             for (int j = Mathf.Max(0, Mathf.CeilToInt((area.yMin - corner.y) / Spacing)); j < rows && At(0, j).y <= area.yMax; j++)
                 for (int i = Mathf.Max(0, Mathf.CeilToInt((area.xMin - corner.x) / Spacing)); i < columns && At(i, j).x <= area.xMax; i++)
                     heights[j * columns + i] = Mathf.Min(heights[j * columns + i], most(At(i, j)));
+        }
+
+        /// <summary>Lifts the ground along a road or path that runs close to water, so the water always stays below it.</summary>
+        public void KeepDry(Vector2[] line, float half, float above, Func<Vector2, bool> leave)
+        {
+            const float slope = 0.5f, reach = 3f;
+            foreach ((Vector2 at, _, _) in BigMap.Along(line, 1.5f))
+            {
+                Vector2 low = (at - Vector2.one * (half + reach) - corner) / Spacing, high = (at + Vector2.one * (half + reach) - corner) / Spacing;
+                if (!Wet((int)low.x, (int)low.y) && !Wet((int)high.x, (int)low.y) && !Wet((int)low.x, (int)high.y) && !Wet((int)high.x, (int)high.y) && !Wet((int)(low.x + high.x) / 2, (int)(low.y + high.y) / 2)) continue;
+                for (int j = Mathf.Max(1, Mathf.CeilToInt(low.y)); j <= Mathf.Min(rows - 2, high.y); j++)
+                    for (int i = Mathf.Max(1, Mathf.CeilToInt(low.x)); i <= Mathf.Min(columns - 2, high.x); i++)
+                    {
+                        Vector2 p = At(i, j);
+                        if (Away(p) <= 0f || !Wet(i, j) && !Wet(i - 1, j) && !Wet(i, j - 1) && !Wet(i - 1, j - 1) || leave(p)) continue;
+                        float least = Level(i, j) + above - Mathf.Max(0f, Vector2.Distance(at, p) - half) * slope;
+                        if (heights[j * columns + i] < least) heights[j * columns + i] = least;
+                    }
+            }
+
+            // Is water drawn in the square with this point in its south-west corner?
+            bool Wet(int i, int j) => i >= 0 && j >= 0 && i < columns - 1 && j < rows - 1 && wet[j / Step * waterColumns + i / Step];
         }
 
         /// <summary>Changes the ground in a small area. The function gets a spot and its height, and answers with the new height.</summary>
@@ -392,7 +419,13 @@ namespace LilYpsi.EditorTools
                     float level = Level(i, j), d = shore[k];
                     if (float.IsNaN(level)) continue;
                     if (inside[k] > 0) heights[k] = level - (inside[k] == 1 ? 0.9f : 2.2f) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 7f)) - 0.05f;
-                    else heights[k] = Mathf.Lerp(level, Mathf.Max(heights[k], level + 0.7f), Mathf.SmoothStep(0f, 1f, d / 6.5f));
+                    else
+                    {
+                        float land = Mathf.Max(heights[k], level + 0.7f);
+                        // Beside the old map this bank would end in a sudden step across E Cross St. Let it run out slowly.
+                        if (d > Bank && Away(At(i, j)) < 100f) land = Mathf.Lerp(land, heights[k], Mathf.SmoothStep(0f, 1f, (d - Bank) / (Shore - Bank)));
+                        heights[k] = Mathf.Lerp(level, land, Mathf.SmoothStep(0f, 1f, d / 6.5f));
+                    }
                 }
             });
         }

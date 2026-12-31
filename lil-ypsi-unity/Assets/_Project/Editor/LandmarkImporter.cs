@@ -15,10 +15,12 @@ namespace LilYpsi.EditorTools
         const string PrefabPath = "Assets/_Project/Prefabs/YpsiLandmarks.prefab";
         const string Materials = "Assets/_Project/Materials/Landmarks/";
 
-        // Same spots as src/buildings.js, with z pointing north. Room is kept free of trees.
+        // The Signal Tower is where src/buildings.js has it, with z pointing north. The web game has the Water
+        // Tower 12 m too far east, partly on N Summit St. Here it is in the middle of the real footpath around
+        // it, on the grass island between W Cross St, Washtenaw Ave and N Summit St. Room is kept free of trees.
         public static readonly (string model, string name, Vector2 at, float room)[] Landmarks =
         {
-            ("watertower", "Water Tower", new Vector2(-1206f, -57f), 14f),
+            ("watertower", "Water Tower", new Vector2(-1218.5f, -58.25f), 14f),
             ("signaltower", "Signal Tower", new Vector2(89f, 9f), 6f),
         };
 

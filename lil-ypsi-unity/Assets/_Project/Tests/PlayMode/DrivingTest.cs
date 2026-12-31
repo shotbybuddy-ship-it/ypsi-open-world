@@ -70,10 +70,10 @@ namespace LilYpsi.Tests
             yield return new WaitForSeconds(seconds);
         }
 
-        // The road, grass or bridge at a spot, looking through buildings, landmarks and the car.
+        // The road, grass or bridge at a spot, looking through trees, buildings, landmarks and the car.
         protected static RaycastHit SurfaceAt(Vector2 p) =>
             Physics.RaycastAll(new Vector3(p.x, 200f, p.y), Vector3.down, 300f)
-                .Where(h => h.rigidbody == null && h.collider is not CharacterController && !h.collider.name.StartsWith("Buildings") && !h.collider.name.EndsWith("Tower"))
+                .Where(h => h.rigidbody == null && h.collider is not CharacterController && h.collider.name != "Trees" && !h.collider.name.StartsWith("Buildings") && !h.collider.name.EndsWith("Tower"))
                 .OrderBy(h => h.distance).FirstOrDefault();
 
         protected void Place(Vector2 at, Vector2 facing)

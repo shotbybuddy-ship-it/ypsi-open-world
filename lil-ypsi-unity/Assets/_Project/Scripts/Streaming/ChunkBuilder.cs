@@ -27,15 +27,17 @@ namespace LilYpsi.Streaming
 
         readonly MapChunk chunk;
         readonly ChunkMaterials materials;
+        readonly SceneryCatalog catalog;
         readonly List<Mesh> meshes = new();
         static Mesh cube;
 
         public GameObject Root { get; private set; }
 
-        public ChunkBuilder(MapChunk chunk, ChunkMaterials materials, Transform parent)
+        public ChunkBuilder(MapChunk chunk, ChunkMaterials materials, SceneryCatalog catalog, Transform parent)
         {
             this.chunk = chunk;
             this.materials = materials;
+            this.catalog = catalog;
             Root = new GameObject($"Chunk {chunk.cell.x},{chunk.cell.y}") { layer = ChunkStreamer.Layer };
             Root.transform.SetParent(parent, false);
         }
@@ -84,6 +86,9 @@ namespace LilYpsi.Streaming
             var paint = new WalkMeshBuilder();
             foreach (MapChunk.Strip s in chunk.crosswalks) paint.Crosswalk(s.points, s.width, p => chunk.HeightOn(s.bridge, p) + PaintHeight);
             Add("Crosswalks", paint.ToMesh("Crosswalks"), materials.whitePaint, false, false);
+            yield return null;
+
+            foreach (object _ in TreeTrunks.Plant(chunk.scenery, catalog, Root.transform)) yield return null;
             yield return null;
 
             if (chunk.buildings.Length == 0) yield break;

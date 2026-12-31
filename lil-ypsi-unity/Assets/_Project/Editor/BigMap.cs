@@ -98,8 +98,12 @@ namespace LilYpsi.EditorTools
             }
             RoomUnderBridges();
             foreach (Bridge b in bridges) if (!b.old) LevelTheEnds(b);
+            foreach (Part part in parts.Where(p => p.bridge == null)) KeepDry(part.points, part.road.width / 2f);
             airfield = new Airfield(this);
         }
+
+        /// <summary>Lifts a road or sidewalk on the ground a little where it would touch the water beside it. Decks are left alone.</summary>
+        public void KeepDry(Vector2[] line, float half) => ground.KeepDry(line, half + MapChunk.Spacing, 0.25f, p => bridges.Any(b => b.IsNear(p, 1f)));
 
         public bool IsOld(RawMap.Building b) => b.outline.Any(p => GroundHeights.OldMap.Contains(p));
         public bool IsOld(RawMap.Walk w) => GroundHeights.OldMap.Contains(w.points[0]);

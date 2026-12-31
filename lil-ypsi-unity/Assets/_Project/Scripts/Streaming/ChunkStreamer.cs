@@ -372,7 +372,7 @@ namespace LilYpsi.Streaming
             foreach (Vector2Int c in order)
             {
                 if (!loaded.TryGetValue(c, out Loaded l) || l.chunk == null || l.ready) continue;
-                l.builder = new ChunkBuilder(l.chunk, materials, transform);
+                l.builder = new ChunkBuilder(l.chunk, materials, scenery.Catalog, transform);
                 l.steps = l.builder.Steps();
                 CloseEdges(l);
                 building = l;

@@ -1,3 +1,4 @@
+using LilYpsi.MapData;
 using UnityEngine;
 
 namespace LilYpsi.Player
@@ -126,7 +127,7 @@ namespace LilYpsi.Player
 
         float ClearDistance(Vector3 from, Vector3 direction, float wanted)
         {
-            int count = Physics.SphereCastNonAlloc(from, view.wallGap, direction, hits, wanted, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.SphereCastNonAlloc(from, view.wallGap, direction, hits, wanted, ~(1 << TreeTrunks.Layer), QueryTriggerInteraction.Ignore);
             float clear = wanted;
             for (int i = 0; i < count; i++)
                 if (!hits[i].transform.IsChildOf(target)) clear = Mathf.Min(clear, hits[i].distance);

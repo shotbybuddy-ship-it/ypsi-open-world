@@ -20,39 +20,53 @@ MonoBehaviour:
     farthest: 900
     hideRadius: 2.875
     hideHeight: 5.05
+    trunkRadius: 0.2075
+    trunkHeight: 4.285
   - name: Oak
     near: {fileID: 7021560588812490772, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     far: {fileID: 6729738470683490077, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 3.335
     hideHeight: 5.55
+    trunkRadius: 0.2295
+    trunkHeight: 4.695
   - name: Linden
     near: {fileID: -1007294292911990600, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     far: {fileID: -5037569513595432501, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 2.3
     hideHeight: 5.3
+    trunkRadius: 0.18
+    trunkHeight: 4.43
   - name: Crabapple
     near: {fileID: 5353738914956248932, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     far: {fileID: 6521149593862638444, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 1.7824999
     hideHeight: 3.5
+    trunkRadius: 0.15525
+    trunkHeight: 3.08
   - name: Spruce
     near: {fileID: -1191007040107542425, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     far: {fileID: -3656738847851040567, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 1.7
     hideHeight: 3.5
+    trunkRadius: 0.17
+    trunkHeight: 3.5
   - name: Street lamp
     near: {fileID: -6510856307871423139, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     far: {fileID: 8424755856125203230, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 420
     hideRadius: 0
     hideHeight: 0
+    trunkRadius: 0
+    trunkHeight: 0
   - name: Town lamp
     near: {fileID: -384067640952168151, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     far: {fileID: -3124768881900227988, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 320
     hideRadius: 0
     hideHeight: 0
+    trunkRadius: 0
+    trunkHeight: 0

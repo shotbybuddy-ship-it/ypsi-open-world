@@ -30,6 +30,7 @@ namespace LilYpsi.EditorTools
             BigMap map = BigMap.Load();
             Log("read the map");
             var walks = new WalkImporter(map);
+            foreach (WalkImporter.Walk w in walks.sidewalks) if (w.bridge == null) map.KeepDry(w.walk.points, w.walk.width / 2f);
             Log($"{walks.sidewalks.Count} sidewalk pieces, {walks.crosswalks.Count} crosswalks");
 
             HashSet<Vector2Int> cells = Cells(map);

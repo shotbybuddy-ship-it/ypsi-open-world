@@ -20,6 +20,8 @@ namespace LilYpsi.MapData
             public float hideRadius;
             [Tooltip("Height of the middle of the leaves.")]
             public float hideHeight;
+            [Tooltip("Metres. The solid part of a tree. 0 = nothing to bump into.")]
+            public float trunkRadius, trunkHeight;
         }
     }
 }

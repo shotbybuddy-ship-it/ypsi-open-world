@@ -63,13 +63,13 @@ namespace LilYpsi.EditorTools
             var far = new SolidShape { colour = At(Colour.Bark, 0.4f) };
             far.Tube(Vector3.zero, new Vector3(0f, crownBottom + 0.4f, 0f), 0.2f, 0.15f, 3, false);
             far.Blob(new Vector3(0f, middle, 0f), new Vector3(radius * 0.95f, crown * 0.5f, radius * 0.95f), 1, 0.3f, seed, At(leaves, 0f), At(leaves, 1f), crownBottom, height);
-            return new SceneryCatalog.Kind { name = name, near = near.ToMesh(name), far = far.ToMesh(name + " far"), farthest = 900f, hideRadius = radius * 1.15f, hideHeight = middle };
+            return new SceneryCatalog.Kind { name = name, near = near.ToMesh(name), far = far.ToMesh(name + " far"), farthest = 900f, hideRadius = radius * 1.15f, hideHeight = middle, trunkRadius = 0.055f * radius + 0.07f, trunkHeight = crownBottom + crown * 0.35f };
         }
 
         static SceneryCatalog.Kind Spruce()
         {
             SolidShape near = Cones(9, 5), far = Cones(5, 2);
-            return new SceneryCatalog.Kind { name = "Spruce", near = near.ToMesh("Spruce"), far = far.ToMesh("Spruce far"), farthest = 900f, hideRadius = 1.7f, hideHeight = 3.5f };
+            return new SceneryCatalog.Kind { name = "Spruce", near = near.ToMesh("Spruce"), far = far.ToMesh("Spruce far"), farthest = 900f, hideRadius = 1.7f, hideHeight = 3.5f, trunkRadius = 0.17f, trunkHeight = 3.5f };
 
             static SolidShape Cones(int sides, int layers)
             {

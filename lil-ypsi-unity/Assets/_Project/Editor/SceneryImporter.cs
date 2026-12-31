@@ -13,7 +13,9 @@ namespace LilYpsi.EditorTools
     /// </summary>
     public static class SceneryImporter
     {
-        const float TreeGap = 13f, LampGap = 34f, FromRoad = 0.9f, Farthest = 7f, NearSidewalk = 5f;
+        const float TreeGap = 13f, LampGap = 34f, Farthest = 7f, NearSidewalk = 5f;
+        // Metres from the curb to the middle of the trunk or pole.
+        const float TreeFromRoad = 1.8f, LampFromRoad = 0.9f;
 
         public static void SavePrefab(CityScenery scenery, string name, string path)
         {
@@ -75,10 +77,10 @@ namespace LilYpsi.EditorTools
 
             void PlaceLamp(Vector2 middle, Vector2 outward, float half)
             {
-                for (float d = half + FromRoad * 0.6f; d < half + 3.5f; d += 0.3f)
+                for (float d = half + LampFromRoad; d < half + 4.5f; d += 0.3f)
                 {
                     Vector2 p = middle + outward * d;
-                    if (!Clear(p, 0.45f, 0.25f, 0.5f, 1.5f)) continue;
+                    if (!Clear(p, LampFromRoad - 0.01f, 0.25f, 0.5f, 1.5f)) continue;
                     bool shops = wall.Near(p).Any(w => !owner[w.road].isHome && Vector2.Distance(w.Nearest(p), p) < 22f);
                     Add(shops ? SceneryModels.TownLamp : SceneryModels.StreetLamp, p, Mathf.Atan2(-outward.x, -outward.y) * Mathf.Rad2Deg, 1f, 1.2f);
                     return;
@@ -98,13 +100,13 @@ namespace LilYpsi.EditorTools
                     if (Clear(back, 3f, 0.35f, 3.1f, 2.5f, false)) Tree(back, seed, 5f);
                     return;
                 }
-                for (float d = half + FromRoad; d < half + Farthest; d += 0.4f)
+                for (float d = half + TreeFromRoad; d < half + Farthest; d += 0.4f)
                 {
                     Vector2 p = middle + outward * d;
                     // Big trees need room. Beside shops and in tight spots, a small one.
                     foreach (bool small in new[] { false, true })
                     {
-                        if (!Clear(p, FromRoad, 0.35f, small ? 1.7f : 3.1f, 2.5f)) continue;
+                        if (!Clear(p, TreeFromRoad - 0.01f, 0.35f, small ? 1.7f : 3.1f, 2.5f)) continue;
                         int kind = small ? SceneryModels.SmallTree : roll < 0.42f ? 0 : roll < 0.68f ? 1 : roll < 0.93f ? 2 : 4;
                         Add(kind, p, Noise.Random(seed, 2, 77) * 360f, 0.85f + 0.35f * Noise.Random(seed, 3, 77), small ? 3.5f : 5f);
                         return;

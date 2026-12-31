@@ -61,6 +61,19 @@ namespace LilYpsi.Tests
                 Collider[] inside = Physics.OverlapBox(place.TransformPoint(0f, 3f, -4f), new Vector3(17f, 5f, 14f), place.rotation);
                 Assert.IsEmpty(inside.Where(c => c.name.StartsWith("Buildings") || c.name.StartsWith("Road")).Select(c => c.name));
             }
+            // Sign poles, posts and walls: nothing of either diner reaches down onto a street.
+            foreach (string name in new[] { "Roys Squeeze Inn", "Chick Inn" })
+            {
+                Transform place = GameObject.Find(name).transform;
+                yield return GoTo(place);
+                foreach (MeshFilter part in place.GetComponentsInChildren<MeshFilter>())
+                    foreach (Vector3 v in part.sharedMesh.vertices.Select(part.transform.TransformPoint).Distinct())
+                    {
+                        RaycastHit road = Physics.RaycastAll(new Vector3(v.x, 200f, v.z), Vector3.down, 300f).FirstOrDefault(h => h.collider.name == "Roads");
+                        if (road.collider != null) Assert.IsFalse(v.y - road.point.y is > 0.3f and < 3f, $"{part.name} stands on a street at {v}");
+                    }
+            }
+
             var eye = new GameObject("Eye").AddComponent<Camera>();
             eye.fieldOfView = 50f;
             eye.farClipPlane = 2000f;

@@ -7,7 +7,7 @@ namespace LilYpsi.MapData
     /// <summary>
     /// Draws thousands of trees and streetlights cheaply. The graphics card gets one model and a list of
     /// places per square of the map. Close ones are detailed and cast shadows, far ones are simpler.
-    /// They have no colliders, so nothing can bump into them.
+    /// This only draws. TreeTrunks makes the trunks solid.
     /// </summary>
     public class SceneryDrawer : MonoBehaviour
     {
@@ -32,10 +32,13 @@ namespace LilYpsi.MapData
         readonly Plane[] view = new Plane[6];
 
         public int Drawn { get; private set; }
+        public SceneryCatalog Catalog => catalog;
 
         void Awake()
         {
-            if (scenery != null) Add(scenery.spots);
+            if (scenery == null) return;
+            Add(scenery.spots);
+            foreach (object _ in TreeTrunks.Plant(scenery.spots, catalog, transform)) { }
         }
 
         /// <summary>Starts drawing these. Keep the answer to take them away again.</summary>

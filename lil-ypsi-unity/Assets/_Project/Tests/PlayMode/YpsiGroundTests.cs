@@ -21,7 +21,7 @@ namespace LilYpsi.Tests
         public IEnumerator HillsRiseToTheWaterTower()
         {
             float depotTown = SurfaceAt(Vector2.zero).point.y;
-            float hill = SurfaceAt(new Vector2(-1206f, -57f) + Vector2.up * 15f).point.y;
+            float hill = SurfaceAt(new Vector2(-1218.5f, -58.25f) + Vector2.up * 15f).point.y;
             Assert.AreEqual(0f, depotTown, 1f);
             Assert.Greater(hill, 15f);
             yield return null;
@@ -112,6 +112,10 @@ namespace LilYpsi.Tests
             eye.transform.position = new Vector3(250f, 160f, -700f);
             eye.transform.LookAt(new Vector3(-500f, 0f, -50f));
             Photo("ground_city", eye);
+            // Luna Lake in Prospect Park used to spill over this corner.
+            eye.transform.position = new Vector3(560f, 22f, -40f);
+            eye.transform.LookAt(new Vector3(622f, 3f, 6f));
+            Photo("ground_prospect_corner", eye);
             yield return null;
         }
     }
