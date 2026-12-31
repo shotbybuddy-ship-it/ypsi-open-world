@@ -72,7 +72,7 @@ namespace LilYpsi.Jobs
 
         void Update()
         {
-            if (streamer.Covered) return;
+            if (streamer.Covered || Controls.Paused) return;
             if (Controls.Yber.WasPressedThisFrame()) Switch();
             if (Controls.AcceptRide.WasPressedThisFrame()) Accept();
             if (Controls.RefuseRide.WasPressedThisFrame()) Cancel();

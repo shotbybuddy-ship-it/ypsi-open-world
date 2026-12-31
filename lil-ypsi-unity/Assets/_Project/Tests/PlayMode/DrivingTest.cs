@@ -29,6 +29,10 @@ namespace LilYpsi.Tests
         protected virtual bool KeepPicker => false;
         /// <summary>What the wallet finds when the scene opens. Empty, like a first visit.</summary>
         protected virtual IWalletStore Savings => new MemoryWalletStore();
+        /// <summary>What was chosen in the Settings menu before. Nothing, like a first visit.</summary>
+        protected virtual ISettingsStore Choices => new MemorySettingsStore();
+        /// <summary>Pretend the game runs on a phone.</summary>
+        protected virtual bool OnPhone => false;
         protected ChunkStreamer streamer;
 
         [UnitySetUp]
@@ -42,6 +46,7 @@ namespace LilYpsi.Tests
             keyboard = InputSystem.AddDevice<Keyboard>();
             Permissions.Grant(Role.Player);
             Wallet.Store = Savings; // never the real savings of whoever runs the tests
+            GameSettings.Load(Choices, OnPhone); // and never their settings
             yield return SceneManager.LoadSceneAsync(SceneName);
             car = Object.FindAnyObjectByType<CarController>();
             body = car.GetComponent<Rigidbody>();
@@ -110,6 +115,7 @@ namespace LilYpsi.Tests
             Canvas.ForceUpdateCanvases();
             // Layouts that follow the window need to hear about it.
             foreach (PickerLayout layout in Object.FindObjectsByType<PickerLayout>()) layout.SendMessage("LateUpdate");
+            foreach (BusLayout layout in Object.FindObjectsByType<BusLayout>()) layout.SendMessage("LateUpdate");
             Canvas.ForceUpdateCanvases();
             look();
             Camera.main.targetTexture = null;

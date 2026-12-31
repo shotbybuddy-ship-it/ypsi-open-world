@@ -13,6 +13,7 @@ using LilYpsi.Vehicles;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -26,7 +27,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Spawn picker", "YpsiBusStops" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "Touch controls", "Spawn picker", "YpsiBusStops" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -37,7 +38,7 @@ namespace LilYpsi.EditorTools
         {
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             round = Icon("Round", 32, 10f, p => (Shapes.Box(p, Vector2.zero, Vector2.one * 0.98f, 0.6f), Color.white));
-            Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin);
+            Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin), gearIcon = Icon("Gear", 64, 0f, Shapes.Gear), circle = Icon("Circle", 128, 0f, Shapes.Circle);
 
             EditorSceneManager.OpenScene(ScenePath);
             foreach (GameObject old in EditorSceneManager.GetActiveScene().GetRootGameObjects().Where(o => Mine.Contains(o.name))) Object.DestroyImmediate(old);
@@ -57,8 +58,13 @@ namespace LilYpsi.EditorTools
 
             CanvasGroup hud = MakeHud(streamer, player, bus, yber, wallet, city.hubs.Length, arrow, busIcon, pin);
             MakePicker(streamer, bus, wallet, hud, city.hubs.Length);
+            MakeTouch(streamer, player, yber, circle);
+            MakeSettings(hud.transform, player, gearIcon);
+            var preset = game.AddComponent<GraphicsPreset>();
+            Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Settings menu", "Touch controls" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -161,7 +167,7 @@ namespace LilYpsi.EditorTools
         // In a window that is taller than wide everything gets smaller, so the corners do not run into each other.
         static void FitNarrow(CanvasScaler scaler)
         {
-            scaler.referenceResolution = new Vector2(700f, 720f);
+            scaler.referenceResolution = TouchLayout.Normal;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             EditorUtility.SetDirty(scaler);
         }
@@ -217,8 +223,8 @@ namespace LilYpsi.EditorTools
         static BusMenu MakeBusMenu(int hubs, Sprite busIcon)
         {
             Transform screen = Screen("Bus menu", 12, true);
-            const float wide = 520f, row = 40f, gap = 6f;
-            float high = 128f + hubs * (row + gap) + 66f;
+            const float row = BusLayout.Row, gap = BusLayout.Gap, wide = BusLayout.Wide + 2f * BusLayout.Side;
+            float high = BusLayout.High(hubs);
             RectTransform panel = Box(screen, "Panel", new(0.5f, 0.5f), Vector2.zero, new(wide, high), Dark);
             panel.GetComponent<Image>().raycastTarget = true;
             Image icon = Picture(panel, "Icon", busIcon, Color.white);
@@ -249,8 +255,166 @@ namespace LilYpsi.EditorTools
             var menu = screen.gameObject.AddComponent<BusMenu>();
             Set(menu, ("panel", panel.gameObject), ("title", title), ("cash", cash), ("close", close));
             SetList(menu, "buttons", rows);
+            var layout = panel.gameObject.AddComponent<BusLayout>();
+            Set(layout, ("panel", panel));
+            SetList(layout, "rows", rows.Select(r => (Object)r.GetComponent<RectTransform>()).ToArray());
             panel.gameObject.SetActive(false);
             return menu;
+        }
+
+        // ---- Settings and touch ----
+
+        // The gear beside the Yber button, and the menu it opens.
+        static void MakeSettings(Transform hud, GetInAndOut player, Sprite gearIcon)
+        {
+            Button gear = MakeButton(hud, "Gear", Vector2.one, new(-366f, -18f), new(46f, 46f));
+            Image picture = Picture(gear.transform, "Icon", gearIcon, Color.white);
+            Fill(picture.rectTransform, 9f);
+
+            Transform screen = Screen("Settings menu", 14, true);
+            Image shade = Picture(screen, "Panel", null, new Color(0f, 0f, 0f, 0.45f));
+            shade.raycastTarget = true;
+            Fill(shade.rectTransform, 0f);
+            const float wide = 560f, high = 392f, side = 24f, inside = wide - 2f * side;
+            RectTransform box = Box(shade.transform, "Box", new(0.5f, 0.5f), Vector2.zero, new(wide, high), Dark);
+            Row(box, "Title", "Settings", 30, Color.white, -16f, 40f, FontStyle.Bold);
+            Heading("Graphics", -64f);
+
+            const float gap = 10f, card = (inside - 2f * gap) / 3f;
+            Button[] buttons = new[] { ("Performance", "Fastest, for phones"), ("Balanced", "Good looks and speed"), ("High", "Best, for strong computers") }.Select((p, i) =>
+            {
+                Button b = MakeButton(box, p.Item1, new(0f, 1f), new(side + i * (card + gap), -92f), new(card, 84f));
+                Row(b.transform, "Name", p.Item1, 20, Color.white, -14f, 28f, FontStyle.Bold);
+                Text about = Words(b.transform, "About", p.Item2, 13, Soft, TextAnchor.MiddleCenter, FontStyle.Normal);
+                Put(about.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 8f), new(card - 12f, 34f));
+                about.horizontalOverflow = HorizontalWrapMode.Wrap;
+                return b;
+            }).ToArray();
+
+            Heading("Controls", -192f);
+            Button touch = MakeButton(box, "Show touch controls", new(0f, 1f), new(side, -220f), new(inside, 50f));
+            Text name = Words(touch.transform, "Name", "Show Touch Controls", 19, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Put(name.rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(18f, 0f), new(300f, 40f));
+            Text state = Words(touch.transform, "State", "Off", 19, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
+            Put(state.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-18f, 0f), new(100f, 40f));
+
+            const float half = (inside - gap) / 2f;
+            Button startOver = MakeButton(box, "Start over", Vector2.zero, new(side, 24f), new(half, 50f));
+            Fill(Words(startOver.transform, "Words", "Put my car back", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
+            Button close = MakeButton(box, "Close", new(1f, 0f), new(-side, 24f), new(half, 50f));
+            Fill(Words(close.transform, "Words", "Back to the game", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+
+            var menu = screen.gameObject.AddComponent<SettingsMenu>();
+            Set(menu, ("panel", shade.gameObject), ("gear", gear), ("close", close), ("startOver", startOver), ("touchWords", state), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("player", player));
+            SetList(menu, "buttons", buttons.Append(touch).ToArray());
+            shade.gameObject.SetActive(false);
+
+            void Heading(string words, float top) =>
+                Put(Words(box, words, words, 17, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(side, top), new(inside, 24f));
+        }
+
+        // Under the other screens, so their buttons go first.
+        static void MakeTouch(ChunkStreamer streamer, GetInAndOut player, YberJobs yber, Sprite circle)
+        {
+            Transform screen = Screen("Touch controls", 3, true);
+            RectTransform all = Group(screen, "All"), pedals = Group(all, "Pedals");
+
+            Image pad = Picture(all, "Look", null, Color.clear);
+            pad.raycastTarget = true;
+            pad.rectTransform.anchorMin = new Vector2(0.3f, 0f);
+            pad.rectTransform.anchorMax = Vector2.one;
+            pad.rectTransform.offsetMin = pad.rectTransform.offsetMax = Vector2.zero;
+            pad.transform.SetAsFirstSibling();
+            var look = pad.gameObject.AddComponent<LookPad>();
+
+            // The whole circle can be touched. The knob inside follows the finger.
+            const float ring = 128f, knob = 58f;
+            Image back = Picture(all, "Stick", circle, new Color(Dark.r, Dark.g, Dark.b, 0.42f));
+            Put(back.rectTransform, Vector2.zero, Vector2.zero, new(22f, 144f), Vector2.one * ring);
+            Image handle = Picture(back.transform, "Handle", null, Color.clear);
+            handle.raycastTarget = true;
+            handle.rectTransform.sizeDelta = Vector2.one * ring;
+            Picture(handle.transform, "Knob", circle, new Color(1f, 1f, 1f, 0.55f)).rectTransform.sizeDelta = Vector2.one * knob;
+            var stick = handle.gameObject.AddComponent<OnScreenStick>();
+            stick.controlPath = Controls.TouchStick;
+            stick.behaviour = OnScreenStick.Behaviour.ExactPositionWithStaticOrigin;
+            stick.movementRange = (ring - knob) / 2f + 10f;
+
+            OnScreenButton gas = Press(pedals, "Gas", round, new(-24f, 78f), new(100f, 128f), Controls.TouchGas, new Color(0.1f, 0.45f, 0.27f, 0.55f), out _);
+            OnScreenButton brake = Press(pedals, "Brake", round, new(-134f, 78f), new(100f, 100f), Controls.TouchBrake, new Color(0.55f, 0.15f, 0.13f, 0.55f), out Text brakeWord);
+            brakeWord.text = "Brake\nReverse";
+            Color dark = new(Dark.r, Dark.g, Dark.b, 0.55f);
+            OnScreenButton use = Press(all, "E", circle, new(-28f, 220f), Vector2.one * 84f, Controls.TouchUse, dark, out Text useWord);
+            OnScreenButton duty = Press(all, "Y", circle, new(-126f, 220f), Vector2.one * 84f, Controls.TouchYber, dark, out Text dutyWord);
+            WithLetter(useWord, "E");
+            WithLetter(dutyWord, "Y");
+            dutyWord.text = "Yber";
+
+            var touch = screen.gameObject.AddComponent<TouchControls>();
+            Set(touch, ("streamer", streamer), ("player", player), ("yber", yber), ("all", all.gameObject), ("pedals", pedals.gameObject), ("stick", stick), ("gas", gas), ("brake", brake), ("use", use), ("duty", duty), ("look", look), ("useWord", useWord));
+            all.gameObject.SetActive(false);
+
+            static RectTransform Group(Transform parent, string name)
+            {
+                var group = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+                group.SetParent(parent, false);
+                Fill(group, 0f);
+                return group;
+            }
+
+            static OnScreenButton Press(Transform parent, string name, Sprite shape, Vector2 at, Vector2 size, string path, Color colour, out Text word)
+            {
+                Button look = MakeButton(parent, name, new(1f, 0f), at, size);
+                look.image.sprite = shape;
+                look.image.type = shape == round ? Image.Type.Sliced : Image.Type.Simple;
+                look.image.color = colour;
+                look.navigation = new Navigation { mode = Navigation.Mode.None };
+                ColorBlock colours = look.colors;
+                colours.highlightedColor = colours.selectedColor = Color.white;
+                colours.pressedColor = new Color(1.7f, 1.7f, 1.7f, 1.4f);
+                look.colors = colours;
+                word = Words(look.transform, "Word", name, 18, new Color(1f, 1f, 1f, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                Fill(word.rectTransform, 0f);
+                var button = look.gameObject.AddComponent<OnScreenButton>();
+                button.controlPath = path;
+                return button;
+            }
+
+            static void WithLetter(Text word, string letter)
+            {
+                word.fontSize = 15;
+                word.rectTransform.offsetMax = new Vector2(0f, -36f);
+                Text big = Words(word.transform.parent, "Letter", letter, 28, new Color(1f, 1f, 1f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                Fill(big.rectTransform, 0f);
+                big.rectTransform.offsetMin = new Vector2(0f, 22f);
+            }
+        }
+
+        // Bigger with touch controls. The Yber card and the minimap make room for the thumbs.
+        static void ForFingers(GameObject screen)
+        {
+            if (!screen.TryGetComponent(out TouchLayout layout)) layout = screen.AddComponent<TouchLayout>();
+            if (screen.name != "HUD") return;
+            var spots = new (string what, Vector2 corner, Vector2 at, Vector2 size, float scale)[]
+            {
+                ("Minimap", Vector2.zero, new(14f, 14f), new(268f, 188f), 0.63f),
+                ("Yber card", Vector2.up, new(14f, -10f), new(336f, 182f), 1f),
+                ("Yber card/Accept", Vector2.zero, new(12f, 8f), new(152f, 46f), 1f),
+                ("Yber card/Refuse", Vector2.right, new(-12f, 8f), new(152f, 46f), 1f),
+            };
+            var fields = new SerializedObject(layout);
+            SerializedProperty list = fields.FindProperty("touch");
+            list.arraySize = spots.Length;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                SerializedProperty spot = list.GetArrayElementAtIndex(i);
+                spot.FindPropertyRelative("what").objectReferenceValue = screen.transform.Find(spots[i].what);
+                spot.FindPropertyRelative("corner").vector2Value = spots[i].corner;
+                spot.FindPropertyRelative("at").vector2Value = spots[i].at;
+                spot.FindPropertyRelative("size").vector2Value = spots[i].size;
+                spot.FindPropertyRelative("scale").floatValue = spots[i].scale;
+            }
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- Small building blocks ----
@@ -415,6 +579,15 @@ namespace LilYpsi.EditorTools
                 Vector2 q = p - middle;
                 q = new Vector2(Mathf.Abs(q.x), Mathf.Abs(q.y)) - half + Vector2.one * corner;
                 return Vector2.Max(q, Vector2.zero).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) <= corner ? 1f : 0f;
+            }
+
+            public static (float, Color) Circle(Vector2 p) => (p.magnitude < 0.97f ? 1f : 0f, Color.white);
+
+            /// <summary>A wheel with eight teeth and a hole.</summary>
+            public static (float, Color) Gear(Vector2 p)
+            {
+                float d = p.magnitude, tooth = Mathf.Cos(Mathf.Atan2(p.y, p.x) * 8f);
+                return (d > 0.32f && d < Mathf.Lerp(0.7f, 0.95f, Mathf.Clamp01(tooth * 2f + 0.5f)) ? 1f : 0f, Color.white);
             }
 
             public static (float, Color) Arrow(Vector2 p) => In(p * 1.02f) ? In(p * 1.36f + Vector2.up * 0.02f) ? (1f, Color.white) : (1f, Ink) : (0f, Color.white);

@@ -1,6 +1,7 @@
 using LilYpsi.Core;
 using LilYpsi.People;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -9,6 +10,7 @@ namespace LilYpsi.Player
     /// <summary>
     /// Mouse look. Click the game to start; Esc lets go of the mouse (the browser does that part).
     /// A controller's right stick does the same without clicking. While a menu is open the mouse is free.
+    /// With touch controls a finger drags the view, and the mouse is never caught.
     /// In the car the mouse swings the camera around it. On foot it turns the person.
     /// </summary>
     [RequireComponent(typeof(GetInAndOut))]
@@ -24,11 +26,17 @@ namespace LilYpsi.Player
 
         [Tooltip("Degrees per second with a controller stick pushed all the way.")]
         [SerializeField] float stickSpeed = 150f;
+        [Tooltip("Degrees for dragging a finger over the height of the screen.")]
+        [SerializeField] float dragTurn = 170f;
 
         const float GiveUpAfter = 0.5f;
 
         GetInAndOut player;
         float waiting;
+        bool hadMouse;
+
+        /// <summary>The browser took the mouse away, because the player pressed Esc or went to another window.</summary>
+        public event System.Action MouseLost;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern int MouseIsCaught();
@@ -42,23 +50,41 @@ namespace LilYpsi.Player
 
         void Awake() => player = GetComponent<GetInAndOut>();
 
-        void OnDisable() => Cursor.lockState = CursorLockMode.None;
+        void OnDisable()
+        {
+            hadMouse = false;
+            Cursor.lockState = CursorLockMode.None;
+        }
 
         void Update()
         {
-            if (Controls.InMenu)
+            if (Controls.InMenu || GameSettings.TouchControls)
             {
                 if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
-                hint.enabled = false;
-                return;
+                hint.enabled = hadMouse = false;
+                if (Controls.InMenu) return;
             }
             Look(Controls.Look.ReadValue<Vector2>() * (stickSpeed * Time.deltaTime));
+            if (GameSettings.TouchControls)
+            {
+                Look(Controls.TakeDrag() * dragTurn);
+                return;
+            }
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
 
             bool looking = !NeedsClick || Caught;
             LetGoIfRefused(looking, mouse);
-            if (!looking && mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
+            bool caught = NeedsClick && Caught, lost = hadMouse && !caught;
+            hadMouse = caught;
+            if (lost)
+            {
+                MouseLost?.Invoke();
+                return;
+            }
+            // A click on a button is for that button.
+            bool onButton = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (!looking && !onButton && mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
             if (hint.enabled == looking) hint.enabled = !looking;
             if (!looking) return;

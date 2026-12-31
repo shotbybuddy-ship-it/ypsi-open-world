@@ -42,6 +42,8 @@ namespace LilYpsi.Player
         /// <summary>What is on offer right here, or null. Whoever offers it also takes it away.</summary>
         public Offer Nearby { get; set; }
         public bool Walking { get; private set; }
+        /// <summary>What E does right now, in one word for the button on the screen.</summary>
+        public string UseWord => Walking ? CanReachCar() ? "Enter" : Nearby != null ? "Bus" : "Use" : Nearby != null && Mathf.Abs(car.ForwardSpeed) < getOutSpeed ? "Bus" : "Exit";
         /// <summary>The car, or the person when on foot.</summary>
         public Transform Current => Walking ? person.transform : car.transform;
 
@@ -60,7 +62,7 @@ namespace LilYpsi.Player
             {
                 bool near = CanReachCar();
                 Say(near ? "E  Get in" : Nearby != null ? Nearby.words : "");
-                if (Controls.StartOver.WasPressedThisFrame()) { car.ResetToStart(); GetIn(); }
+                if (Controls.StartOver.WasPressedThisFrame()) StartOver();
                 else if (pressed && near) GetIn();
                 else if (pressed) Nearby?.accept();
             }
@@ -77,6 +79,13 @@ namespace LilYpsi.Player
         {
             Vector3 chest = person.transform.position + Vector3.up;
             return Vector3.Distance(carBody.ClosestPoint(chest), chest) < reach;
+        }
+
+        /// <summary>In the car, back where it started and the right way up.</summary>
+        public void StartOver()
+        {
+            car.ResetToStart();
+            if (Walking) GetIn();
         }
 
         /// <summary>Back in the car at once, wherever it is.</summary>

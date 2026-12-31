@@ -1,3 +1,4 @@
+using LilYpsi.Core;
 using UnityEngine;
 
 namespace LilYpsi.UI
@@ -6,6 +7,8 @@ namespace LilYpsi.UI
     public class RaiseWhenNarrow : MonoBehaviour
     {
         [SerializeField] float narrow = 900f, low = 50f, high = 225f;
+        [Tooltip("With touch controls: over the street name, beside the small minimap.")]
+        [SerializeField] float touch = 78f;
 
         RectTransform words, screen;
 
@@ -17,7 +20,7 @@ namespace LilYpsi.UI
 
         void LateUpdate()
         {
-            float y = screen.rect.width < narrow ? high : low;
+            float y = GameSettings.TouchControls ? touch : screen.rect.width < narrow ? high : low;
             if (words.anchoredPosition.y != y) words.anchoredPosition = new Vector2(words.anchoredPosition.x, y);
         }
     }

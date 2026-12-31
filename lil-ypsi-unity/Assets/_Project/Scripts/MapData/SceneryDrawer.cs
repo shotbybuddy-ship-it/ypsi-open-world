@@ -20,6 +20,11 @@ namespace LilYpsi.MapData
         [Tooltip("Metres. Closer than this is detailed and casts shadows.")]
         [SerializeField] float detailed = 110f;
 
+        /// <summary>Closer than this is detailed and casts shadows, in metres.</summary>
+        public float Detailed { get => detailed; set => detailed = value; }
+        /// <summary>Nothing is drawn past this, because the haze hides it.</summary>
+        public float Farthest { get; set; } = float.MaxValue;
+
         public class Group
         {
             internal SceneryCatalog.Kind kind;
@@ -87,7 +92,7 @@ namespace LilYpsi.MapData
             foreach (Group group in groups)
             {
                 float distance = Mathf.Sqrt(group.bounds.SqrDistance(at));
-                if (distance > group.kind.farthest) continue;
+                if (distance > Mathf.Min(group.kind.farthest, Farthest)) continue;
                 bool near = distance < detailed;
                 // Close ones behind the camera can still throw a shadow into view.
                 if (!near && !GeometryUtility.TestPlanesAABB(view, group.bounds)) continue;

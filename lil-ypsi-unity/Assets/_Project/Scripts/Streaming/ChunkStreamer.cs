@@ -68,6 +68,8 @@ namespace LilYpsi.Streaming
         Vector2 heading;
         int failures;
         float retryAt;
+        Camera lens;
+        float hazeStart, hazeEnd;
 
         public MapManifest Manifest { get; private set; }
         /// <summary>How many chunks can be seen and driven on right now.</summary>
@@ -93,10 +95,33 @@ namespace LilYpsi.Streaming
             Hold();
             cover.alpha = 1f;
             cover.gameObject.SetActive(true);
-            var lens = followCamera.GetComponent<Camera>();
+            lens = followCamera.GetComponent<Camera>();
+            SetReach(loadDistance, RenderSettings.fogStartDistance, RenderSettings.fogEndDistance);
+        }
+
+        /// <summary>How far to load the map, and the haze that hides its edge, in metres.</summary>
+        public void SetReach(float load, float newHazeStart, float newHazeEnd)
+        {
+            loadDistance = load;
+            (hazeStart, hazeEnd) = (newHazeStart, newHazeEnd);
+            if (Covered || hazeEnd < RenderSettings.fogEndDistance) ShowHaze(1f);
+        }
+
+        // part: 0 leaves the haze where it is, 1 puts it where it should be.
+        void ShowHaze(float part)
+        {
+            RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, hazeStart, part);
+            RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, hazeEnd, part);
             var distances = new float[32];
             distances[Layer] = RenderSettings.fogEndDistance + 10f;
             lens.layerCullDistances = distances;
+        }
+
+        // Looking further than before: only once the map out there is loaded.
+        void ClearHaze()
+        {
+            float left = hazeEnd - RenderSettings.fogEndDistance;
+            if (left > 0f && (Covered || Complete)) ShowHaze(Covered || left < 1f ? 1f : 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
         }
 
         IEnumerator Start()
@@ -277,6 +302,7 @@ namespace LilYpsi.Streaming
             ThrowAway(spot);
             Download();
             Build(Hurry ? 500f : Covered ? buildTimeCovered : buildTime);
+            ClearHaze();
         }
 
         // Closest first, and a little ahead of where the player is going.

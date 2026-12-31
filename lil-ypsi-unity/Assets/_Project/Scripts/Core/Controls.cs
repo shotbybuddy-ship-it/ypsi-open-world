@@ -32,9 +32,13 @@ namespace LilYpsi.Core
         public static readonly InputAction RefuseRide = Button(play, "Refuse ride", "<Keyboard>/n", "<Gamepad>/dpad/left");
         /// <summary>Looking around with a stick. The mouse has its own rules, see MouseLook.</summary>
         public static readonly InputAction Look = play.AddAction("Look", InputActionType.Value, "<Gamepad>/rightStick");
+        // Pushing the stick on the screen all the way runs. A phone has no Shift. Not for a real controller, that has a button.
+        static readonly InputAction push = play.AddAction("Push", InputActionType.Value, "<Gamepad>{OnScreen}/leftStick/up");
 
         /// <summary>Closes a menu.</summary>
         public static readonly InputAction Back = Button(menu, "Back", "<Keyboard>/escape", "<Keyboard>/e", "<Gamepad>/buttonEast");
+        /// <summary>Esc: opens the Settings menu.</summary>
+        public static readonly InputAction Pause = Button(menu, "Pause", "<Keyboard>/escape", "<Gamepad>/start");
         /// <summary>The quick-jump menu. JumpMenu checks that the player is an admin.</summary>
         public static readonly InputAction AdminJump = Button(menu, "Admin jump", "<Keyboard>/t");
         /// <summary>1 to 9, then 0 and the key beside it: the rows of a menu.</summary>
@@ -42,14 +46,37 @@ namespace LilYpsi.Core
         public static readonly string[] RowNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-" };
 
         static readonly HashSet<object> menus = new();
+        static Vector2 dragged;
+
+        /// <summary>What the buttons on the screen press (see TouchControls). To the game they are a controller.</summary>
+        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchYber = "<Gamepad>/dpad/up";
+
+        public static bool Running => Run.IsPressed() || push.ReadValue<float>() > 0.9f;
+
+        /// <summary>A finger moved across the screen to look around. 1 is the height of the screen.</summary>
+        public static void Drag(Vector2 move) { if (!InMenu) dragged += move; }
+
+        /// <summary>All dragging since the last time this was asked.</summary>
+        public static Vector2 TakeDrag()
+        {
+            Vector2 all = dragged;
+            dragged = Vector2.zero;
+            return all;
+        }
 
         /// <summary>True while a menu covers the game. The car and the person get no input then.</summary>
         public static bool InMenu => menus.Count > 0;
+        /// <summary>The frame in which a menu last opened or closed. The same press must not do something else too.</summary>
+        public static int MenuChanged { get; private set; } = -1;
+        /// <summary>True while the player paused with the Settings menu. Clocks of jobs should wait.</summary>
+        public static bool Paused { get; set; }
 
         /// <summary>A menu calls this when it opens and closes.</summary>
         public static void SetMenu(object who, bool open)
         {
             if (open) menus.Add(who); else menus.Remove(who);
+            MenuChanged = Time.frameCount;
+            dragged = Vector2.zero;
             if (InMenu) play.Disable(); else play.Enable();
         }
 
@@ -58,6 +85,9 @@ namespace LilYpsi.Core
         static void Begin()
         {
             menus.Clear();
+            MenuChanged = -1;
+            Paused = false;
+            dragged = Vector2.zero;
             play.Enable();
             menu.Enable();
         }

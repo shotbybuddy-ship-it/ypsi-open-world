@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <title>{{{ PRODUCT_NAME }}}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <link rel="icon" href="data:,">
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1118; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1118;  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
       /* The game fills the whole window, whatever its shape. */
       #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
       #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: #fff; font: bold min(12vw, 60px) Arial, sans-serif; background: #0b1118; }
@@ -23,6 +23,8 @@
       const canvas = document.querySelector("#game"), message = document.querySelector("#message");
       // Sharp, but never more than about 1920 dots across: that keeps big screens and phones fast.
       const sharpness = () => Math.min(window.devicePixelRatio || 1, 1920 / Math.max(window.innerWidth, window.innerHeight, 1));
+      // No pinching, long-press menus or text selection while playing with fingers.
+      for (const stray of ["contextmenu", "gesturestart", "selectstart"]) document.addEventListener(stray, e => e.preventDefault());
       const say = words => { message.textContent = words; message.style.display = "block"; };
       const config = {
         arguments: [],
