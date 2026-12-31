@@ -49,6 +49,9 @@ namespace LilYpsi.People
             this.jump |= jump;
         }
 
+        /// <summary>Turns at once, in degrees. Used by the mouse.</summary>
+        public void Turn(float degrees) => transform.Rotate(0f, degrees, 0f);
+
         /// <summary>Puts the person somewhere at once, standing still.</summary>
         public void MoveTo(Vector3 feet, float yaw)
         {

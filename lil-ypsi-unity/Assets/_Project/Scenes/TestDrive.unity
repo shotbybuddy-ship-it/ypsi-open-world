@@ -2176,11 +2176,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LilYpsi::LilYpsi.Player.FollowCamera
   target: {fileID: 3583032563894810086}
-  distance: 7
-  height: 3
-  lookHeight: 1
+  view:
+    distance: 7
+    height: 3
+    lookHeight: 1
+    wallGap: 0.5
+    nearClip: 0.4
+    returnsBehind: 1
   turnSmoothTime: 0.25
   heightSmoothTime: 0.2
+  moveBackSpeed: 6
+  angleLimits: {x: -20, y: 65}
+  returnDelay: 1.5
+  returnSpeed: 2
 --- !u!81 &1177887877
 AudioListener:
   m_ObjectHideFlags: 0

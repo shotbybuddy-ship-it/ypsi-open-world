@@ -15,7 +15,7 @@ namespace LilYpsi.Tests
         protected override string SceneName => "YpsiStreets";
 
         WalkingPerson person;
-        static string Hint => Object.FindAnyObjectByType<Text>().text;
+        static string Hint => GameObject.Find("Hint").GetComponent<Text>().text;
         static GetInAndOut Player => Object.FindAnyObjectByType<GetInAndOut>();
         Vector2 Feet => new(person.transform.position.x, person.transform.position.z);
 
