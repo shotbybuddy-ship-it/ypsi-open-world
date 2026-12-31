@@ -24,36 +24,38 @@ namespace LilYpsi.EditorTools
         public static void Import()
         {
             var ground = new GroundHeights();
+            var roads = new RoadFinder(RoadImporter.ReadRoads());
             var city = ScriptableObject.CreateInstance<CityBuildings>();
             city.cityName = "Ypsi";
-            city.buildings = MapFiles.ReadWorld()["buildings"].Select(b => Read(b, ground)).Where(b => b.outline.Length > 2).ToArray();
+            city.buildings = MapFiles.ReadWorld()["buildings"].Select(b => Read(b, ground, roads)).Where(b => b.outline.Length > 2).ToArray();
             int count = city.buildings.Length;
 
-            List<Mesh> meshes = BuildingMeshBuilder.Build(city);
-            MapFiles.SaveMeshes(meshes, MeshPath);
+            List<BuildingMeshBuilder.Square> squares = BuildingMeshBuilder.Build(city);
+            MapFiles.SaveMeshes(squares.SelectMany(s => new[] { s.visible, s.solid }), MeshPath);
+            int pitched = city.buildings.Count(b => new RoofPlan(b).pitched), homes = city.buildings.Count(b => b.isHome);
             MapFiles.Save(city, DataPath);
             AssetDatabase.SaveAssets();
-            SavePrefab(meshes);
-            Debug.Log($"[Buildings] Imported {count} buildings in {meshes.Count} squares, {meshes.Sum(m => m.vertexCount)} points");
+            SavePrefab(squares);
+            Debug.Log($"[Buildings] Imported {count} buildings in {squares.Count} squares, {squares.Sum(s => s.visible.vertexCount)} points, {pitched} of {homes} homes with a pitched roof");
         }
 
-        static void SavePrefab(List<Mesh> meshes)
+        static void SavePrefab(List<BuildingMeshBuilder.Square> squares)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             var root = new GameObject("YpsiBuildings") { isStatic = true };
-            foreach (Mesh mesh in meshes)
+            foreach (BuildingMeshBuilder.Square s in squares)
             {
-                var square = new GameObject(mesh.name) { isStatic = true };
+                var square = new GameObject(s.visible.name) { isStatic = true };
                 square.transform.SetParent(root.transform);
-                square.AddComponent<MeshFilter>().sharedMesh = mesh;
+                square.AddComponent<MeshFilter>().sharedMesh = s.visible;
                 square.AddComponent<MeshRenderer>().sharedMaterial = material;
-                square.AddComponent<MeshCollider>().sharedMesh = mesh;
+                square.AddComponent<MeshCollider>().sharedMesh = s.solid;
             }
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
         }
 
-        static CityBuildings.Building Read(JToken json, GroundHeights ground)
+        static CityBuildings.Building Read(JToken json, GroundHeights ground, RoadFinder roads)
         {
             List<Vector2> outline = MapFiles.Points(json["p"]);
             if (outline.Count > 1 && Vector2.Distance(outline[0], outline[^1]) < 0.05f) outline.RemoveAt(outline.Count - 1);
@@ -63,18 +65,39 @@ namespace LilYpsi.EditorTools
             float height = (float?)json["h"] ?? 0f;
             if (height < LowestMeasured) height = floors * FloorHeight + RoofExtra;
             float lowest = outline.Min(ground.Ground), highest = outline.Max(ground.Ground);
-            return new CityBuildings.Building
+            bool isHome = ((float?)json["nr"] ?? 0f) <= 0f;
+            string address = (string)json["a"] ?? "";
+            (int front, int[] street) = FrontFinder.Find(outline, address, roads);
+            var building = new CityBuildings.Building
             {
-                address = (string)json["a"] ?? "",
+                address = address,
                 groundHeight = lowest,
                 // On a steep bank, keep the roof clear of the uphill side.
                 height = Mathf.Max(height, highest - lowest + LeastAboveHill),
                 floors = floors,
                 yearBuilt = (int?)json["yr"] ?? 0,
                 useCode = (int?)json["t"] ?? 0,
-                isHome = ((float?)json["nr"] ?? 0f) <= 0f,
+                isHome = isHome,
+                // Homes sit up a little. On a slope the ground floor starts at the high side.
+                floorHeight = Mathf.Min(highest - lowest, 1.5f) + (isHome ? 0.35f : 0.05f),
+                frontWall = front,
+                streetWalls = street,
                 outline = outline.ToArray(),
             };
+            building.flatRoof = RoofOverRoad(new RoofPlan(building), roads);
+            return building;
+        }
+
+        static bool RoofOverRoad(RoofPlan roof, RoadFinder roads)
+        {
+            if (!roof.pitched) return false;
+            Vector2 across = new(roof.ridge.y, -roof.ridge.x);
+            float length = roof.halfLength + BuildingMeshBuilder.Overhang, span = roof.halfSpan + BuildingMeshBuilder.Overhang;
+            int steps = Mathf.CeilToInt(length * 2f), rows = Mathf.CeilToInt(span * 2f);
+            for (int i = 0; i <= steps; i++)
+                for (int j = 0; j <= rows; j++)
+                    if (roads.EdgeDistance(roof.centre + roof.ridge * Mathf.Lerp(-length, length, (float)i / steps) + across * Mathf.Lerp(-span, span, (float)j / rows)) < 0f) return true;
+            return false;
         }
     }
 }

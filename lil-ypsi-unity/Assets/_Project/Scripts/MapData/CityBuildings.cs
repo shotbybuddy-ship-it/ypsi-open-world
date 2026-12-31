@@ -24,6 +24,14 @@ namespace LilYpsi.MapData
             [Tooltip("SEMCOG building use code.")]
             public int useCode;
             public bool isHome;
+            [Tooltip("Keeps the roof flat, because a pitched one would hang over a road.")]
+            public bool flatRoof;
+            [Tooltip("Ground floor level above groundHeight.")]
+            public float floorHeight;
+            [Tooltip("Which wall has the front door. Wall 0 runs from corner 0 to corner 1.")]
+            public int frontWall;
+            [Tooltip("Walls right beside a street.")]
+            public int[] streetWalls = Array.Empty<int>();
             [Tooltip("Corners in clockwise order, seen from above.")]
             public Vector2[] outline;
 

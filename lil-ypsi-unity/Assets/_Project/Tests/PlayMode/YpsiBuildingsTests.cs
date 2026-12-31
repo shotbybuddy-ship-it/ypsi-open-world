@@ -30,14 +30,14 @@ namespace LilYpsi.Tests
                 {
                     // Another building may stand taller on the same spot, but never lower.
                     bool hit = Physics.Raycast(new Vector3(p.x, 100f, p.y), Vector3.down, out RaycastHit roof, 200f);
-                    if (!hit || roof.point.y < b.groundHeight + b.height - 0.1f) { badRoofs.Add($"{b.address} at {p}"); break; }
+                    if (!hit || roof.point.y < b.groundHeight + new RoofPlan(b).wallTop - 0.1f) { badRoofs.Add($"{b.address} at {p}"); break; }
                 }
                 for (int i = 0; i < b.outline.Length; i++)
                 {
                     Vector2 from = b.outline[i], to = b.outline[(i + 1) % b.outline.Length];
                     if (Vector2.Distance(from, to) < 1f) continue;
                     Vector2 along = (to - from).normalized, middle = (from + to) / 2f, start = middle + new Vector2(-along.y, along.x) * 0.3f;
-                    if (!Physics.Raycast(new Vector3(start.x, b.groundHeight + b.height - 0.5f, start.y), new Vector3(along.y, 0f, -along.x), 0.4f)) badWalls++;
+                    if (!Physics.Raycast(new Vector3(start.x, b.groundHeight + new RoofPlan(b).wallTop - 0.5f, start.y), new Vector3(along.y, 0f, -along.x), 0.4f)) badWalls++;
                 }
             }
             Assert.IsEmpty(badRoofs);
@@ -90,6 +90,24 @@ namespace LilYpsi.Tests
         }
 
         [UnityTest]
+        public IEnumerator FrontsFaceTheStreet()
+        {
+            int homes = 0, pitched = 0, facing = 0;
+            foreach (CityBuildings.Building b in City.buildings)
+            {
+                Assert.That(b.frontWall, Is.InRange(0, b.outline.Length - 1));
+                if (b.isHome) homes++;
+                if (new RoofPlan(b).pitched) pitched++;
+                Vector2 from = b.outline[b.frontWall], to = b.outline[(b.frontWall + 1) % b.outline.Length], along = (to - from).normalized, middle = (from + to) / 2f;
+                Roads.TryFindNearest(middle, null, out _, out Vector2 spot, out _);
+                if (Vector2.Dot((spot - middle).normalized, new Vector2(-along.y, along.x)) > 0.5f) facing++;
+            }
+            Assert.Greater(pitched, homes * 0.6f);
+            Assert.Greater(facing, City.buildings.Length * 0.8f);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator TakePictures()
         {
             Photo("buildings_start");
@@ -103,6 +121,17 @@ namespace LilYpsi.Tests
             eye.transform.position = new Vector3(-400f, 900f, -1100f);
             eye.transform.LookAt(new Vector3(-400f, 0f, -150f));
             Photo("buildings_city", eye);
+            Look("fronts_michigan_ave", new Vector2(-330f, -551f), 1.7f, new Vector2(-400f, -545f), 5f);
+            Look("fronts_depot_town", new Vector2(8f, -14f), 1.7f, new Vector2(45f, -1f), 4f);
+            Look("fronts_homes", new Vector2(-700f, -160f), 14f, new Vector2(-760f, -110f), 2f);
+            Look("fronts_roofs", new Vector2(-640f, -330f), 45f, new Vector2(-760f, -220f), 0f);
+
+            void Look(string name, Vector2 from, float up, Vector2 at, float atUp)
+            {
+                eye.transform.position = SurfaceAt(from).point + Vector3.up * up;
+                eye.transform.LookAt(SurfaceAt(at).point + Vector3.up * atUp);
+                Photo(name, eye);
+            }
             yield return null;
         }
 
