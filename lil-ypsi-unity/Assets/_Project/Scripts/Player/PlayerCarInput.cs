@@ -12,22 +12,16 @@ namespace LilYpsi.Player
 
         void Awake() => car = GetComponent<CarController>();
 
-        void OnDisable() => car.SetInput(0f, 0f, false);
+        // Nobody driving: leave the brake on so the car stays parked on a hill.
+        void OnDisable() => car.SetInput(0f, 0f, true);
 
         void Update()
         {
             Keyboard keys = Keyboard.current;
             if (keys == null) return;
-
-            float throttle = Axis(keys.wKey.isPressed || keys.upArrowKey.isPressed,
-                                  keys.sKey.isPressed || keys.downArrowKey.isPressed);
-            float steer = Axis(keys.dKey.isPressed || keys.rightArrowKey.isPressed,
-                               keys.aKey.isPressed || keys.leftArrowKey.isPressed);
-            car.SetInput(throttle, steer, keys.spaceKey.isPressed);
-
+            Vector2 arrows = KeyboardArrows.Read(keys);
+            car.SetInput(arrows.y, arrows.x, keys.spaceKey.isPressed);
             if (keys.rKey.wasPressedThisFrame) car.ResetToStart();
         }
-
-        static float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
     }
 }
