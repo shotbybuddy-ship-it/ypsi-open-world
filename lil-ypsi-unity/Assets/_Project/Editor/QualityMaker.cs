@@ -3,6 +3,8 @@ using System.Linq;
 using LilYpsi.Core;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace LilYpsi.EditorTools
 {
@@ -14,10 +16,18 @@ namespace LilYpsi.EditorTools
     public static class QualityMaker
     {
         const string Balanced = "Assets/Settings/Mobile_RPAsset.asset", OldName = "Mobile";
+        const string PlainRenderer = "Assets/Settings/Mobile_Renderer.asset", HighRenderer = "Assets/Settings/High_Renderer.asset", Sample = "Assets/Settings/PC_Renderer.asset";
+        public const string BalancedLook = "Assets/Settings/Balanced_Look.asset", HighLook = "Assets/Settings/High_Look.asset";
 
         [MenuItem("Lil Ypsi/Set Up The Graphics Presets")]
         public static void Build()
         {
+            var file = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(Balanced));
+            file.FindProperty("m_SupportsHDR").boolValue = true;
+            file.FindProperty("m_ColorGradingMode").intValue = 1; // film colours need bright light to stay bright
+            file.ApplyModifiedPropertiesWithoutUndo();
+            MakeLook(BalancedLook, false);
+            MakeLook(HighLook, true);
             foreach (QualityPreset preset in Enum.GetValues(typeof(QualityPreset))) MakeLevel(preset, MakeFile(preset));
             AssetDatabase.SaveAssets();
             Debug.Log("[Quality] Levels: " + string.Join(", ", QualitySettings.names));
@@ -39,9 +49,80 @@ namespace LilYpsi.EditorTools
             values.FindProperty("m_MainLightShadowmapResolution").intValue = high ? 4096 : 1024;
             values.FindProperty("m_ShadowCascadeCount").intValue = high ? 2 : 1;
             values.FindProperty("m_SoftShadowsSupported").boolValue = high;
+            values.FindProperty("m_SupportsHDR").boolValue = high;
+            values.FindProperty("m_ColorGradingMode").intValue = high ? 1 : 0;
+            if (high) values.FindProperty("m_RendererDataList").GetArrayElementAtIndex(0).objectReferenceValue = MakeRenderer();
             values.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(file);
             return file;
+        }
+
+        // The renderer of High also darkens corners and the ground under things (ambient occlusion).
+        static UnityEngine.Object MakeRenderer()
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(HighRenderer) is UniversalRendererData there && there.rendererFeatures.Any(f => f != null)) return there;
+            AssetDatabase.DeleteAsset(HighRenderer);
+            AssetDatabase.CopyAsset(PlainRenderer, HighRenderer);
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(HighRenderer);
+            var from = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Sample).rendererFeatures.First(f => f.name.Contains("AmbientOcclusion"));
+            var shade = UnityEngine.Object.Instantiate(from);
+            shade.name = "ScreenSpaceAmbientOcclusion";
+            AssetDatabase.AddObjectToAsset(shade, renderer);
+            var values = new SerializedObject(shade);
+            SerializedProperty settings = values.FindProperty("m_Settings");
+            settings.FindPropertyRelative("Source").intValue = 0; // from the depth, there are no normals to read
+            settings.FindPropertyRelative("Intensity").floatValue = 1.1f;
+            settings.FindPropertyRelative("Radius").floatValue = 0.55f;
+            settings.FindPropertyRelative("DirectLightingStrength").floatValue = 0.3f;
+            settings.FindPropertyRelative("Downsample").boolValue = true;
+            settings.FindPropertyRelative("Falloff").floatValue = 70f;
+            values.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(shade, out _, out long id);
+            var data = new SerializedObject(renderer);
+            SerializedProperty list = data.FindProperty("m_RendererFeatures"), map = data.FindProperty("m_RendererFeatureMap");
+            list.arraySize = map.arraySize = 1;
+            list.GetArrayElementAtIndex(0).objectReferenceValue = shade;
+            map.GetArrayElementAtIndex(0).longValue = id;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(renderer);
+            return renderer;
+        }
+
+        // Film colours: deep blacks, slightly washed-out, a little warm. Only real lights glow.
+        static void MakeLook(string path, bool high)
+        {
+            AssetDatabase.DeleteAsset(path);
+            var look = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(look, path);
+            Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
+            var bloom = Add<Bloom>();
+            bloom.threshold.Override(1.15f);
+            bloom.intensity.Override(high ? 0.55f : 0.35f);
+            bloom.scatter.Override(high ? 0.66f : 0.58f);
+            bloom.highQualityFiltering.Override(false);
+            bloom.maxIterations.Override(high ? 6 : 4);
+            var grade = Add<ColorAdjustments>();
+            grade.postExposure.Override(0.66f);
+            grade.contrast.Override(4f);
+            grade.saturation.Override(-7f);
+            var tones = Add<ShadowsMidtonesHighlights>();
+            tones.shadows.Override(new Vector4(0.96f, 1f, 1.05f, 0.03f));
+            tones.highlights.Override(new Vector4(1.03f, 1f, 0.95f, 0f));
+            if (high)
+            {
+                var edge = Add<Vignette>();
+                edge.intensity.Override(0.22f);
+                edge.smoothness.Override(0.55f);
+            }
+            EditorUtility.SetDirty(look);
+
+            T Add<T>() where T : VolumeComponent
+            {
+                T part = look.Add<T>();
+                part.name = typeof(T).Name;
+                AssetDatabase.AddObjectToAsset(part, look);
+                return part;
+            }
         }
 
         static void MakeLevel(QualityPreset preset, UnityEngine.Object file)
@@ -65,6 +146,8 @@ namespace LilYpsi.EditorTools
             SerializedProperty level = levels.GetArrayElementAtIndex(at);
             level.FindPropertyRelative("name").stringValue = preset.ToString();
             level.FindPropertyRelative("customRenderPipeline").objectReferenceValue = file;
+            // Bumps and shine at half the sharpness on phones. The colours stay sharp, see ReliefPicture.
+            level.FindPropertyRelative("globalTextureMipmapLimit").intValue = preset == QualityPreset.Performance ? 1 : 0;
             level.FindPropertyRelative("excludedTargetPlatforms").ClearArray();
             settings.ApplyModifiedPropertiesWithoutUndo();
         }

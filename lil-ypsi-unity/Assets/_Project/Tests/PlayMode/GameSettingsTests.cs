@@ -1,4 +1,5 @@
 using LilYpsi.Core;
+using LilYpsi.Sound;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -49,6 +50,37 @@ namespace LilYpsi.Tests
             GameSettings.Load(new LocalSettingsStore(Prefix), onPhone); // what a page refresh does
             Assert.AreEqual(preset, GameSettings.Quality);
             Assert.AreEqual(touch, GameSettings.TouchControls);
+        }
+
+        [Test]
+        public void SoundAndDaySpeedStartRightAndAreSaved()
+        {
+            var store = new MemorySettingsStore();
+            GameSettings.Load(store, false);
+            Assert.AreEqual((80, 80, 70, false, DaySpeed.Gta6), (GameSettings.MasterVolume, GameSettings.SfxVolume, GameSettings.SirenVolume, GameSettings.Muted, GameSettings.DaySpeed));
+            GameSettings.MasterVolume = 35;
+            GameSettings.SfxVolume = 0;
+            GameSettings.SirenVolume = 400;
+            GameSettings.Muted = true;
+            GameSettings.DaySpeed = DaySpeed.Fast;
+            GameSettings.Load(new MemorySettingsStore(), false);
+            Assert.AreEqual(80, GameSettings.MasterVolume);
+            GameSettings.Load(store, false); // what a page refresh does
+            Assert.AreEqual((35, 0, 100, true, DaySpeed.Fast), (GameSettings.MasterVolume, GameSettings.SfxVolume, GameSettings.SirenVolume, GameSettings.Muted, GameSettings.DaySpeed));
+        }
+
+        [Test]
+        public void VolumesMultiplyAndMuteWins()
+        {
+            GameSettings.MasterVolume = 50;
+            GameSettings.SfxVolume = 40;
+            GameSettings.SirenVolume = 100;
+            Assert.AreEqual(0.2f, Loudness.Of(Channel.Sfx), 0.0001f);
+            Assert.AreEqual(0.5f, Loudness.Of(Channel.Sirens), 0.0001f);
+            GameSettings.Muted = true;
+            Assert.AreEqual((0f, 0f), (Loudness.Of(Channel.Sfx), Loudness.Of(Channel.Sirens)));
+            GameSettings.Muted = false;
+            Assert.AreEqual(0.2f, Loudness.Of(Channel.Sfx), 0.0001f, "the sliders kept their place");
         }
 
         [Test]

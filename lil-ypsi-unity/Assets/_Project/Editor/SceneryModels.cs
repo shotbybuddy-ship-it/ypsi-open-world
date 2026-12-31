@@ -20,8 +20,15 @@ namespace LilYpsi.EditorTools
         enum Colour { Bark, Maple, Oak, Linden, Crab, Spruce, Metal, Lamp, Iron }
         static readonly (string low, string high)[] Colours =
         {
-            ("3E342B", "5E5145"), ("37451F", "71823F"), ("2F3D22", "5F7440"), ("414F28", "828F50"), ("4B4A2B", "8C8750"), ("26352A", "4C6350"), ("56595B", "777B7D"), ("D8D3BF", "F4EFDC"), ("1F2422", "343A37"),
+            ("2C241D", "4A3D32"), ("2B3519", "6B7A3A"), ("263019", "586A38"), ("333D20", "77824A"), ("423C24", "80774A"), ("1E2A21", "445845"), ("56595B", "777B7D"), ("D8D3BF", "F4EFDC"), ("1F2422", "343A37"),
         };
+
+        /// <summary>For the shader: which part of the picture is a lamp (x to y) and which part is leaves (z to w).</summary>
+        public static Vector4 LampAndLeaves => new((float)Colour.Lamp / Colours.Length, ((int)Colour.Lamp + 1f) / Colours.Length, (float)Colour.Maple / Colours.Length, ((int)Colour.Spruce + 1f) / Colours.Length);
+
+        /// <summary>Only the models. Where trees and lamps stand, and how thick a trunk is to bump into, stays the same.</summary>
+        [MenuItem("Lil Ypsi/Rebuild Trees And Streetlights")]
+        public static void Rebuild() => Make();
 
         public static SceneryCatalog Make()
         {
@@ -54,12 +61,16 @@ namespace LilYpsi.EditorTools
             float crown = height - crownBottom, middle = crownBottom + crown * 0.5f;
             near.Tube(Vector3.down * 0.3f, new Vector3(0f, crownBottom + crown * 0.35f, 0f), 0.055f * radius + 0.07f, 0.05f * radius, 7, false);
             near.Blob(new Vector3(0f, middle + crown * 0.12f, 0f), new Vector3(radius * 0.72f, crown * 0.40f, radius * 0.72f), 1, 0.22f, seed, At(leaves, 0f), At(leaves, 1f), crownBottom, height);
-            for (int i = 0; i < blobs; i++)
-            {
-                float angle = (i + Noise.Random(i, 1, seed) * 0.5f) * Mathf.PI * 2f / blobs, up = 0.34f + 0.26f * Noise.Random(i, 2, seed), size = 0.50f + 0.12f * Noise.Random(i, 3, seed);
-                var at = new Vector3(Mathf.Cos(angle) * radius * 0.48f, crownBottom + crown * up, Mathf.Sin(angle) * radius * 0.48f);
-                near.Blob(at, new Vector3(radius * size, crown * size * 0.58f, radius * size), 1, 0.24f, seed + i * 5, At(leaves, 0f), At(leaves, 1f), crownBottom, height);
-            }
+            // Three storeys of leaves, narrower towards the top, each lower one on a branch.
+            foreach ((int count, float low, float wide, float ball) in new[] { (blobs, 0.27f, 0.58f, 0.44f), (blobs - 1, 0.55f, 0.46f, 0.38f), (2, 0.82f, 0.20f, 0.33f) })
+                for (int i = 0; i < count; i++)
+                {
+                    int id = i + (int)(low * 100f);
+                    float angle = (i + Noise.Random(id, 1, seed) * 0.6f + low * 2f) * Mathf.PI * 2f / count, up = low + 0.12f * (Noise.Random(id, 2, seed) - 0.5f), size = ball + 0.12f * Noise.Random(id, 3, seed);
+                    var at = new Vector3(Mathf.Cos(angle) * radius * wide, crownBottom + crown * up, Mathf.Sin(angle) * radius * wide);
+                    near.Blob(at, new Vector3(radius * size, crown * size * 0.50f, radius * size), 1, 0.34f, seed + id * 5, At(leaves, 0f), At(leaves, 1f), crownBottom, height);
+                    if (low < 0.3f) near.Tube(new Vector3(0f, crownBottom * 0.86f, 0f), at, 0.03f * radius + 0.02f, 0.02f, 4, false);
+                }
             var far = new SolidShape { colour = At(Colour.Bark, 0.4f) };
             far.Tube(Vector3.zero, new Vector3(0f, crownBottom + 0.4f, 0f), 0.2f, 0.15f, 3, false);
             far.Blob(new Vector3(0f, middle, 0f), new Vector3(radius * 0.95f, crown * 0.5f, radius * 0.95f), 1, 0.3f, seed, At(leaves, 0f), At(leaves, 1f), crownBottom, height);
@@ -99,7 +110,7 @@ namespace LilYpsi.EditorTools
             var far = new SolidShape { colour = At(Colour.Metal, 0.6f) };
             far.Tube(Vector3.zero, Vector3.up * 7.6f, 0.1f, 0.07f, 3, false);
             far.Box(new Vector3(0f, 7.8f, 1.2f), new Vector3(0.12f, 0.08f, 2.4f));
-            return new SceneryCatalog.Kind { name = "Street lamp", near = near.ToMesh("Street lamp"), far = far.ToMesh("Street lamp far"), farthest = 420f };
+            return new SceneryCatalog.Kind { name = "Street lamp", near = near.ToMesh("Street lamp"), far = far.ToMesh("Street lamp far"), farthest = 420f, lamp = new Vector3(0f, 7.7f, 2.2f), lampReach = 25f };
         }
 
         // An old-style iron post with a round lamp, for streets with shops.
@@ -116,7 +127,7 @@ namespace LilYpsi.EditorTools
             far.Tube(Vector3.zero, Vector3.up * 3.45f, 0.09f, 0.06f, 3, false);
             far.colour = At(Colour.Lamp, 0.7f);
             far.Tube(Vector3.up * 3.42f, Vector3.up * 4.1f, 0.2f, 0.12f, 4);
-            return new SceneryCatalog.Kind { name = "Town lamp", near = near.ToMesh("Town lamp"), far = far.ToMesh("Town lamp far"), farthest = 320f };
+            return new SceneryCatalog.Kind { name = "Town lamp", near = near.ToMesh("Town lamp"), far = far.ToMesh("Town lamp far"), farthest = 320f, lamp = new Vector3(0f, 3.75f, 0f), lampReach = 15f };
         }
 
         static Material Paint()
@@ -142,7 +153,7 @@ namespace LilYpsi.EditorTools
             importer.SaveAndReimport();
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Universal Render Pipeline/Lit")), MaterialPath);
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find(CityLook.ShaderName)), MaterialPath);
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PicturePath));
             material.SetFloat("_Smoothness", 0.05f);
             material.enableInstancing = true;

@@ -64,6 +64,7 @@ namespace LilYpsi.Crime
             sell = new GetInAndOut.Offer { word = "Sell", order = 2, accept = Sell };
             alarm.clip = Noises.Alarm;
             alarm.loop = true;
+            LilYpsi.Sound.Loudness.Follow(alarm, LilYpsi.Sound.Channel.Sirens);
 
             doors = Array.ConvertAll(city.houses, h => Light(doorLight, h.door, doorColour));
             stops = new Renderer[city.fences.Length + city.cutOffs.Length];

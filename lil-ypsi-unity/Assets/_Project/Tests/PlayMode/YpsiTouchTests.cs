@@ -242,7 +242,7 @@ namespace LilYpsi.Tests
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () =>
                 {
-                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Gear" }, $"on foot at {w} x {h}");
+                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear" }, $"on foot at {w} x {h}");
                     Photo($"touch_walk_{w}x{h}", null, w, h);
                 });
         }
@@ -299,7 +299,7 @@ namespace LilYpsi.Tests
             for (float end = Time.time + 12f; jobs.Shift.Stage != YberStage.OfferPending && Time.time < end;) yield return null;
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(YberStage.OfferPending, jobs.Shift.Stage);
-            string[] parts = { "Gas", "Brake", "Handbrake", "E", "Y", "Steering pads", "Minimap", "Turn banner", "Row", "Cash", "Yber duty", "Gear", "Yber card" };
+            string[] parts = { "Gas", "Brake", "Handbrake", "E", "Y", "Steering pads", "Minimap", "Turn banner", "Row", "Cash", "Yber duty", "Clock", "Gear", "Yber card" };
             Object.FindAnyObjectByType<Wayfinding.Gps>().SetWaypoint(new Vector2(-600f, -500f));
             yield return new WaitForSeconds(0.3f);
             foreach ((int w, int h) in Phones)
@@ -342,7 +342,7 @@ namespace LilYpsi.Tests
             Assert.Greater(crime.HotGoods, 0);
             Assert.AreEqual(2, wanted.Stars);
             yield return new WaitForSeconds(0.3f);
-            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Gear" };
+            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear" };
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () => { Apart(always.Concat(new[] { "Wanted stars", "Hot goods", "Crime banner", "Change" }).ToArray(), $"at {w} x {h}"); Photo($"crime_phone_{w}x{h}", null, w, h); });
 

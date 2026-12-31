@@ -9,13 +9,16 @@ using LilYpsi.People;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.Travel;
+using LilYpsi.Sound;
 using LilYpsi.UI;
 using LilYpsi.Vehicles;
 using LilYpsi.Wayfinding;
+using LilYpsi.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem.OnScreen;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -29,7 +32,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -75,7 +78,10 @@ namespace LilYpsi.EditorTools
             Set(jail, ("streamer", streamer), ("player", player), ("car", driver), ("wallet", wallet), ("gps", gps));
             MakeCrime(hud.transform, crime, wanted, dispatch, jail);
             MakeTouch(streamer, player, yber, circle);
-            MakeSettings(hud.transform, player, gearIcon);
+            Button test = MakeSettings(hud.transform, player, gearIcon);
+            MakeLook();
+            var sounds = new GameObject("Sounds").AddComponent<GameSounds>();
+            Set(sounds, ("jobs", yber), ("player", player), ("car", driver), ("testButton", test));
             var preset = game.AddComponent<GraphicsPreset>();
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
@@ -94,9 +100,9 @@ namespace LilYpsi.EditorTools
             raise.FindProperty("touch").floatValue = 176f;
             raise.FindProperty("high").floatValue = 286f;
             raise.ApplyModifiedPropertiesWithoutUndo();
-            // Below the Yber button, which reaches the middle in a narrow window.
+            // Below the clock and the Yber button, which reaches the middle in a narrow window.
             var mouseHint = GameObject.Find("Mouse hint").GetComponent<RectTransform>();
-            mouseHint.anchoredPosition = new Vector2(0f, -72f);
+            mouseHint.anchoredPosition = new Vector2(0f, -112f);
             EditorUtility.SetDirty(mouseHint);
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -121,6 +127,12 @@ namespace LilYpsi.EditorTools
             Set(purse.gameObject.AddComponent<CashHud>(), ("wallet", wallet), ("cash", cash), ("change", change));
 
             MakeYber(screen, yber);
+
+            // The time, under the Yber button and beside the stars.
+            RectTransform watch = Box(screen, "Clock", new(1f, 1f), new(-164f, -69f), new(108f, 34f), new Color(Dark.r, Dark.g, Dark.b, 0.78f));
+            Text hour = Words(watch, "Time", "4:30 PM", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(hour.rectTransform, 0f);
+            Set(watch.gameObject.AddComponent<ClockHud>(), ("time", hour));
 
             RectTransform frame = Box(screen, "Minimap", Vector2.zero, new(22f, 22f), new(268f, 188f), new Color(0.02f, 0.03f, 0.045f, 0.92f));
             Image back = frame.GetComponent<Image>();
@@ -463,7 +475,7 @@ namespace LilYpsi.EditorTools
         static SpawnPicker MakePicker(ChunkStreamer streamer, BusStops bus, Wallet wallet, CanvasGroup hud, int hubs)
         {
             Transform screen = Screen("Spawn picker", 15, true);
-            Image back = Picture(screen, "Panel", null, new Color(Dark.r, Dark.g, Dark.b, 0.84f));
+            Image back = Picture(screen, "Panel", null, new Color(0.02f, 0.024f, 0.03f, 0.42f)); // the street behind it is worth seeing
             back.raycastTarget = true;
             Fill(back.rectTransform, 0f);
             // PickerLayout gives the cards and lines their places.
@@ -476,6 +488,7 @@ namespace LilYpsi.EditorTools
             Button[] cards = Enumerable.Range(0, hubs).Select(i =>
             {
                 Button card = MakeButton(panel, "Card " + (i + 1), new(0f, 1f), Vector2.zero, new(wide, high));
+                card.image.color = new Color(Card.r, Card.g, Card.b, 0.60f); // the car shows through
                 Text name = Words(card.transform, "Name", "", 24, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
                 Put(name.rectTransform, new(0f, 1f), new(0f, 1f), new(20f, -20f), new(wide - 36f, 34f));
                 Text about = Words(card.transform, "About", "", 17, Soft, TextAnchor.MiddleLeft, FontStyle.Normal);
@@ -486,13 +499,19 @@ namespace LilYpsi.EditorTools
             }).ToArray();
 
             Text start = Bottom(Words(panel, "Start", "You start with $100 and your old beater car. Drive for Yber (Y) to earn more, or take the Ypsi Bus for $5.", 18, Soft, TextAnchor.MiddleCenter, FontStyle.Normal));
-            Text credits = Bottom( Words(panel, "Credits", "Map data: SEMCOG, \u00A9 OpenStreetMap contributors (ODbL), U.S. Geological Survey", 14, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Normal));
+            Text credits = Bottom( Words(panel, "Credits", "Map data: SEMCOG, \u00A9 OpenStreetMap contributors (ODbL), U.S. Geological Survey", 14, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleCenter, FontStyle.Normal));
+            foreach (Text text in panel.GetComponentsInChildren<Text>())
+            {
+                if (text.color == Soft) text.color = new Color(0.88f, 0.91f, 0.94f);
+                var dark = text.gameObject.AddComponent<Shadow>(); // easy to read in front of any street
+                (dark.effectColor, dark.effectDistance) = (new Color(0f, 0f, 0f, 0.85f), new Vector2(1.5f, -1.5f));
+            }
             var layout = back.gameObject.AddComponent<PickerLayout>();
             Set(layout, ("content", panel), ("start", start.rectTransform), ("credits", credits.rectTransform));
             SetList(layout, "cards", cards.Select(c => (Object)c.GetComponent<RectTransform>()).ToArray());
 
             var picker = screen.gameObject.AddComponent<SpawnPicker>();
-            Set(picker, ("streamer", streamer), ("bus", bus), ("wallet", wallet), ("start", start), ("hud", hud), ("panel", back.gameObject));
+            Set(picker, ("view", Object.FindAnyObjectByType<FollowCamera>()), ("streamer", streamer), ("bus", bus), ("wallet", wallet), ("start", start), ("hud", hud), ("panel", back.gameObject));
             SetList(picker, "buttons", cards);
             back.gameObject.SetActive(false);
             return picker;
@@ -554,7 +573,7 @@ namespace LilYpsi.EditorTools
         // ---- Settings and touch ----
 
         // The gear beside the Yber button, and the menu it opens.
-        static void MakeSettings(Transform hud, GetInAndOut player, Sprite gearIcon)
+        static Button MakeSettings(Transform hud, GetInAndOut player, Sprite gearIcon)
         {
             Button gear = MakeButton(hud, "Gear", Vector2.one, new(-366f, -18f), new(46f, 46f));
             Image picture = Picture(gear.transform, "Icon", gearIcon, Color.white);
@@ -564,51 +583,75 @@ namespace LilYpsi.EditorTools
             Image shade = Picture(screen, "Panel", null, new Color(0f, 0f, 0f, 0.45f));
             shade.raycastTarget = true;
             Fill(shade.rectTransform, 0f);
-            const float wide = 560f, high = 452f, side = 24f, inside = wide - 2f * side;
+            // Two columns, so it also fits a phone on its side: the picture and the controls left, sound right.
+            const float wide = 686f, high = 458f, side = 20f, middle = 22f, gap = 8f, column = (wide - 2f * side - middle) / 2f, right = side + column + middle;
             RectTransform box = Box(shade.transform, "Box", new(0.5f, 0.5f), Vector2.zero, new(wide, high), Dark);
-            Row(box, "Title", "Settings", 30, Color.white, -16f, 40f, FontStyle.Bold);
-            Heading("Graphics", -56f);
+            Row(box, "Title", "Settings", 28, Color.white, -10f, 36f, FontStyle.Bold);
 
-            const float gap = 10f, card = (inside - 2f * gap) / 3f;
-            Button[] buttons = new[] { ("Performance", "Fastest, for phones"), ("Balanced", "Good looks and speed"), ("High", "Best, for strong computers") }.Select((p, i) =>
-            {
-                Button b = MakeButton(box, p.Item1, new(0f, 1f), new(side + i * (card + gap), -82f), new(card, 78f));
-                Row(b.transform, "Name", p.Item1, 20, Color.white, -14f, 28f, FontStyle.Bold);
-                Text about = Words(b.transform, "About", p.Item2, 13, Soft, TextAnchor.MiddleCenter, FontStyle.Normal);
-                Put(about.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 8f), new(card - 12f, 34f));
-                about.horizontalOverflow = HorizontalWrapMode.Wrap;
-                return b;
-            }).ToArray();
+            Heading("Graphics", side, -44f);
+            const float third = (column - 2f * gap) / 3f, half = (column - gap) / 2f;
+            Button[] buttons = Cards(-68f, 62f, ("Performance", "Fastest,\nfor phones"), ("Balanced", "Good looks\nand speed"), ("High", "Best, for\nstrong PCs"));
+            Heading("Day Speed", side, -136f);
+            Button[] days = Cards(-160f, 48f, ("GTA 6", "2 h 24 min"), ("GTA 5", "48 min"), ("Fast", "12 min"));
 
-            Heading("Controls", -168f);
-            Button touch = MakeButton(box, "Show touch controls", new(0f, 1f), new(side, -194f), new(inside, 48f));
-            Text name = Words(touch.transform, "Name", "Show Touch Controls", 19, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal);
-            Put(name.rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(18f, 0f), new(300f, 40f));
-            Text state = Words(touch.transform, "State", "Off", 19, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
-            Put(state.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-18f, 0f), new(100f, 40f));
-
-            // Touch steering: the style, and how strong.
+            Heading("Controls", side, -214f);
+            Button touch = OnOff("Show Touch Controls", side, -238f, out Text state);
             Button[] styles = new[] { "Steer: Buttons", "Steer: Thumbstick" }.Select((words, i) =>
             {
-                Button b = MakeButton(box, words, new(0f, 1f), new(side + i * ((inside + gap) / 2f), -250f), new((inside - gap) / 2f, 48f));
-                Fill(Words(b.transform, "Words", words, 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
+                Button b = MakeButton(box, words, new(0f, 1f), new(side + i * (half + gap), -286f), new(half, 40f));
+                Fill(Words(b.transform, "Words", words, 16, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
                 return b;
             }).ToArray();
-            Put(Words(box, "Sensitivity", "Steering Sensitivity", 17, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(side + 4f, -310f), new(170f, 48f));
-            Text percent = Words(box, "Percent", "100%", 18, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
-            Put(percent.rectTransform, Vector2.one, Vector2.one, new(-side - 4f, -310f), new(60f, 48f));
-            Slider slider = MakeSlider(box, new(side + 180f, -310f), new(inside - 256f, 48f));
+            Slider slider = Level("Steering", side, -332f, GameSettings.LeastSensitive, GameSettings.MostSensitive, out Text percent);
 
-            const float half = (inside - gap) / 2f;
-            Button startOver = MakeButton(box, "Start over", Vector2.zero, new(side, 24f), new(half, 50f));
+            Heading("Audio", right, -44f);
+            Slider master = Level("Master", right, -68f, 0, 100, out Text masterWords), sfx = Level("SFX & Driving", right, -114f, 0, 100, out Text sfxWords), sirens = Level("Sirens & Alarms", right, -160f, 0, 100, out Text sirenWords);
+            Button mute = OnOff("Mute All", right, -214f, out Text muteWords);
+            Button test = MakeButton(box, "Test sound", new(0f, 1f), new(right, -262f), new(column, 40f));
+            Fill(Words(test.transform, "Words", "Test Sound", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+
+            const float foot = (wide - 2f * side - gap) / 2f;
+            Button startOver = MakeButton(box, "Start over", Vector2.zero, new(side, 18f), new(foot, 48f));
             Fill(Words(startOver.transform, "Words", "Put my car back", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
-            Button close = MakeButton(box, "Close", new(1f, 0f), new(-side, 24f), new(half, 50f));
+            Button close = MakeButton(box, "Close", new(1f, 0f), new(-side, 18f), new(foot, 48f));
             Fill(Words(close.transform, "Words", "Back to the game", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
             var menu = screen.gameObject.AddComponent<SettingsMenu>();
-            Set(menu, ("panel", shade.gameObject), ("gear", gear), ("close", close), ("startOver", startOver), ("touchWords", state), ("sensitivity", slider), ("sensitivityWords", percent), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("player", player));
+            Set(menu, ("panel", shade.gameObject), ("gear", gear), ("close", close), ("startOver", startOver), ("touchWords", state), ("sensitivity", slider), ("sensitivityWords", percent), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("player", player),
+                ("master", master), ("sfx", sfx), ("sirens", sirens), ("masterWords", masterWords), ("sfxWords", sfxWords), ("sirenWords", sirenWords), ("mute", mute), ("muteWords", muteWords), ("test", test));
             SetList(menu, "buttons", buttons.Append(touch).Concat(styles).ToArray());
+            SetList(menu, "days", days);
             shade.gameObject.SetActive(false);
+            return test;
+
+            Button[] Cards(float top, float tall, params (string name, string about)[] cards) => cards.Select((p, i) =>
+            {
+                Button b = MakeButton(box, p.name, new(0f, 1f), new(side + i * (third + gap), top), new(third, tall));
+                int lines = p.about.Contains('\n') ? 2 : 1;
+                Row(b.transform, "Name", p.name, 15, Color.white, -4f, 22f, FontStyle.Bold);
+                Text about = Words(b.transform, "About", p.about, 12, Soft, TextAnchor.MiddleCenter, FontStyle.Normal);
+                Put(about.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 4f), new(third - 6f, 15f * lines));
+                return b;
+            }).ToArray();
+
+            Button OnOff(string words, float left, float top, out Text says)
+            {
+                Button b = MakeButton(box, words, new(0f, 1f), new(left, top), new(column, 40f));
+                Put(Words(b.transform, "Name", words, 17, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(16f, 0f), new(220f, 36f));
+                says = Words(b.transform, "State", "Off", 17, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
+                Put(says.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-16f, 0f), new(60f, 36f));
+                return b;
+            }
+
+            Slider Level(string words, float left, float top, int least, int most, out Text says)
+            {
+                Put(Words(box, words, words, 16, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(left + 2f, top), new(118f, 44f));
+                says = Words(box, words + " percent", "100%", 16, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
+                Put(says.rectTransform, new(0f, 1f), new(0f, 1f), new(left + column - 50f, top), new(48f, 44f));
+                Slider made = MakeSlider(box, new(left + 122f, top), new(column - 176f, 44f));
+                (made.name, made.minValue, made.maxValue) = (words + " slider", least, most);
+                return made;
+            }
 
             Slider MakeSlider(Transform parent, Vector2 at, Vector2 size)
             {
@@ -630,8 +673,21 @@ namespace LilYpsi.EditorTools
                 return made;
             }
 
-            void Heading(string words, float top) =>
-                Put(Words(box, words, words, 17, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(side, top), new(inside, 24f));
+            void Heading(string words, float left, float top) =>
+                Put(Words(box, words, words, 16, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(left, top), new(column, 24f));
+        }
+
+        // The time of day, street lamps and film colours.
+        static void MakeLook()
+        {
+            var look = new GameObject("City look");
+            Light sun = Object.FindObjectsByType<Light>().First(l => l.type == LightType.Directional);
+            Set(look.AddComponent<DayNight>(), ("sun", sun));
+            look.AddComponent<NightLights>();
+            var volume = look.AddComponent<Volume>();
+            (volume.isGlobal, volume.priority) = (true, 10f);
+            volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.BalancedLook);
+            Set(look.AddComponent<LookOfPreset>(), ("balanced", volume.sharedProfile), ("high", AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.HighLook)));
         }
 
         // Under the other screens, so their buttons go first.

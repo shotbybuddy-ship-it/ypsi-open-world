@@ -17,14 +17,15 @@ namespace LilYpsi.EditorTools
         const int W = FrontTiles.Width, H = FrontTiles.Height;
 
         static readonly Color Cream = Hex("D8D2C2"), Glass = Hex("2C3A44"), GlassLight = Hex("7D93A0"), Dark = Hex("23262A"), Steel = Hex("7B7F80"), Stone = Hex("B9B1A0");
-        static readonly Color[] ShopWalls = { Hex("7E5145"), Hex("684238"), Hex("9A8870"), Hex("98958D") };
-        static readonly Color[] HomeWalls = { Hex("CDC8BA"), Hex("B3B7B6"), Hex("94A0A7"), Hex("929A85"), Hex("BCAE91"), Hex("7C868D") };
+        static readonly Color[] ShopWalls = { Hex("78473B"), Hex("5B3A31"), Hex("8B7459"), Hex("8A8780") };
+        static readonly Color[] HomeWalls = { Hex("BDB7A7"), Hex("9FA3A1"), Hex("7F8C94"), Hex("818970"), Hex("AB9A7B"), Hex("6A747B") };
         static readonly Color[] FlatRoofs = { Hex("4B4B4D"), Hex("414245"), Hex("565450") };
         static readonly Color[] ShingleColours = { Hex("44423F"), Hex("51453D"), Hex("3B4045") };
         static readonly Color[] ShopPaint = { Hex("2F4238"), Hex("2A2D33"), Hex("5A2F2B"), Hex("2C3B52") };
         static readonly Color[] DoorPaint = { Hex("6B2B2A"), Hex("2F4A5A"), Hex("3E4F3A"), Hex("7A5A36"), Hex("2B2E33"), Hex("8A7A55") };
 
         static Color[] pixels;
+        static ReliefPicture relief;
         static Random random;
         static int left, bottom; // corner of the piece being drawn
 
@@ -33,6 +34,7 @@ namespace LilYpsi.EditorTools
         {
             pixels = new Color[FrontTiles.Size * FrontTiles.Size];
             random = new Random(11);
+            relief = new ReliefPicture(FrontTiles.Size, false);
 
             for (int i = 0; i < FrontTiles.ShopRows; i++) ShopRow(i, ShopWalls[i]);
             for (int i = 0; i < FrontTiles.HomeRows; i++) HomeRow(FrontTiles.ShopRows + i, HomeWalls[i], DoorPaint[i]);
@@ -55,15 +57,10 @@ namespace LilYpsi.EditorTools
             File.WriteAllBytes(Picture, picture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(picture);
             pixels = null;
+            relief.Save(Picture.Replace(".png", "Relief.png"), 0.42f);
+            relief = null;
 
-            AssetDatabase.ImportAsset(Picture);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(Picture);
-            importer.maxTextureSize = FrontTiles.Size;
-            importer.mipmapEnabled = true;
-            importer.filterMode = FilterMode.Trilinear;
-            importer.anisoLevel = 8;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.SaveAndReimport();
+            ReliefPicture.Import(Picture, FrontTiles.Size, false, false);
             Debug.Log("[Fronts] Painted " + Picture);
         }
 
@@ -75,6 +72,7 @@ namespace LilYpsi.EditorTools
                 Begin(column, row);
                 if (row == FrontTiles.ConcreteRow) Concrete(wall);
                 else Brick(wall);
+                Weather(column != FrontTiles.Wall);
                 switch (column)
                 {
                     case FrontTiles.Window:
@@ -136,6 +134,7 @@ namespace LilYpsi.EditorTools
             {
                 Begin(column, row);
                 Siding(wall);
+                Weather(column != FrontTiles.Wall);
                 switch (column)
                 {
                     case FrontTiles.HomeWindow: Framed(0.34f, 0.27f, 0.66f, 0.80f); break;
@@ -185,8 +184,36 @@ namespace LilYpsi.EditorTools
             bottom = row * H;
         }
 
-        static void Box(float x0, float y0, float x1, float y1, Color colour, float strength = 1f) =>
-            Each(x0, y0, x1, y1, (x, y, old) => Color.Lerp(old, colour, strength));
+        static void Box(float x0, float y0, float x1, float y1, Color colour, float strength = 1f)
+        {
+            Each(x0, y0, x1, y1, (x, y, old) => Color.Lerp(old, colour * (0.97f + 0.06f * (float)random.NextDouble()), strength));
+            if (strength == 1f) Raise(x0, y0, x1, y1, 1.5f, 0.24f, 0f); // stands out from the wall
+        }
+
+        // How far a part sticks out, how smooth it is, and whether it is glass.
+        static void Raise(float x0, float y0, float x1, float y1, float height, float smooth, float glass)
+        {
+            for (int y = Mathf.Max(0, Mathf.RoundToInt(y0 * H)); y < Mathf.Min(H, Mathf.RoundToInt(y1 * H)); y++)
+                for (int x = Mathf.Max(0, Mathf.RoundToInt(x0 * W)); x < Mathf.Min(W, Mathf.RoundToInt(x1 * W)); x++) Relief(x, y, height, smooth, glass);
+        }
+
+        static void Relief(int x, int y, float height, float smooth, float glass)
+        {
+            int i = (bottom + y) * FrontTiles.Size + left + x;
+            (relief.height[i], relief.smooth[i], relief.glass[i]) = (height, smooth, glass);
+        }
+
+        // Soot and rain: long streaks down the wall, darker under a windowsill.
+        static void Weather(bool window)
+        {
+            Each(0f, 0f, 1f, 1f, (x, y, old) =>
+            {
+                float streak = Noise.Tiling(x, 0.5f, 40, 3, 71) * 0.6f + Noise.Tiling(x, y, 6, 4, 73) * 0.4f;
+                float dirt = Mathf.Clamp01((streak - 0.46f) * 2.4f) * 0.22f;
+                if (window && x is > 0.26f and < 0.74f && y < 0.24f) dirt += Mathf.Clamp01((Noise.Tiling(x, 0.3f, 56, 2, 79) - 0.4f) * 2.5f) * 0.30f * y / 0.24f;
+                return Color.Lerp(old, new Color(0.16f, 0.145f, 0.13f), dirt);
+            });
+        }
 
         static void Each(float x0, float y0, float x1, float y1, Func<float, float, Color, Color> paint)
         {
@@ -212,8 +239,9 @@ namespace LilYpsi.EditorTools
                     Each(a, b, a + width - bar, b + height - bar, (x, y, _) =>
                     {
                         float rise = (y - y0) / (y1 - y0), streak = Mathf.Repeat((x - x0) * 1.6f + (y - y0) * 0.9f, 0.55f) < 0.13f ? 0.16f : 0f;
-                        return Color.Lerp(Glass, GlassLight, rise * 0.45f + streak);
+                        return Color.Lerp(Glass, GlassLight, rise * 0.45f + streak) * 0.62f; // the sky in it comes from the shader
                     });
+                    Raise(a, b, a + width - bar, b + height - bar, -1f, 0.9f, 1f);
                 }
             // Shade from the wall above.
             Each(x0, y1 - 0.03f, x1, y1, (x, y, old) => old * 0.7f);
@@ -231,20 +259,27 @@ namespace LilYpsi.EditorTools
             const int perRow = 14, course = 5;
             int courses = H / course;
             var shade = new float[(courses + 1) * perRow];
-            for (int i = 0; i < shade.Length; i++) shade[i] = 0.88f + (float)random.NextDouble() * 0.22f;
+            for (int i = 0; i < shade.Length; i++) shade[i] = 0.84f + (float)random.NextDouble() * 0.32f;
             Each(0f, 0f, 1f, 1f, (x, y, _) =>
             {
                 int py = Mathf.RoundToInt(y * H), row = py / course;
                 float along = x * perRow + (row % 2) * 0.5f;
                 bool joint = py % course == 0 || along - Mathf.Floor(along) < 0.07f;
-                return joint ? Color.Lerp(colour, Stone, 0.35f) * 0.92f : colour * shade[row * perRow + Mathf.FloorToInt(along) % perRow];
+                float one = shade[row * perRow + Mathf.FloorToInt(along) % perRow], rough = (float)random.NextDouble();
+                Relief(Mathf.RoundToInt(x * W), py, joint ? -0.8f : one * 0.6f + rough * 0.25f, joint ? 0.04f : 0.10f, 0f);
+                return joint ? Color.Lerp(colour, Stone, 0.30f) * 0.80f : colour * ((one < 0.90f ? one * 0.72f : one) * (0.94f + rough * 0.12f)); // some burnt darker
             });
         }
 
         // Poured panels with thin joints and small round marks from the moulds.
         static void Concrete(Color colour)
         {
-            Each(0f, 0f, 1f, 1f, (x, y, _) => colour * (1f + (Noise.Tiling(x, y, 6, 4, 5) - 0.5f) * 0.16f + (float)(random.NextDouble() - 0.5) * 0.04f));
+            Each(0f, 0f, 1f, 1f, (x, y, _) =>
+            {
+                float cloudy = Noise.Tiling(x, y, 6, 4, 5), grain = (float)random.NextDouble() - 0.5f;
+                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), cloudy * 0.8f + grain * 0.2f, 0.13f, 0f);
+                return colour * (1f + (cloudy - 0.5f) * 0.30f + grain * 0.07f);
+            });
             Box(0f, 0.985f, 1f, 1f, colour * 0.68f);
             Box(0f, 0.49f, 1f, 0.5f, colour * 0.8f);
             Box(0.495f, 0f, 0.503f, 1f, colour * 0.8f);
@@ -259,7 +294,9 @@ namespace LilYpsi.EditorTools
             {
                 int at = Mathf.RoundToInt(y * H) % board;
                 float shade = at == board - 1 ? 0.68f : at == board - 2 ? 0.86f : 0.97f + 0.05f * at / board;
-                return colour * (shade + (float)(random.NextDouble() - 0.5) * 0.02f);
+                float bare = Mathf.Clamp01((Noise.Tiling(x, y, 18, 4, 83) - 0.70f) * 9f); // peeling paint
+                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), at == board - 1 ? -0.4f : 1.1f - (float)at / board - bare * 0.3f, 0.16f - bare * 0.1f, 0f);
+                return Color.Lerp(colour, new Color(0.40f, 0.36f, 0.31f), bare * 0.6f) * (shade + (float)(random.NextDouble() - 0.5) * 0.03f);
             });
         }
 
@@ -273,12 +310,19 @@ namespace LilYpsi.EditorTools
                 int py = Mathf.RoundToInt(y * H), row = py / course;
                 float along = x * perRow + (row % 2) * 0.5f;
                 bool joint = py % course == 0 || along - Mathf.Floor(along) < 0.06f;
-                return colour * (shade[row * perRow + Mathf.FloorToInt(along) % perRow] * (joint ? 0.72f : 1f));
+                float one = shade[row * perRow + Mathf.FloorToInt(along) % perRow], rough = (float)random.NextDouble();
+                Relief(Mathf.RoundToInt(x * W), py, joint ? 0f : 0.5f + 0.5f * (1f - (float)(py % course) / course) + rough * 0.3f, 0.09f, 0f);
+                return colour * (one * (joint ? 0.60f : 0.90f + rough * 0.2f));
             });
         }
 
         static void Speckle(Color colour, float amount) =>
-            Each(0f, 0f, 1f, 1f, (x, y, _) => colour * (1f + (float)(random.NextDouble() - 0.5) * 2f * amount));
+            Each(0f, 0f, 1f, 1f, (x, y, _) =>
+            {
+                float grain = (float)random.NextDouble() - 0.5f;
+                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), grain * amount * 6f, 0.12f, 0f);
+                return colour * (1f + grain * 2f * amount);
+            });
 
         static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out Color c) ? c : Color.magenta;
     }

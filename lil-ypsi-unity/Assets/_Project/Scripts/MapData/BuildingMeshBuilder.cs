@@ -78,6 +78,7 @@ namespace LilYpsi.MapData
             public void Add(CityBuildings.Building b)
             {
                 Vector2[] outline = b.outline;
+                visible.tint = Tint(outline[0]);
                 var roof = new RoofPlan(b);
                 Kind kind = KindOf(b);
                 int seed = Mathf.RoundToInt(outline[0].x * 7f) + Mathf.RoundToInt(outline[0].y * 13f), pick = Mathf.Abs(seed);
@@ -89,7 +90,53 @@ namespace LilYpsi.MapData
                     AddWall(b, kind, i, row, seed, bottom, floor, top);
 
                 if (roof.pitched) AddPitchedRoof(b, roof, row, pick / 7);
-                else AddFlatRoof(b, kind, top, pick / 7);
+                else
+                {
+                    AddFlatRoof(b, kind, top, pick / 7);
+                    if (kind != Kind.Home) AddCoolers(b, seed, top);
+                }
+            }
+
+            // Each building a little lighter, darker, warmer or colder, so a street is not one paint job.
+            static Color Tint(Vector2 corner)
+            {
+                int seed = Mathf.RoundToInt(corner.x * 11f) + Mathf.RoundToInt(corner.y * 17f);
+                float light = 0.80f + 0.30f * Chance(seed, 41), warm = (Chance(seed, 43) - 0.5f) * 0.12f;
+                return new Color(light * (1f + warm), light, light * (1f - warm));
+            }
+
+            // Air conditioners on flat roofs. Only to look at.
+            void AddCoolers(CityBuildings.Building b, int seed, float top)
+            {
+                Vector2 middle = Vector2.zero, along = (b.outline[1] - b.outline[0]).normalized;
+                float around = 0f;
+                for (int i = 0; i < b.outline.Length; i++)
+                {
+                    middle += b.outline[i] / b.outline.Length;
+                    around += Vector2.Distance(b.outline[i], b.outline[(i + 1) % b.outline.Length]);
+                }
+                int count = Mathf.Clamp(Mathf.FloorToInt(around / 45f), 0, 4);
+                Vector2 across = new(-along.y, along.x);
+                Rect steel = FrontTiles.Uv(FrontTiles.Foundation, FrontTiles.RoofRow);
+                for (int i = 0; i < count; i++)
+                {
+                    float reach = around * 0.085f;
+                    Vector2 at = middle + along * ((Chance(seed, 60 + i) - 0.5f) * 2f * reach) + across * ((Chance(seed, 70 + i) - 0.5f) * reach);
+                    Vector2 x = along * (0.7f + 0.6f * Chance(seed, 80 + i)), y = across * (0.6f + 0.4f * Chance(seed, 90 + i));
+                    if (!b.Contains(at + x + y) || !b.Contains(at + x - y) || !b.Contains(at - x + y) || !b.Contains(at - x - y)) continue;
+                    float high = top + 0.8f + 0.5f * Chance(seed, 95 + i);
+                    Vector2[] c = { at - x - y, at - x + y, at + x + y, at + x - y };
+                    for (int k = 0; k < 4; k++)
+                    {
+                        Vector2 l = c[(k + 1) % 4], r = c[k], way = ((l + r) / 2f - at).normalized;
+                        // Either way round: Panel needs left and right as seen from outside.
+                        if (Vector2.Dot(new Vector2((r - l).y, -(r - l).x), way) < 0f) (l, r) = (r, l);
+                        visible.Panel(At(l, top - 0.1f), At(l, high), At(r, high), At(r, top - 0.1f), new Vector3(way.x, 0f, way.y), steel);
+                    }
+                    Vector2 p = c[0], q = c[1], s = c[2], t = c[3];
+                    if ((q - p).x * (s - q).y - (q - p).y * (s - q).x > 0f) (q, t) = (t, q);
+                    visible.Panel(At(p, high), At(q, high), At(s, high), At(t, high), Vector3.up, steel);
+                }
             }
 
             void AddWall(CityBuildings.Building b, Kind kind, int index, int row, int seed, float bottom, float floor, float top)
@@ -128,7 +175,9 @@ namespace LilYpsi.MapData
                             : kind == Kind.Home ? HomePiece(seed, index, c, f, front && c == doorColumn, front || street)
                             : kind == Kind.Shop ? ShopPiece(seed, index, c, f, front, street, doorColumn)
                             : OtherPiece(seed, index, c, f, front && c == doorColumn);
+                        visible.tint.a = 0.004f + 0.99f * Chance(seed + index * 131, c, f + 77); // decides whether somebody has the light on
                         Piece(y, next, FrontTiles.Uv(column, row));
+                        visible.tint.a = 1f;
                         if (column == FrontTiles.HomeDoor && kind == Kind.Home) AddStep((l + r) / 2f, along, outward, bottom, floor);
                         y = next;
                     }
@@ -311,7 +360,11 @@ namespace LilYpsi.MapData
         {
             readonly List<Vector3> vertices = new(), normals = new();
             readonly List<Vector2> uvs = new();
+            readonly List<Color32> tints = new();
             readonly List<int> triangles = new();
+
+            /// <summary>For everything added from now on. Its alpha is for the lights in the windows, 1 is never lit.</summary>
+            public Color tint = Color.white;
 
             /// <summary>Corners: bottom left, top left, top right, bottom right, seen from the front.</summary>
             public void Panel(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, Rect uv)
@@ -345,6 +398,7 @@ namespace LilYpsi.MapData
                 vertices.Add(p);
                 normals.Add(normal);
                 uvs.Add(uv);
+                tints.Add(new Color(tint.r / 1.25f, tint.g / 1.25f, tint.b / 1.25f, tint.a));
             }
 
             public Mesh ToMesh(string name, bool look)
@@ -356,6 +410,7 @@ namespace LilYpsi.MapData
                 {
                     mesh.SetNormals(normals);
                     mesh.SetUVs(0, uvs);
+                    mesh.SetColors(tints);
                 }
                 mesh.SetTriangles(triangles, 0);
                 mesh.RecalculateBounds();

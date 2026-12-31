@@ -6,6 +6,7 @@ using LilYpsi.MapData;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.Vehicles;
+using LilYpsi.World;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -45,7 +46,7 @@ namespace LilYpsi.EditorTools
             spots.houses = Areas.SelectMany(a => FindHouses(map, a, taken)).ToArray();
             spots.fences = new[] { FindStop(map, "Shady Fence", new(930f, -300f)), FindStop(map, "Shady Fence", new(-1650f, -700f)) };
             spots.cutOffs = new[] { FindStop(map, "Back-Alley Cut-Off", new(1450f, -1350f)), FindStop(map, "Back-Alley Cut-Off", new(-1950f, 750f)) };
-            BuildYard(map, spots, floor);
+            BuildYard(spots, floor);
             MapFiles.Save(spots, SpotsPath);
             MakeCar();
             AssetDatabase.SaveAssets();
@@ -191,7 +192,18 @@ namespace LilYpsi.EditorTools
             }
         }
 
-        static void BuildYard(BusStopMaker.Chunks map, CrimeSpots spots, float floor)
+        /// <summary>Only the looks of the yard and the tables. Everything stays exactly where it is, and so do the walls you can bump into.</summary>
+        [MenuItem("Lil Ypsi/Rebuild The YPD Yard")]
+        public static void RebuildYard()
+        {
+            var spots = AssetDatabase.LoadAssetAtPath<CrimeSpots>(SpotsPath);
+            var old = AssetDatabase.LoadAssetAtPath<GameObject>(YardPath).transform.Find("YPD yard").GetComponent<BoxCollider>(); // the first one is the floor
+            BuildYard(spots, spots.jail.middle.y + 0.5f - old.size.y);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Crime] Yard rebuilt at " + spots.jail.middle);
+        }
+
+        static void BuildYard(CrimeSpots spots, float floor)
         {
             const float w = JailManager.HalfWide, d = JailManager.HalfDeep, front = d - JailManager.Building, high = 3.7f, low = 2.1f, gap = 1.6f;
             var root = new GameObject("YpsiJail") { isStatic = true, layer = ChunkStreamer.Layer };
@@ -204,7 +216,7 @@ namespace LilYpsi.EditorTools
             Colour(Paint.Gray);
             Solid(new(0f, -deep / 2f, 0f), new(w * 2f, deep, d * 2f));
             // The building at the street. Steps lead down in front.
-            Colour(Paint.Cream);
+            Colour(Paint.Gray);
             Solid(new(0f, 1.9f, (front + d) / 2f - 0.2f), new(w * 2f, 3.8f, JailManager.Building - 0.4f));
             Colour(Paint.Navy);
             shape.Box(new(0f, 3.95f, (front + d) / 2f - 0.2f), new(w * 2f + 0.3f, 0.35f, JailManager.Building));
@@ -213,6 +225,7 @@ namespace LilYpsi.EditorTools
             shape.Box(new(0f, 1.15f, d - 0.37f), new(2f, 2.3f, 0.1f)); // the door
             foreach (float x in new[] { -8.5f, -5f, 5f, 8.5f }) shape.Box(new(x, 2f, d - 0.37f), new(1.9f, 1.1f, 0.1f));
             shape.Box(new(-6f, 1.1f, front - 0.02f), new(1.3f, 2.2f, 0.08f)); // to the yard
+            Dressing();
             Colour(Paint.White);
             SignLetters.Write(shape, "YPD HQ", new(0f, 3.05f, d - 0.36f), 0.85f, 0.14f, Quaternion.Euler(0f, 180f, 0f));
             Colour(Paint.Navy);
@@ -269,6 +282,39 @@ namespace LilYpsi.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, YardPath);
             Object.DestroyImmediate(root);
 
+            // Brick along the bottom, window frames and bars, a sign board, lamps, and machines on the roof. Nothing here is solid.
+            void Dressing()
+            {
+                float street = d - 0.4f, middle = (front + d) / 2f - 0.2f;
+                Colour(Paint.FenceRed);
+                foreach ((float from, float to) in new[] { (-w, -1.05f), (1.05f, w) }) shape.Box(new((from + to) / 2f, 0.42f, street), new(to - from, 0.84f, 0.09f));
+                foreach (float side in new[] { -w, w }) shape.Box(new(side, 0.42f, middle), new(0.09f, 0.84f, JailManager.Building - 0.42f));
+                Colour(Paint.Navy);
+                shape.Box(new(0f, 3.05f, street), new(5.4f, 1.15f, 0.07f)); // behind the letters
+                shape.Box(new(0f, 2.44f, d - 0.05f), new(2.6f, 0.12f, 0.75f)); // over the door
+                Colour(Paint.Metal);
+                foreach (float x in new[] { -8.5f, -5f, 5f, 8.5f })
+                {
+                    foreach (float y in new[] { 1.42f, 2.58f }) shape.Box(new(x, y, d - 0.34f), new(2.06f, 0.08f, 0.14f));
+                    foreach (float bar in new[] { -0.98f, -0.6f, -0.2f, 0.2f, 0.6f, 0.98f }) shape.Box(new(x + bar, 2f, d - 0.30f), new(0.035f, 1.16f, 0.035f));
+                }
+                shape.Box(new(0.7f, 1.1f, d - 0.30f), new(0.05f, 0.3f, 0.06f)); // door handle
+                foreach ((float x, float z) in new[] { (-6.5f, 0.5f), (4f, -0.4f) })
+                {
+                    shape.Box(new(x, 4.55f, middle + z), new(1.7f, 0.85f, 1.2f));
+                    shape.Tube(new(x, 4.97f, middle + z), new(x, 5.06f, middle + z), 0.42f, 0.42f, 14);
+                }
+                shape.Tube(new(9f, 4.1f, middle), new(9f, 7.6f, middle), 0.04f, 0.02f, 6);
+                Colour(Paint.WarmWhite);
+                foreach (float x in new[] { -1.5f, 1.5f }) shape.Box(new(x, 2.1f, d - 0.31f), new(0.16f, 0.26f, 0.14f));
+                foreach (float x in new[] { -8f, 8f }) shape.Box(new(x, 3.3f, front - 0.12f), new(0.5f, 0.14f, 0.2f)); // floodlights
+                Colour(Paint.DarkGray); // joints between the slabs of the yard
+                for (float x = -w + 4f; x < w - 1f; x += 4f) shape.Box(new(x, 0.004f, (front - d) / 2f), new(0.035f, 0.01f, front + d));
+                for (float z = -d + 4f; z < front - 1f; z += 4f) shape.Box(new(0f, 0.004f, z), new(w * 2f, 0.01f, 0.035f));
+                Colour(Paint.White); // places for two cruisers beside the building
+                for (int i = 0; i < 4; i++) shape.Box(new(w - 0.8f - i * 2.7f, 0.013f, front - 1.6f), new(0.1f, 0.02f, 2.8f));
+            }
+
             void Colour(Paint paint) => shape.colour = LandmarkSheet.At(paint);
 
             void Solid(Vector3 middle, Vector3 size)
@@ -293,9 +339,35 @@ namespace LilYpsi.EditorTools
                 for (int i = 0; i <= posts; i++) shape.Box(new Vector3(Mathf.Lerp(a.x, b.x, (float)i / posts), tall / 2f, Mathf.Lerp(a.y, b.y, (float)i / posts)), new(0.11f, tall, 0.11f));
                 Colour(Paint.Metal);
                 Vector3 middle = new((a.x + b.x) / 2f, 0f, (a.y + b.y) / 2f);
-                for (float y = 0.15f; y < tall; y += 0.3f) shape.Box(middle + Vector3.up * y, new(0.025f, 0.025f, length), turn);
+                // Chain-link: wires that cross at a slant, from edge to edge.
+                const float link = 0.34f;
+                foreach (int lean in new[] { -1, 1 })
+                    for (float s = -tall + link / 2f; s < length; s += link)
+                    {
+                        float low = Mathf.Max(0f, -s), top = Mathf.Min(tall, length - s);
+                        if (top - low < 0.1f) continue;
+                        Vector3 p = Wire(s + low, low), q = Wire(s + top, top);
+                        shape.Box((p + q) / 2f, new(0.014f, 0.014f, Vector3.Distance(p, q)), Quaternion.LookRotation(q - p));
+                        Vector3 Wire(float along, float y) { float t = lean > 0 ? along : length - along; return new(a.x + way.x * t, y, a.y + way.y * t); }
+                    }
+                shape.Box(middle + Vector3.up * 0.06f, new(0.05f, 0.05f, length), turn);
+                if (tall > 3f) // three rows of barbed wire that lean out
+                {
+                    Vector3 outward = Vector3.Cross(Vector3.up, new Vector3(way.x, 0f, way.y));
+                    if (Vector3.Dot(outward, middle) < 0f) outward = -outward;
+                    for (int i = 0; i <= posts; i++)
+                    {
+                        Vector3 foot = new(Mathf.Lerp(a.x, b.x, (float)i / posts), tall, Mathf.Lerp(a.y, b.y, (float)i / posts));
+                        shape.Tube(foot, foot + outward * 0.34f + Vector3.up * 0.42f, 0.025f, 0.02f, 5, false);
+                    }
+                    for (int row = 1; row <= 3; row++)
+                    {
+                        Vector3 line = middle + Vector3.up * (tall + 0.14f * row) + outward * (0.113f * row);
+                        shape.Box(line, new(0.014f, 0.014f, length), turn);
+                        for (float s = 0.2f; s < length; s += 0.4f) shape.Box(line + new Vector3(way.x, 0f, way.y) * (s - length / 2f), new(0.07f, 0.012f, 0.012f), turn * Quaternion.Euler(0f, 0f, 45f));
+                    }
+                }
                 shape.Box(middle + Vector3.up * tall, new(0.07f, 0.07f, length), turn);
-                for (float s = 0.3f; s < length; s += 0.3f) shape.Box(new Vector3(a.x + way.x * s, tall / 2f, a.y + way.y * s), new(0.02f, tall, 0.02f));
                 Wall(middle + Vector3.up * (tall / 2f), Mathf.Abs(way.x) > 0.5f ? new(length, tall, 0.12f) : new(0.12f, tall, length));
             }
         }
@@ -311,31 +383,53 @@ namespace LilYpsi.EditorTools
 
         // ---- The police car: the same car, painted and with a light bar ----
 
+        /// <summary>Only the police car. The spots, the yard and the scene stay as they are.</summary>
+        [MenuItem("Lil Ypsi/Rebuild The Police Car")]
+        public static void RebuildCar()
+        {
+            MakeCar();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Crime] Police car rebuilt");
+        }
+
         static void MakeCar()
         {
             GameObject car = PrefabUtility.LoadPrefabContents("Assets/_Project/Prefabs/TestCar.prefab");
             car.name = "PoliceCar";
             Object.DestroyImmediate(car.GetComponent<PlayerCarInput>());
-            Transform body = car.transform.Find("Sedan");
-            Material dark = Shiny("PolicePaint", new Color(0.03f, 0.04f, 0.075f), 0.75f, null);
-            body.Find("Paint").GetComponent<Renderer>().sharedMaterial = dark;
-            body.Find("Spare door").GetComponent<Renderer>().sharedMaterial = dark;
-            Object.DestroyImmediate(body.Find("Rust").gameObject);
+            SedanMaker.Style style = SedanMaker.Cruiser;
+            Transform body = SedanMaker.Dress(car, style, SedanMaker.Load("PolicePaint", new Color(0.010f, 0.011f, 0.014f), 0.72f, coat: 0.9f), SedanMaker.Load("PoliceRim", new Color(0.10f, 0.10f, 0.105f), 0.45f, metal: 0.6f));
 
-            var shape = new SolidShape { colour = LandmarkSheet.At(Paint.White) };
-            foreach (int side in new[] { -1, 1 }) shape.Box(new(side * 0.885f, 0.07f, -0.05f), new(0.03f, 0.44f, 1.75f));
-            shape.colour = LandmarkSheet.At(Paint.Navy);
-            foreach (int side in new[] { -1, 1 }) SignLetters.Write(shape, "YPD", new(side * 0.905f, 0.08f, -0.05f), 0.3f, 0.055f, Quaternion.Euler(0f, side * -90f, 0f));
+            // White doors and roof, our own lettering, a push bar, a light bar and an aerial.
+            var white = new SolidShape();
+            foreach (int side in new[] { -1, 1 }) SedanMaker.Patch(white, side, 0.712f, -0.912f, z => z < -0.80f ? 0.10f : -0.215f, z => 0.335f, 0.0035f, 14, 9);
+            SedanMaker.RoofSheet(white, 1, 4, 0.005f, style);
+            var shape = new SolidShape { colour = LandmarkSheet.At(Paint.Navy) };
+            foreach (int side in new[] { -1, 1 })
+            {
+                SignLetters.Write(shape, "YPD", new(side * 0.916f, 0.10f, 0.02f), 0.27f, 0.052f, Quaternion.Euler(0f, side * -90f, 0f));
+                SedanMaker.Patch(shape, side, 0.712f, -0.80f, _ => -0.130f, _ => -0.085f, 0.006f, 8, 1);
+            }
             shape.colour = LandmarkSheet.At(Paint.Black);
-            shape.Box(new(0f, 0.885f, -0.3f), new(1.12f, 0.05f, 0.26f));
-            foreach (float x in new[] { -0.45f, 0.45f }) shape.Box(new(x, 0f, 2.06f), new(0.07f, 0.5f, 0.07f));
-            shape.Box(new(0f, 0.1f, 2.07f), new(1f, 0.06f, 0.06f));
-            Mesh marks = shape.ToMesh("Police marks"), left = Lamp("Red light", -0.3f), right = Lamp("Blue light", 0.3f);
-            MapFiles.SaveMeshes(new[] { marks, left, right }, CarMeshes);
-            Part(marks, LandmarkSheet.Plain);
-            Material redOn = Shiny("PoliceRedOn", new Color(1f, 0.1f, 0.08f), 0.6f, new Color(5f, 0.2f, 0.15f)), redOff = Shiny("PoliceRedOff", new Color(0.35f, 0.03f, 0.03f), 0.6f, null);
-            Material blueOn = Shiny("PoliceBlueOn", new Color(0.15f, 0.3f, 1f), 0.6f, new Color(0.3f, 0.8f, 6f)), blueOff = Shiny("PoliceBlueOff", new Color(0.03f, 0.06f, 0.35f), 0.6f, null);
-            Renderer red = Part(left, redOff), blue = Part(right, blueOff);
+            shape.Box(new(0f, 0.915f, -0.3f), new(1.10f, 0.035f, 0.24f)); // foot of the light bar
+            shape.Box(new(0f, 0.965f, -0.3f), new(0.12f, 0.075f, 0.23f));
+            foreach (float x in new[] { -0.565f, 0.565f }) shape.Box(new(x, 0.945f, -0.3f), new(0.035f, 0.11f, 0.25f));
+            foreach (float x in new[] { -0.34f, 0.34f })
+            {
+                shape.Box(new(x, -0.02f, 2.150f), new(0.065f, 0.42f, 0.05f));
+                shape.Box(new(x, -0.14f, 2.08f), new(0.05f, 0.05f, 0.14f));
+            }
+            foreach (float y in new[] { -0.16f, 0f, 0.15f }) shape.Tube(new(-0.40f, y, 2.155f), new(0.40f, y, 2.155f), 0.022f, 0.022f, 8);
+            shape.Tube(new(0.35f, 0.38f, -1.62f), new(0.35f, 0.86f, -1.72f), 0.008f, 0.004f, 5, false);
+            shape.Box(new(-0.70f, 0.47f, 0.80f), new(0.05f, 0.09f, 0.09f)); // spotlight
+            Mesh doors = white.ToMesh("Police white"), marks = shape.ToMesh("Police marks"), left = Lamp("Red light", -1), right = Lamp("Blue light", 1);
+            MapFiles.SaveMeshes(new[] { doors, marks, left, right }, CarMeshes);
+            SedanMaker.Part(body, doors, SedanMaker.Load("PoliceWhite", new Color(0.62f, 0.62f, 0.60f), 0.62f, coat: 0.7f));
+            SedanMaker.Part(body, marks, LandmarkSheet.Plain);
+            Material redOn = SedanMaker.Load("PoliceRedOn", new Color(1f, 0.1f, 0.08f), 0.8f, new Color(9f, 0.25f, 0.16f)), redOff = SedanMaker.Load("PoliceRedOff", new Color(0.13f, 0.006f, 0.006f), 0.85f);
+            Material blueOn = SedanMaker.Load("PoliceBlueOn", new Color(0.15f, 0.3f, 1f), 0.8f, new Color(0.35f, 1.1f, 10f)), blueOff = SedanMaker.Load("PoliceBlueOff", new Color(0.006f, 0.014f, 0.13f), 0.85f);
+            Renderer red = SedanMaker.Part(body, left, redOff), blue = SedanMaker.Part(body, right, blueOff);
+            CityLight redBeam = SedanMaker.Light(body, "Red glow", new(-0.45f, 1.25f, -0.3f), Quaternion.identity, new Color(1f, 0.05f, 0.03f), 24f, 0f), blueBeam = SedanMaker.Light(body, "Blue glow", new(0.45f, 1.25f, -0.3f), Quaternion.identity, new Color(0.06f, 0.16f, 1f), 24f, 0f);
 
             AudioSource siren = car.AddComponent<AudioSource>();
             (siren.playOnAwake, siren.spatialBlend, siren.volume, siren.minDistance, siren.maxDistance, siren.rolloffMode, siren.dopplerLevel) = (false, 1f, 0.3f, 8f, 160f, AudioRolloffMode.Linear, 0.4f);
@@ -344,43 +438,18 @@ namespace LilYpsi.EditorTools
             engine.FindProperty("acceleration").floatValue = 8.5f;
             engine.ApplyModifiedPropertiesWithoutUndo();
             var fields = new SerializedObject(car.AddComponent<PoliceCar>());
-            foreach ((string field, Object value) in new (string, Object)[] { ("red", red), ("blue", blue), ("redOn", redOn), ("redOff", redOff), ("blueOn", blueOn), ("blueOff", blueOff), ("siren", siren) }) fields.FindProperty(field).objectReferenceValue = value;
+            foreach ((string field, Object value) in new (string, Object)[] { ("red", red), ("blue", blue), ("redOn", redOn), ("redOff", redOff), ("blueOn", blueOn), ("blueOff", blueOff), ("siren", siren), ("redBeam", redBeam), ("blueBeam", blueBeam) }) fields.FindProperty(field).objectReferenceValue = value;
             fields.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(car, CarPath);
             PrefabUtility.UnloadPrefabContents(car);
 
-            static Mesh Lamp(string name, float x)
+            // Four lenses side by side.
+            static Mesh Lamp(string name, int side)
             {
                 var lamp = new SolidShape();
-                lamp.Box(new(x, 0.965f, -0.3f), new(0.5f, 0.12f, 0.24f));
+                for (int i = 0; i < 4; i++) lamp.Box(new(side * (0.115f + i * 0.118f), 0.966f, -0.3f), new(0.108f, 0.078f, 0.225f));
                 return lamp.ToMesh(name);
             }
-
-            Renderer Part(Mesh mesh, Material look)
-            {
-                var part = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
-                part.transform.SetParent(body, false);
-                part.GetComponent<MeshFilter>().sharedMesh = mesh;
-                part.GetComponent<Renderer>().sharedMaterial = look;
-                return part.GetComponent<Renderer>();
-            }
-        }
-
-        static Material Shiny(string name, Color colour, float smooth, Color? glow)
-        {
-            string path = Materials + name + ".mat";
-            var made = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (made == null) AssetDatabase.CreateAsset(made = new Material(Shader.Find("Universal Render Pipeline/Lit")), path);
-            made.SetColor("_BaseColor", colour);
-            made.SetFloat("_Smoothness", smooth);
-            if (glow is Color light)
-            {
-                made.EnableKeyword("_EMISSION");
-                made.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                made.SetColor("_EmissionColor", light);
-            }
-            EditorUtility.SetDirty(made);
-            return made;
         }
 
         // ---- The scene ----

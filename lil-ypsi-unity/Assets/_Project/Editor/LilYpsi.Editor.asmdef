@@ -1,7 +1,7 @@
 {
     "name": "LilYpsi.Editor",
     "rootNamespace": "LilYpsi.EditorTools",
-    "references": ["Unity.InputSystem", "LilYpsi"],
+    "references": ["Unity.InputSystem", "LilYpsi", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
     "includePlatforms": ["Editor"],
     "autoReferenced": true
 }

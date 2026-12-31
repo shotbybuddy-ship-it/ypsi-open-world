@@ -23,6 +23,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Phase 2C (December 31, 2026):** Settings menu with graphics presets, touch controls for phones, and menus that fit a phone on its side
 - [x] **Phase 2D (December 31, 2026):** full city map, GPS on real roads with turn hints, Yber ride loop made strict, touch driving rebuilt, Jump button
 - [x] **Crime and police (December 31, 2026; the owner also calls this one "Phase 2C"):** house robberies, hot goods and fences, wanted stars, computer-driven YPD cars, the YPD yard on S Huron St, bail, breakout and the ankle monitor
+- [x] **Visual Glow-Up Pass 1 (December 31, 2026):** 24-hour day and night, gritty materials, new cars and trees, film colours per preset, and sound with its own settings
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -30,6 +31,12 @@ The owner locked the map's edges after Step 8. **Do not extend, shrink or move t
 - It covers all of the City of Ypsilanti and Ypsilanti Charter Township, plus three boxes in `ChunkSlicer`: `MacArthur` (Superior Township corner), `Carpenter` (Washtenaw Ave to Carpenter Rd and US-23, in Pittsfield Township) and `Airfield.Area` (Willow Run Airport, in Van Buren Township; Belleville is left out on purpose). Around all of it lies one ring of extra chunks.
 - That is **1,437 chunks**: x -22 to 29, y -28 to 11, 300 m each.
 - Still fine: fixing mistakes inside the edges, and landmarks inside the edges. Slice again only for those.
+
+## ART DIRECTION: LOCKED (December 31, 2026)
+**"San Andreas Urban Grit x GTA 6 Lighting":** the raw street grit of GTA San Andreas with the modern light and materials of GTA 6. A real, worn Midwest city. **Not** bright, tropical or pastel, and never the plain toy-block look.
+- Every visit starts at **4:30 PM, late afternoon, overcast**.
+- New things use the shader `LilYpsi/City`, with worn pictures and relief. No flat bright colours.
+- Our own designs only: no real car model, badge or logo.
 
 ## Roadmap (locked in by the owner)
 The numbers are the owner's phases. "Phase 2" means item 2.
@@ -91,6 +98,8 @@ lil-ypsi-unity/Assets/
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots, Noises (siren and alarm)
+    Scripts/World/       DayNight (sky, sun, moon), CityLight and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
+    Scripts/Sound/       SoundBank (all sounds), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
     Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
     Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger
@@ -191,11 +200,12 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Saving:** stars, hot goods, jail, monitor and shut doors go through `ICrimeStore` into PlayerPrefs, next to the cash. Reloading the page does not get anybody out of jail. The clocks wait while the game is paused.
 - **Real officers later:** make a class that follows `IPoliceUnit` and call `PoliceDispatch.Join`. It hears every `DispatchCall` (alarms, pings), what it sees counts, it can arrest, and one computer cruiser less is sent for each. `ICrime`, `IWanted`, `IDispatch` and `IJail` are what other systems should use. The server must work out loot, stars, arrests and bail itself.
 - **Lil Ypsi > Place The Crime Spots** (`CrimeMaker`) only reads the map. It picks the places and builds the yard and the police car. **Rebuild All Of Crime** does that, then the city map and the menus.
-- The siren and the alarm are made by code (`Noises`), there are no sound files. Browsers stay silent until the first click or tap.
+- The siren and the alarm are made by code (`Noises`), there are no sound files.
+- **Rebuild The YPD Yard** and **Rebuild The Police Car** change only the looks. Use those, because **Place The Crime Spots** picks all places again.
 - Tests: `CrimeRulesTests` (no game needed), `YpsiCrimeTests`, `YpsiCrimeReloadTests`, `YpsiPoliceTests`. Other tests run without police (`PoliceDispatch.Quiet`).
 
 ### Settings, graphics and touch
-- The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Show Touch Controls, the steering style (Buttons or Thumbstick) and Steering Sensitivity (50 to 150%), and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
+- The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Day Speed, Audio (see "Sound"), Show Touch Controls, the steering style (Buttons or Thumbstick) and Steering Sensitivity (50 to 150%), and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
 - `GameSettings` keeps the choices and saves them at once through `ISettingsStore`, in PlayerPrefs next to the cash. **First visit:** a phone or tablet gets Performance and touch controls, a computer gets Balanced without them. `TouchDevice.Here` decides; a laptop with a touch screen counts as a computer. Tests use `MemorySettingsStore`.
 
 | Preset | Sharpness | Edges (MSAA) | Shadows | Map loaded | Haze ends |
@@ -205,6 +215,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 | High | 1.2 | 4x | 120 m, soft and finer | 950 m | 750 m |
 
 - The left half is in Unity quality levels with the same names, made by **Lil Ypsi > Set Up The Graphics Presets** (`QualityMaker`). Run it after **Set Daylight**, because the other two are copies of Balanced. The right half is in `GraphicsPreset.Reaches`. The map must reach at least 100 m past the haze; a test checks it. Looking further waits until the map out there is loaded.
+- **Finish of each preset** (`LookOfPreset`, `Settings/Balanced_Look` and `High_Look`): Balanced has film colours (ACES) and a light glow, High also has dark corners (ambient occlusion), a stronger glow and a vignette. Performance has none of it, no bumps, and half as sharp relief pictures, for phones. Only things brighter than 1 glow: lamps, brake lights, police lights.
 - **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them. Driving: Left and Right pads or the stick (whatever Settings says), Gas, Brake/Reverse, Handbrake. On foot: stick and Jump. E and Y always. Nothing in menus or while loading.
 - **`SteerPads`** is one area, so a thumb can slide from Left to Right. **`TouchSteering`** makes it gentle: it turns further the longer it is held (0.45 s to full), springs back in 0.14 s, and at speed never turns more than the tyres can hold, so the car does not spin. Keyboard and controller steering do not go through it.
 - The ring of an `OnScreenStick` must have its pivot in the middle. It measures from there; with the pivot in a corner the stick always pulled up and right.
@@ -224,10 +235,27 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). The Water Tower stands on its real island between W Cross St, Washtenaw Ave and N Summit St; the web game has it 12 m too far east, partly on N Summit St. Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
 - Other landmarks (Depot, Freighthouse, Thompson Block and so on) look like ordinary buildings, not like the real ones.
 
+### Day and night
+- `CityClock` is the only clock: 0 to 24 hours, starts at 16.5, stands still in the picker and while the game is paused. The time is under the Yber button.
+- **Day Speed** in Settings: **GTA 6** (a day takes 2 h 24 min, 6 real seconds per minute; the standard), **GTA 5** (48 min) and **Fast** (12 min).
+- `DayNight` holds the colours of eleven hours and blends between them. Change them there. It never changes how far the haze reaches, that belongs to `ChunkStreamer`.
+- At night `_CityNight` goes to 1: windows light up, lamps glow, cars switch on their lights. `NightLights` gives the shader the closest 8, 16 or 24 lights (Performance, Balanced, High). Do not add Unity lights: they cost too much in a browser. Put a `CityLight` on it instead.
+- For multiplayer the server calls `CityClock.Set`.
+- Tests: `CityClockTests` (no scene needed) and `YpsiLookTests`. With `LILYPSI_PHOTO_DIR` set, the last one takes pictures at eight hours.
+
+### Sound
+- **Why it was silent before:** the only sounds were the siren and the house alarm, so a normal drive had none. Phones also need a kind of press Unity does not listen for.
+- `SoundBank` makes every sound once with `AudioClip.Create(..., stream: false)` and one full `SetData` at 0. **Never use `OnAudioFilterRead`, streamed clips or audio mixer effects: they do not work in WebGL.**
+- `Plugins/WebGL/SoundUnlock.jslib` wakes the browser's sound on pointerup, touchend, mousedown, click and keydown, and pauses it in a hidden tab. In the browser console, `lilYpsiSound.state()` must say `running` after the first press.
+- Sliders: Master 80, SFX & Driving 80, Sirens & Alarms 70, plus Mute All and Test Sound. A new sound must go through `Loudness` (`Follow` for one that keeps playing, `Of` for a single one), or the sliders do not reach it.
+- Exactly one `AudioListener` must be on. `GameSounds` checks this at the start.
+
 ### The look
+- **Lil Ypsi > Rebuild The Whole Look** runs every step below in the right order. It takes a minute or two and never touches the map.
+- **`LilYpsi/City`** (`Materials/City.shader`) is the one shader for everything solid. Each painted picture has a `...Relief.png` beside it: bumps, shine, and where there is glass. **Dress The Materials** (`CityLook`) connects them; run it after painting or adding a material.
 - **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**.
 - **Lil Ypsi > Set Daylight In This Scene** (`Daylight.cs`) sets the sun, sky, fog and shadows, and the web quality file `Settings/Mobile_RPAsset`.
-- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. It is the starter beater: faded paint, a grey door and rust. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
+- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. There are two bodies in it: the starter beater (boxy, chrome bumpers, faded dark red, a grey door and rust) and the cruiser. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
 - Trees and streetlights are planted by the slicer (`SceneryImporter`): about 180,000 trees and 11,500 lights in all. Woods and parks are real places; where each tree stands is made up. `SceneryDrawer` draws them in batches; do not turn them into separate objects. `TreeTrunks` gives every **tree** an invisible solid trunk, so cars and people stop at it. **Streetlights are not solid yet**, that comes with the breakaway poles in Phase 5. Trunks are on layer 9, which the camera ignores.
 - Trunks stand at least 1.8 m from the edge of the asphalt and poles 0.9 m (`SceneryImporter`). `YpsiClearRoadsTests` checks every one on the whole map.
 - **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.

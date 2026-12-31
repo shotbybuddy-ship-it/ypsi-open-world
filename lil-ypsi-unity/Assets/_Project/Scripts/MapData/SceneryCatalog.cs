@@ -22,6 +22,9 @@ namespace LilYpsi.MapData
             public float hideHeight;
             [Tooltip("Metres. The solid part of a tree. 0 = nothing to bump into.")]
             public float trunkRadius, trunkHeight;
+            [Tooltip("Where the light bulb is, and how many metres it shines. 0 = not a lamp.")]
+            public Vector3 lamp;
+            public float lampReach;
         }
     }
 }

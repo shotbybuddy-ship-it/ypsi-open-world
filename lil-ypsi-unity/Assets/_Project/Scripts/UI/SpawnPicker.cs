@@ -1,6 +1,7 @@
 using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.MapData;
+using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.Travel;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace LilYpsi.UI
         [SerializeField] Text start;
         [Tooltip("Cash, Yber and minimap. Hidden until the game starts.")]
         [SerializeField] CanvasGroup hud;
+        [SerializeField] FollowCamera view;
 
         const float FadeTime = 0.6f;
 
@@ -37,6 +39,7 @@ namespace LilYpsi.UI
         {
             // Nobody drives off before picking, not even while the map is still loading.
             Controls.SetMenu(this, Waiting);
+            CityClock.Held = view.Showcase = Waiting;
             if (wallet.Returning) start.text = $"Welcome back! You have ${wallet.Cash:N0} and your old beater car. Drive for Yber (Y) to earn more.";
             CrimeRecord trouble = JailManager.Store.Load();
             if (trouble.custody == (int)Custody.Jailed) start.text = "You are still locked up at the YPD. Pick any neighborhood to go back to your cell.";
@@ -70,7 +73,8 @@ namespace LilYpsi.UI
         /// <summary>Starts the game right where the car already is. Used by the tests.</summary>
         public void Skip()
         {
-            Waiting = false;
+            if (view.Showcase) { view.Showcase = false; view.SnapBehind(); }
+            Waiting = CityClock.Held = false;
             SetOpen(false);
         }
     }

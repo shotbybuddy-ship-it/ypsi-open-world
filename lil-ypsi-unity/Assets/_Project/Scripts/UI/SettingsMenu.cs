@@ -9,13 +9,21 @@ namespace LilYpsi.UI
     /// <summary>
     /// The Settings and pause menu: the gear on the screen, or Esc. Its first three buttons are the graphics
     /// presets, in the order of QualityPreset. Then touch controls on or off, and the two steering styles
-    /// with a slider for how strongly it steers. Changes show at once and are saved.
+    /// with a slider for how strongly it steers. The speed of the day and the sound have their own buttons and
+    /// sliders. Changes show at once and are saved.
     /// </summary>
     public class SettingsMenu : MenuPanel
     {
         [SerializeField] Button gear, close, startOver;
         [SerializeField] Text touchWords, sensitivityWords;
         [SerializeField] Slider sensitivity;
+        [Tooltip("In the order of DaySpeed.")]
+        [SerializeField] Button[] days;
+        [Header("Sound")]
+        [SerializeField] Slider master;
+        [SerializeField] Slider sfx, sirens;
+        [SerializeField] Text masterWords, sfxWords, sirenWords, muteWords;
+        [SerializeField] Button mute, test;
         [SerializeField] MouseLook mouseLook;
         [SerializeField] GetInAndOut player;
         [SerializeField] Color off = new(0.125f, 0.19f, 0.275f), on = new(0.1f, 0.45f, 0.27f);
@@ -29,6 +37,13 @@ namespace LilYpsi.UI
         public Button CloseButton => close;
         public Button StartOverButton => startOver;
         public Slider Sensitivity => sensitivity;
+        public Button[] Days => days;
+        public Slider Master => master;
+        public Slider Sfx => sfx;
+        public Slider Sirens => sirens;
+        public Button Mute => mute;
+        /// <summary>GameSounds plays the chime.</summary>
+        public Button Test => test;
 
         protected override void Awake()
         {
@@ -38,11 +53,22 @@ namespace LilYpsi.UI
             startOver.onClick.AddListener(() => { player.StartOver(); Back(); });
             sensitivity.minValue = GameSettings.LeastSensitive;
             sensitivity.maxValue = GameSettings.MostSensitive;
-            sensitivity.onValueChanged.AddListener(percent => GameSettings.SteeringSensitivity = Mathf.RoundToInt(percent / 5f) * 5);
+            sensitivity.onValueChanged.AddListener(percent => GameSettings.SteeringSensitivity = Fives(percent));
+            for (int i = 0; i < days.Length; i++)
+            {
+                var speed = (DaySpeed)i;
+                days[i].onClick.AddListener(() => GameSettings.DaySpeed = speed);
+            }
+            master.onValueChanged.AddListener(v => GameSettings.MasterVolume = Fives(v));
+            sfx.onValueChanged.AddListener(v => GameSettings.SfxVolume = Fives(v));
+            sirens.onValueChanged.AddListener(v => GameSettings.SirenVolume = Fives(v));
+            mute.onClick.AddListener(() => GameSettings.Muted = !GameSettings.Muted);
             mouseLook.MouseLost += ShowAfterMouse;
             GameSettings.Changed += Refresh;
             Refresh();
         }
+
+        static int Fives(float percent) => Mathf.RoundToInt(percent / 5f) * 5;
 
         void OnDestroy()
         {
@@ -99,6 +125,14 @@ namespace LilYpsi.UI
             sensitivity.SetValueWithoutNotify(GameSettings.SteeringSensitivity);
             sensitivityWords.text = GameSettings.SteeringSensitivity + "%";
             touchWords.text = GameSettings.TouchControls ? "On" : "Off";
+            for (int i = 0; i < days.Length; i++) days[i].image.color = i == (int)GameSettings.DaySpeed ? on : off;
+            foreach ((Slider slider, Text words, int volume) in new[] { (master, masterWords, GameSettings.MasterVolume), (sfx, sfxWords, GameSettings.SfxVolume), (sirens, sirenWords, GameSettings.SirenVolume) })
+            {
+                slider.SetValueWithoutNotify(volume);
+                words.text = volume + "%";
+            }
+            mute.image.color = GameSettings.Muted ? on : off;
+            muteWords.text = GameSettings.Muted ? "On" : "Off";
         }
     }
 }

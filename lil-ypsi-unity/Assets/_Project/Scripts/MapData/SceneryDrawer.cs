@@ -111,6 +111,20 @@ namespace LilYpsi.MapData
             }
         }
 
+        /// <summary>Adds the light bulbs closer than this to a list, with how far each one shines.</summary>
+        public void FindLamps(Vector3 near, float within, List<(Vector3 at, float reach)> found)
+        {
+            foreach (Group group in groups)
+            {
+                if (group.kind.lampReach <= 0f || group.bounds.SqrDistance(near) > within * within) continue;
+                foreach (Matrix4x4 place in group.places)
+                {
+                    Vector3 at = place.MultiplyPoint3x4(group.kind.lamp);
+                    if ((at - near).sqrMagnitude < within * within) found.Add((at, group.kind.lampReach));
+                }
+            }
+        }
+
         List<Matrix4x4> WithoutTheOneAround(Vector3 eye, Group group)
         {
             visible.Clear();

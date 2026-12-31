@@ -78,7 +78,7 @@ namespace LilYpsi.EditorTools
             importer.filterMode = FilterMode.Trilinear;
             importer.SaveAndReimport();
             var material = AssetDatabase.LoadAssetAtPath<Material>(Folder + name + ".mat");
-            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Universal Render Pipeline/Lit")), Folder + name + ".mat");
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find(CityLook.ShaderName)), Folder + name + ".mat");
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + name + ".png"));
             material.SetTextureScale("_BaseMap", Vector2.one / 4f);
             material.SetFloat("_Smoothness", 0.05f);
@@ -89,16 +89,14 @@ namespace LilYpsi.EditorTools
         {
             string path = Folder + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Universal Render Pipeline/Lit")), path);
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find(CityLook.ShaderName)), path);
             var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(PicturePath);
             material.SetTexture("_BaseMap", picture);
             material.SetFloat("_Smoothness", glows ? 0.6f : 0.12f);
             if (glows)
             {
-                material.EnableKeyword("_EMISSION");
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
-                material.SetTexture("_EmissionMap", picture);
-                material.SetColor("_EmissionColor", Color.white * 0.75f);
+                material.SetFloat("_PictureGlow", 1f);
+                material.SetColor("_EmissionColor", Color.white * 1.3f);
             }
             EditorUtility.SetDirty(material);
         }

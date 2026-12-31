@@ -49,6 +49,9 @@ namespace LilYpsi.Player
 
         public View CurrentView => view;
 
+        /// <summary>Shows off the car and the street from low in front, slowly swinging. For behind the neighborhood picker.</summary>
+        public bool Showcase { get; set; }
+
         /// <summary>Switches to following something else, such as a person instead of a car.</summary>
         public void Follow(Transform newTarget, View newView)
         {
@@ -117,9 +120,11 @@ namespace LilYpsi.Player
 
         void Place()
         {
-            Vector3 look = new Vector3(target.position.x, y, target.position.z) + Vector3.up * view.lookHeight;
-            Vector3 back = Quaternion.Euler(RestAngle + lookPitch, yaw + lookYaw, 0f) * Vector3.back;
-            float wanted = new Vector2(view.distance, view.height - view.lookHeight).magnitude;
+            Vector3 look = new Vector3(target.position.x, y, target.position.z) + Vector3.up * (Showcase ? 1.05f : view.lookHeight);
+            Vector3 back = Showcase
+                ? Quaternion.Euler(3.5f, yaw + 152f + Mathf.Sin(Time.time * 0.12f) * 9f, 0f) * Vector3.back
+                : Quaternion.Euler(RestAngle + lookPitch, yaw + lookYaw, 0f) * Vector3.back;
+            float wanted = Showcase ? 6.8f : new Vector2(view.distance, view.height - view.lookHeight).magnitude;
 
             // Move in at once so we never see through a wall, but ease back out.
             float clear = ClearDistance(look, back, wanted);

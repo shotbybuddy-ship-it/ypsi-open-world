@@ -1,6 +1,8 @@
 using LilYpsi.Core;
+using LilYpsi.Sound;
 using LilYpsi.Vehicles;
 using LilYpsi.Wayfinding;
+using LilYpsi.World;
 using UnityEngine;
 
 namespace LilYpsi.Crime
@@ -16,6 +18,8 @@ namespace LilYpsi.Crime
         [SerializeField] Renderer red, blue;
         [SerializeField] Material redOn, redOff, blueOn, blueOff;
         [SerializeField] AudioSource siren;
+        [Tooltip("Red and blue light on the street and the walls.")]
+        [SerializeField] CityLight redBeam, blueBeam;
 
         /// <summary>The cone in front of the car, and how close it notices anybody, in metres.</summary>
         public const float SightLong = 95f, SightHalf = 55f, SightNear = 20f;
@@ -60,6 +64,7 @@ namespace LilYpsi.Crime
             driver = new PoliceDriver(car);
             siren.clip = Noises.Siren;
             siren.loop = true;
+            Loudness.Follow(siren, Channel.Sirens);
         }
 
         public void Hear(DispatchCall call) => askAt = 0f; // go there now, not in a second
@@ -217,6 +222,9 @@ namespace LilYpsi.Crime
             Material r = one ? redOn : redOff, b = one ? blueOff : blueOn;
             if (red.sharedMaterial != r) red.sharedMaterial = r;
             if (blue.sharedMaterial != b) blue.sharedMaterial = b;
+            float bright = Responding ? 3.2f : 0.7f;
+            redBeam.Strength = one ? bright : 0f;
+            blueBeam.Strength = one ? 0f : bright;
             if (Responding != siren.isPlaying) { if (Responding) siren.Play(); else siren.Stop(); }
         }
     }

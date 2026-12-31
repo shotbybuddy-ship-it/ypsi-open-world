@@ -1,3 +1,5 @@
+using LilYpsi.Core;
+using LilYpsi.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -6,14 +8,16 @@ using UnityEngine.Rendering;
 namespace LilYpsi.EditorTools
 {
     /// <summary>
-    /// Menu: Lil Ypsi > Set Daylight In This Scene. Soft sky, warm sun, gentle light in the shade and
-    /// haze that matches the horizon. Also sets the shadow quality of the web version.
+    /// Menu: Lil Ypsi > Set Daylight In This Scene. An overcast late afternoon, the hour every visit starts
+    /// at. In the city DayNight takes over from here; its colours for every hour are the ones to change.
+    /// Also sets the shadow quality of the web version.
     /// </summary>
     public static class Daylight
     {
         const string SkyPath = "Assets/_Project/Materials/Sky.mat", ReflectionPath = "Assets/_Project/Materials/SkyReflection.asset";
         const string WebQuality = "Assets/Settings/Mobile_RPAsset.asset";
-        static readonly Color Horizon = new(0.80f, 0.85f, 0.88f), Middle = new(0.56f, 0.70f, 0.83f), Top = new(0.33f, 0.50f, 0.70f), Ground = new(0.36f, 0.36f, 0.31f);
+        static readonly DayNight.Look Now = DayNight.LookAt(CityClock.FirstHour);
+        static readonly Color Horizon = Now.horizon, Ground = new(0.24f, 0.235f, 0.22f);
 
         [MenuItem("Lil Ypsi/Set Daylight In This Scene")]
         public static void Apply()
@@ -21,21 +25,21 @@ namespace LilYpsi.EditorTools
             Light sun = null;
             foreach (Light light in Object.FindObjectsByType<Light>())
                 if (light.type == LightType.Directional) sun = light;
-            sun.color = new Color(1f, 0.95f, 0.87f);
-            sun.intensity = 1.35f;
-            sun.transform.rotation = Quaternion.Euler(47f, -38f, 0f);
+            sun.color = Now.sunColour;
+            sun.intensity = Now.sun;
+            sun.transform.rotation = Quaternion.LookRotation(-DayNight.SunWay(Now.hour));
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.82f;
+            sun.shadowStrength = Now.shadows;
 
             RenderSettings.skybox = Sky();
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.52f, 0.57f, 0.64f);
-            RenderSettings.ambientEquatorColor = new Color(0.45f, 0.46f, 0.46f);
-            RenderSettings.ambientGroundColor = new Color(0.27f, 0.26f, 0.23f);
+            RenderSettings.ambientSkyColor = Now.sky;
+            RenderSettings.ambientEquatorColor = Now.side;
+            RenderSettings.ambientGroundColor = Now.ground;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = Reflection();
-            RenderSettings.reflectionIntensity = 0.8f;
+            RenderSettings.reflectionIntensity = Now.mirror;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = Horizon;
@@ -50,8 +54,14 @@ namespace LilYpsi.EditorTools
             var sky = AssetDatabase.LoadAssetAtPath<Material>(SkyPath);
             if (sky == null) AssetDatabase.CreateAsset(sky = new Material(Shader.Find("LilYpsi/Sky")), SkyPath);
             sky.SetColor("_Horizon", Horizon);
-            sky.SetColor("_Middle", Middle);
-            sky.SetColor("_Top", Top);
+            sky.SetColor("_Middle", Now.middle);
+            sky.SetColor("_Top", Now.top);
+            sky.SetColor("_SunColour", Now.sunColour);
+            sky.SetColor("_CloudColour", Now.cloud);
+            sky.SetColor("_CloudShade", Now.underCloud);
+            sky.SetFloat("_CloudAmount", Now.clouds);
+            sky.SetFloat("_Stars", 0f);
+            sky.SetFloat("_Moon", 0f);
             sky.SetColor("_Ground", Horizon); // past the haze there is nothing to see
             EditorUtility.SetDirty(sky);
             return sky;
@@ -74,7 +84,7 @@ namespace LilYpsi.EditorTools
                         {
                             float u = (x + 0.5f) / side * 2f - 1f, v = 1f - (y + 0.5f) / side * 2f;
                             float up = (CubemapFace)face switch { CubemapFace.PositiveY => 1f, CubemapFace.NegativeY => -1f, _ => v } / Mathf.Sqrt(1f + u * u + v * v);
-                            Color above = Color.Lerp(Horizon, Top, Mathf.Clamp01(up * 1.3f));
+                            Color above = Color.Lerp(Horizon, Color.Lerp(Now.middle, Now.cloud, 0.55f), Mathf.Clamp01(up * 1.6f));
                             pixels[y * side + x] = Color.Lerp(Ground, above, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-blur, blur, up)));
                         }
                     cube.SetPixels(pixels, (CubemapFace)face, mip);
