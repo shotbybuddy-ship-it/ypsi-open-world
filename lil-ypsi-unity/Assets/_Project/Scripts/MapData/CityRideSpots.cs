@@ -11,6 +11,8 @@ namespace LilYpsi.MapData
         {
             [Tooltip("The neighborhood, as the player reads it.")]
             public string area;
+            [Tooltip("The street it is on.")]
+            public string street = "";
             [Tooltip("In the lane beside the curb: the middle of the beacon.")]
             public Vector3 road;
             [Tooltip("Where the passenger stands.")]

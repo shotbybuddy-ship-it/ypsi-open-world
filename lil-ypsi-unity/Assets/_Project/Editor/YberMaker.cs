@@ -66,7 +66,7 @@ namespace LilYpsi.EditorTools
                 if (!Clear(lane, curb, road)) continue;
                 found.Add(lane);
                 Debug.Log($"[Yber] {hub.name}: {map.manifest.streets[road.street]} at {lane}, {Vector2.Distance(lane, middle):F0} m from the bus stop");
-                yield return new CityRideSpots.Spot { area = hub.name, road = BusStopMaker.OnRoad(map, lane), curb = new Vector3(curb.x, map.At(curb).Ground(curb), curb.y) };
+                yield return new CityRideSpots.Spot { area = hub.name, street = map.manifest.streets[road.street], road = BusStopMaker.OnRoad(map, lane), curb = new Vector3(curb.x, map.At(curb).Ground(curb), curb.y) };
                 if (found.Count == Each) yield break;
             }
             throw new Exception($"Only {found.Count} pickup spots in {hub.name}");
@@ -118,7 +118,7 @@ namespace LilYpsi.EditorTools
         static Mesh MakeBeacon()
         {
             const int sides = 40;
-            const float low = -1.2f, high = 36f;
+            const float low = -1.2f, high = 110f; // over the trees and houses, to see it from far away
             var points = new List<Vector3>();
             var uvs = new List<Vector2>();
             var faces = new List<int>();

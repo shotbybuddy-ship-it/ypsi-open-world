@@ -27,6 +27,8 @@ namespace LilYpsi.Vehicles
         [SerializeField] float steerAngleFast = 7f;
         [SerializeField] float steerSpeed = 6f;
         [SerializeField] float grip = 1.2f;
+        [Tooltip("How much sideways grip the rear wheels keep with the handbrake on in a corner.")]
+        [SerializeField] float slideGrip = 0.6f;
 
         [Header("Springs")]
         [SerializeField] float suspensionTravel = 0.3f;
@@ -45,6 +47,7 @@ namespace LilYpsi.Vehicles
         Quaternion startRotation;
         float throttle, steer, steerAngle;
         bool brake, parked;
+        Vector3 heldVelocity, heldSpin;
 
         /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
         public float ForwardSpeed => Vector3.Dot(body.linearVelocity, transform.forward);
@@ -84,6 +87,24 @@ namespace LilYpsi.Vehicles
             parked = true;
         }
 
+        /// <summary>How far the front wheels can turn at the speed of this moment, in degrees.</summary>
+        public float FullSteer => FullSteerAt(ForwardSpeed);
+        float FullSteerAt(float speed) => Mathf.Lerp(steerAngleSlow, steerAngleFast, Mathf.Abs(speed) / topSpeed);
+
+        /// <summary>Freezes the car in the middle of what it does, and lets it go on with the same speed.</summary>
+        public void Hold(bool still)
+        {
+            if (body.isKinematic == still) return;
+            if (still)
+            {
+                (heldVelocity, heldSpin) = (body.linearVelocity, body.angularVelocity);
+                body.isKinematic = true;
+                return;
+            }
+            body.isKinematic = false;
+            (body.linearVelocity, body.angularVelocity) = (heldVelocity, heldSpin);
+        }
+
         /// <summary>Changes where the car goes when it starts over.</summary>
         public void SetStart(Vector3 position, Quaternion rotation)
         {
@@ -96,18 +117,19 @@ namespace LilYpsi.Vehicles
         {
             body.position = startPosition;
             body.rotation = startRotation;
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
+            heldVelocity = heldSpin = Vector3.zero;
+            if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
             steerAngle = 0f;
         }
 
         void FixedUpdate()
         {
+            if (body.isKinematic) return; // held still
             if (body.position.y < fallLimit) { ResetToStart(); return; }
 
             float dt = Time.fixedDeltaTime;
             float speed = ForwardSpeed;
-            float maxAngle = Mathf.Lerp(steerAngleSlow, steerAngleFast, Mathf.Abs(speed) / topSpeed);
+            float maxAngle = FullSteerAt(speed);
             steerAngle = Mathf.Lerp(steerAngle, steer * maxAngle, 1f - Mathf.Exp(-steerSpeed * dt));
 
             WheelsOnGround = 0;
@@ -138,7 +160,7 @@ namespace LilYpsi.Vehicles
 
                 float sideways = -Vector3.Dot(velocity, side) * share / dt * 0.5f;
                 float push = WheelPush(Vector3.Dot(velocity, forward), speed, share, dt);
-                Vector3 tyre = Vector3.ClampMagnitude(side * sideways + forward * push, load * grip);
+                Vector3 tyre = Vector3.ClampMagnitude(side * sideways + forward * push, load * grip * (i >= 2 && Sliding(speed) ? slideGrip : 1f));
 
                 // Pushing near the car's middle height keeps it from tipping over in corners.
                 Vector3 pushPoint = hit.point + up * (Vector3.Dot(body.worldCenterOfMass - hit.point, up) * 0.8f);
@@ -149,6 +171,9 @@ namespace LilYpsi.Vehicles
             wheels[i].localPosition = anchors[i] + Vector3.down * drop;
             wheels[i].localRotation = turn * Quaternion.Euler(spin[i], 0f, 0f);
         }
+
+        // The handbrake lets the tail swing out a little when turning at speed.
+        bool Sliding(float speed) => brake && !parked && Mathf.Abs(speed) > 6f && Mathf.Abs(steer) > 0.25f;
 
         float WheelPush(float wheelSpeed, float speed, float share, float dt)
         {

@@ -1,26 +1,34 @@
 using LilYpsi.Core;
 using LilYpsi.Jobs;
+using LilYpsi.MapData;
+using LilYpsi.Wayfinding;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace LilYpsi.UI
 {
-    /// <summary>The Yber button beside the cash, and the card under it with the offer, the ride or the pay.</summary>
+    /// <summary>The Yber button beside the cash, and the card under it with the offer, the ride or the pay. Short messages show in the middle for a moment.</summary>
     public class YberHud : MonoBehaviour
     {
         [SerializeField] YberJobs jobs;
         [SerializeField] Button duty, accept, refuse;
         [SerializeField] Text dutyWords, refuseWords, title, first, second, third;
-        [SerializeField] GameObject card;
-        [SerializeField] Color off = new(0.125f, 0.19f, 0.275f), on = new(0.1f, 0.45f, 0.27f);
+        [SerializeField] GameObject card, toast;
+        [SerializeField] Text toastWords;
+        [SerializeField] Color off = new(0.125f, 0.19f, 0.275f), on = new(0.1f, 0.45f, 0.27f), quiet = new(0.98f, 0.79f, 0.25f), bad = new(1f, 0.55f, 0.45f), good = new(0.56f, 0.93f, 0.58f);
 
-        const float RefreshEvery = 0.2f, NewsFor = 5f, Mile = 1609.34f, Near = 40f;
-        float refreshAt, newsUntil;
+        const float RefreshEvery = 0.2f, NewsFor = 5f, ToastFor = 3.5f, Mile = 1609.34f, Near = 40f;
+        public const string GetBack = "Get back in your car to continue the Yber fare";
+        float refreshAt, newsUntil, toastUntil, pickupAway;
         string newsTitle, newsLine, newsMore;
+        RideRequest offered;
 
         public bool CardOpen => card.activeSelf;
         public string Title => title.text;
+        public Color TitleColour => title.color;
+        /// <summary>The short message in the middle, or nothing.</summary>
+        public string Toast => toast.activeSelf ? toastWords.text : "";
         /// <summary>Everything on the card, one line after another.</summary>
         public string Card => string.Join("\n", title.text, first.text, second.text, third.text);
         public Button Duty => duty;
@@ -35,6 +43,7 @@ namespace LilYpsi.UI
             jobs.Shift.Changed += Refresh;
             jobs.Shift.Paid += Thank;
             jobs.Shift.Ended += Explain;
+            jobs.Said += Tell;
             Refresh();
         }
 
@@ -48,11 +57,21 @@ namespace LilYpsi.UI
         void Update()
         {
             if (Time.unscaledTime >= refreshAt) Refresh();
+            Show(toast, Time.unscaledTime < toastUntil && !Controls.InMenu);
+        }
+
+        void Tell(string words, bool happy)
+        {
+            Say(toastWords, words);
+            toastWords.color = happy ? good : bad;
+            toastUntil = Time.unscaledTime + ToastFor;
+            Refresh();
         }
 
         void Thank(Receipt paid)
         {
-            string why = paid.bumps > 0 ? paid.speedTip > 0 ? "Quick, but bumpy" : "That was a bumpy ride" : paid.speedTip > 0 ? "Quick and smooth!" : "A smooth ride";
+            toastUntil = 0f;
+            string why = paid.bumps > 1 ? "That was a bumpy ride" : paid.bumps == 1 ? "One bump, but we made it" : paid.speedTip > 0 ? "Quick and smooth!" : "A smooth ride";
             News($"Ride done:  + ${paid.Total}", paid.Tip > 0 ? $"${paid.ride.fare} fare and ${paid.Tip} tip" : $"${paid.ride.fare} fare, no tip this time", why);
         }
 
@@ -84,29 +103,37 @@ namespace LilYpsi.UI
             if (duty.interactable != jobs.CanSwitch) duty.interactable = jobs.CanSwitch;
 
             RideRequest ride = shift.Ride;
-            bool offer = shift.Stage == YberStage.Offer;
+            bool offer = shift.Stage == YberStage.OfferPending;
             bool news = ride == null && Time.unscaledTime < newsUntil;
-            Show(card, shift.OnDuty || news);
+            // Between two rides there is only the news of the last one. "Looking" is only for when it really looks.
+            Show(card, ride != null || news || shift.Stage == YberStage.Searching);
             Show(accept.gameObject, offer);
             Show(refuse.gameObject, ride != null);
             if (ride != null) Say(refuseWords, offer ? "N  Decline" : "N  Cancel ride");
+            Color headline = shift.Busy ? jobs.WaypointColour : quiet;
+            if (title.color != headline) title.color = headline;
             if (!card.activeSelf) return;
 
             if (news) Write(newsTitle, newsLine, newsMore, "");
             else if (ride == null) Write("Looking for riders", "The next request comes in soon", "", "");
             else if (offer)
-                Write($"New ride request   {Mathf.CeilToInt(shift.TimeLeft)}s", "Pickup: " + ride.pickup.area, "Drop-off: " + ride.dropoff.area,
-                      $"${ride.fare}   {Miles(ride.Length)} trip, {Miles(jobs.Away(ride.pickup.road))} away");
-            else if (shift.Stage == YberStage.Boarding) Write($"{ride.rider} is getting in", "Wait a moment", "", "");
+            {
+                if (offered != ride) (offered, pickupAway) = (ride, jobs.RoadTo(ride.pickup.road)); // worked out once
+                Write($"New ride request   {Mathf.CeilToInt(shift.TimeLeft)}s", "Pickup: " + Place(ride.pickup), "Drop-off: " + Place(ride.dropoff),
+                      $"${ride.fare}   {Miles(ride.Length)} trip, {Miles(pickupAway)} away");
+            }
+            else if (jobs.LeftTheCar) Write(shift.HasPassenger ? $"{ride.rider} is waiting in the car" : $"{ride.rider} is waiting", GetBack, "", "");
+            else if (shift.Boarding) Write($"{ride.rider} is getting in", "Wait a moment", "", "");
             else
             {
-                Vector3 goal = jobs.Waypoint.Value;
-                bool near = jobs.Away(goal) < Near;
-                Write(shift.HasPassenger ? $"Drop off {ride.rider}" : $"Pick up {ride.rider}", (shift.HasPassenger ? "Drop-off: " : "Pickup: ") + (shift.HasPassenger ? ride.dropoff : ride.pickup).area,
-                      near ? "Stop inside the light" : Miles(jobs.Away(goal)) + " away", $"${ride.fare} and a tip for a quick, smooth ride");
+                CityRideSpots.Spot goal = shift.HasPassenger ? ride.dropoff : ride.pickup;
+                Write(shift.HasPassenger ? $"Drop off {ride.rider} at {goal.area}" : $"Pick up {ride.rider} at {goal.area}", goal.street == "" ? "" : "On " + goal.street,
+                      jobs.Away(goal.road) < Near ? "Stop inside the light" : Gps.Words(jobs.RoadLeft) + " to drive",
+                      shift.HasPassenger ? $"${ride.fare} + ${shift.TipSoFar} tip" + (shift.Smooth < 1f ? ", drive smoothly" : " so far") : $"${ride.fare} and a tip for a quick, smooth ride");
             }
         }
 
+        static string Place(CityRideSpots.Spot spot) => spot.street == "" ? spot.area : $"{spot.area}, {spot.street}";
         static string Miles(float metres) => (metres / Mile).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " mi";
 
         void Write(string a, string b, string c, string d) { Say(title, a); Say(first, b); Say(second, c); Say(third, d); }

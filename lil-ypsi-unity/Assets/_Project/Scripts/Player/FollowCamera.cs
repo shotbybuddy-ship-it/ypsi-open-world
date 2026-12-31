@@ -1,3 +1,4 @@
+using LilYpsi.Core;
 using LilYpsi.MapData;
 using UnityEngine;
 
@@ -35,6 +36,8 @@ namespace LilYpsi.Player
         [SerializeField] Vector2 angleLimits = new(-20f, 65f);
         [Tooltip("Seconds without looking around before the view drifts back.")]
         [SerializeField] float returnDelay = 1.5f;
+        [Tooltip("The same with touch controls. A thumb that steers cannot also turn the view.")]
+        [SerializeField] float touchReturnDelay = 0.6f;
         [Tooltip("The target must move at least this fast for the view to drift back, in metres per second.")]
         [SerializeField] float returnSpeed = 2f;
 
@@ -106,7 +109,7 @@ namespace LilYpsi.Player
         {
             float moved = Vector3.Distance(target.position, lastPosition);
             lastPosition = target.position;
-            if (moved < returnSpeed * Time.deltaTime || Time.time - lastLook < returnDelay) return;
+            if (moved < returnSpeed * Time.deltaTime || Time.time - lastLook < (GameSettings.TouchControls ? touchReturnDelay : returnDelay)) return;
             float keep = Mathf.Exp(-3f * Time.deltaTime);
             lookYaw *= keep;
             lookPitch *= keep;

@@ -10,6 +10,7 @@ using LilYpsi.Streaming;
 using LilYpsi.Travel;
 using LilYpsi.UI;
 using LilYpsi.Vehicles;
+using LilYpsi.Wayfinding;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "Touch controls", "Spawn picker", "YpsiBusStops" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -39,6 +40,7 @@ namespace LilYpsi.EditorTools
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             round = Icon("Round", 32, 10f, p => (Shapes.Box(p, Vector2.zero, Vector2.one * 0.98f, 0.6f), Color.white));
             Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin), gearIcon = Icon("Gear", 64, 0f, Shapes.Gear), circle = Icon("Circle", 128, 0f, Shapes.Circle);
+            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge) }) Icon(name, 64, 0f, shape);
 
             EditorSceneManager.OpenScene(ScenePath);
             foreach (GameObject old in EditorSceneManager.GetActiveScene().GetRootGameObjects().Where(o => Mine.Contains(o.name))) Object.DestroyImmediate(old);
@@ -52,11 +54,16 @@ namespace LilYpsi.EditorTools
             var bus = game.AddComponent<BusStops>();
             BusMenu menu = MakeBusMenu(city.hubs.Length, busIcon);
             Set(bus, ("city", city), ("streamer", streamer), ("player", player), ("wallet", wallet), ("menu", menu));
+            var driver = Object.FindAnyObjectByType<CarController>();
+            var gps = game.AddComponent<Gps>();
+            Set(gps, ("cityMap", AssetDatabase.LoadAssetAtPath<TextAsset>(CityMapMaker.Path)), ("streamer", streamer), ("player", player));
 
             YberJobs yber = YberMaker.AddToScene();
-            Set(yber, ("streamer", streamer), ("player", player), ("car", Object.FindAnyObjectByType<CarController>()), ("wallet", wallet));
+            Set(yber, ("streamer", streamer), ("player", player), ("car", driver), ("wallet", wallet), ("gps", gps));
+            Set(bus, ("yber", yber));
 
-            CanvasGroup hud = MakeHud(streamer, player, bus, yber, wallet, city.hubs.Length, arrow, busIcon, pin);
+            CanvasGroup hud = MakeHud(streamer, player, bus, yber, gps, wallet, city.hubs.Length, arrow, busIcon, pin);
+            MakeCityMap(hud.transform.Find("Minimap").GetComponent<Button>(), streamer, player, driver, bus, yber, gps, arrow, busIcon, pin);
             MakePicker(streamer, bus, wallet, hud, city.hubs.Length);
             MakeTouch(streamer, player, yber, circle);
             MakeSettings(hud.transform, player, gearIcon);
@@ -64,7 +71,7 @@ namespace LilYpsi.EditorTools
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Settings menu", "Touch controls" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Settings menu", "City map", "Touch controls" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -73,6 +80,11 @@ namespace LilYpsi.EditorTools
             Set(jump, ("hint", hint));
             GameObject useHint = GameObject.Find("Hint");
             if (useHint.GetComponent<RaiseWhenNarrow>() == null) useHint.AddComponent<RaiseWhenNarrow>();
+            // With touch controls it goes over the handbrake.
+            var raise = new SerializedObject(useHint.GetComponent<RaiseWhenNarrow>());
+            raise.FindProperty("touch").floatValue = 176f;
+            raise.FindProperty("high").floatValue = 286f;
+            raise.ApplyModifiedPropertiesWithoutUndo();
             // Below the Yber button, which reaches the middle in a narrow window.
             var mouseHint = GameObject.Find("Mouse hint").GetComponent<RectTransform>();
             mouseHint.anchoredPosition = new Vector2(0f, -72f);
@@ -85,7 +97,7 @@ namespace LilYpsi.EditorTools
 
         // ---- The three screens ----
 
-        static CanvasGroup MakeHud(ChunkStreamer streamer, GetInAndOut player, BusStops bus, YberJobs yber, Wallet wallet, int hubs, Sprite arrow, Sprite busIcon, Sprite pinIcon)
+        static CanvasGroup MakeHud(ChunkStreamer streamer, GetInAndOut player, BusStops bus, YberJobs yber, Gps gps, Wallet wallet, int hubs, Sprite arrow, Sprite busIcon, Sprite pinIcon)
         {
             Transform screen = Screen("HUD", 4, true);
             var group = screen.gameObject.AddComponent<CanvasGroup>();
@@ -102,6 +114,10 @@ namespace LilYpsi.EditorTools
             MakeYber(screen, yber);
 
             RectTransform frame = Box(screen, "Minimap", Vector2.zero, new(22f, 22f), new(268f, 188f), new Color(0.02f, 0.03f, 0.045f, 0.92f));
+            Image back = frame.GetComponent<Image>();
+            back.raycastTarget = true;
+            var open = frame.gameObject.AddComponent<Button>();
+            (open.targetGraphic, open.navigation) = (back, new Navigation { mode = Navigation.Mode.None });
             // A canvas of its own: when the map turns, only the map is worked out again and not every text.
             var window = new GameObject("Window", typeof(RectTransform), typeof(Canvas), typeof(RectMask2D)).GetComponent<RectTransform>();
             window.SetParent(frame, false);
@@ -111,6 +127,7 @@ namespace LilYpsi.EditorTools
             var map = new GameObject("Roads", typeof(RectTransform), typeof(CanvasRenderer), typeof(MapDrawing)).GetComponent<MapDrawing>();
             map.transform.SetParent(window, false);
             map.raycastTarget = false;
+            RouteLine route = MakeLine<RouteLine>(map.transform, "Route");
             RectTransform[] stops = Enumerable.Range(1, hubs).Select(i =>
             {
                 Image icon = Picture(window, "Stop " + i, busIcon, Color.white);
@@ -120,6 +137,9 @@ namespace LilYpsi.EditorTools
             Image pin = Picture(window, "Yber pin", pinIcon, Color.white);
             pin.rectTransform.sizeDelta = Vector2.one * 30f;
             pin.gameObject.SetActive(false);
+            Image waypoint = Picture(window, "Waypoint pin", pinIcon, Color.white);
+            waypoint.rectTransform.sizeDelta = Vector2.one * 30f;
+            waypoint.gameObject.SetActive(false);
             Image me = Picture(window, "Arrow", arrow, Color.white);
             me.rectTransform.sizeDelta = Vector2.one * 25f;
             Image north = Picture(window, "North", round, new Color(0.02f, 0.03f, 0.045f, 0.9f));
@@ -128,9 +148,145 @@ namespace LilYpsi.EditorTools
             Fill(Words(north.transform, "N", "N", 14, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
             var minimap = frame.gameObject.AddComponent<Minimap>();
-            Set(minimap, ("streamer", streamer), ("player", player), ("bus", bus), ("yber", yber), ("pin", pin), ("eye", Camera.main.transform), ("window", window), ("arrow", me.rectTransform), ("north", north.rectTransform), ("map", map));
+            Set(minimap, ("streamer", streamer), ("player", player), ("bus", bus), ("yber", yber), ("gps", gps), ("route", route), ("waypoint", waypoint), ("pin", pin), ("eye", Camera.main.transform), ("window", window), ("arrow", me.rectTransform), ("north", north.rectTransform), ("map", map));
             SetList(minimap, "stops", stops);
+
+            // The next turn, over the minimap.
+            RectTransform banner = Box(screen, "Turn banner", Vector2.zero, new(22f, 218f), new(268f, 60f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            Image turnArrow = Picture(banner, "Arrow", IconOf("TurnRight"), Color.white);
+            Put(turnArrow.rectTransform, new(0f, 0.5f), new(0.5f, 0.5f), new(30f, 0f), new(42f, 42f));
+            Text turn = Words(banner, "Turn", "", 18, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), street = Words(banner, "Street name", "", 15, Soft, TextAnchor.MiddleLeft, FontStyle.Normal), left = Words(banner, "Left", "", 14, Gold, TextAnchor.MiddleRight, FontStyle.Bold);
+            Put(turn.rectTransform, new(0f, 1f), new(0f, 1f), new(58f, -6f), new(204f, 26f));
+            Put(street.rectTransform, Vector2.zero, Vector2.zero, new(58f, 5f), new(142f, 24f));
+            Put(left.rectTransform, new(1f, 0f), new(1f, 0f), new(-10f, 5f), new(56f, 24f));
+            foreach (Text t in new[] { turn, street }) Shrink(t);
+            var says = new GameObject("Turn by turn", typeof(RectTransform)).AddComponent<TurnBanner>();
+            says.transform.SetParent(screen, false);
+            Set(says, ("gps", gps), ("banner", banner.gameObject), ("arrow", turnArrow), ("turn", turn), ("street", street), ("left", left),
+                ("straight", IconOf("TurnStraight")), ("slight", IconOf("TurnSlight")), ("right", IconOf("TurnRight")), ("around", IconOf("TurnAround")), ("flag", IconOf("TurnFlag")));
+            banner.gameObject.SetActive(false);
             return group;
+        }
+
+        static Sprite IconOf(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(Icons + name + ".png");
+
+        static T MakeLine<T>(Transform parent, string name) where T : MaskableGraphic
+        {
+            var line = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(T)).GetComponent<T>();
+            line.transform.SetParent(parent, false);
+            line.raycastTarget = false;
+            return line;
+        }
+
+        // A long name gets smaller instead of running out of its box.
+        static void Shrink(Text text)
+        {
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            (text.resizeTextMinSize, text.resizeTextMaxSize) = (10, text.fontSize);
+        }
+
+        // The map of the whole city, over everything but the Settings menu and the picker.
+        static void MakeCityMap(Button minimap, ChunkStreamer streamer, GetInAndOut player, CarController car, BusStops bus, YberJobs yber, Gps gps, Sprite arrow, Sprite busIcon, Sprite pinIcon)
+        {
+            Transform screen = Screen("City map", 13, true);
+            Image sea = Picture(screen, "Panel", null, new Color(0.055f, 0.075f, 0.09f));
+            sea.raycastTarget = true;
+            Fill(sea.rectTransform, 0f);
+            var touch = sea.gameObject.AddComponent<MapTouch>();
+
+            // A canvas of its own: sliding it is cheap, because nothing in it has to be drawn again.
+            var world = new GameObject("World", typeof(RectTransform), typeof(Canvas)).GetComponent<RectTransform>();
+            world.SetParent(sea.transform, false);
+            world.sizeDelta = Vector2.zero;
+            CityDrawing land = Layer("Land", CityDrawing.Layer.Land);
+            var water = new GameObject("Water", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+            water.transform.SetParent(world, false);
+            (water.raycastTarget, water.color, water.material) = (false, new Color(0.17f, 0.36f, 0.5f), WaterMaterial());
+            CityDrawing streets = Layer("Streets", CityDrawing.Layer.Streets), main = Layer("Main roads", CityDrawing.Layer.MainRoads);
+            RouteLine route = MakeLine<RouteLine>(world, "Route");
+
+            var marks = new GameObject("Marks", typeof(RectTransform), typeof(Canvas)).GetComponent<RectTransform>();
+            marks.SetParent(sea.transform, false);
+            Fill(marks, 0f);
+            Text streetName = Words(marks, "Street", "", 13, new Color(0.93f, 0.95f, 0.97f), TextAnchor.MiddleCenter, FontStyle.Normal), areaName = Words(marks, "Area", "", 17, new Color(0.98f, 0.9f, 0.68f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            foreach (Text t in new[] { streetName, areaName })
+            {
+                var edge = t.gameObject.AddComponent<Outline>();
+                (edge.effectColor, edge.effectDistance) = (new Color(0.02f, 0.03f, 0.05f, 0.9f), new Vector2(1.2f, -1.2f));
+                t.gameObject.SetActive(false);
+            }
+            RectTransform stop = Mark("Bus stop", busIcon, 24f, null), landmark = Mark("Landmark", IconOf("Landmark"), 26f, ""), police = Mark("Police", IconOf("Police"), 28f, "");
+            RectTransform parked = Mark("Your car", IconOf("Car"), 32f, null), job = Mark("Yber pin", pinIcon, 72f, null), waypoint = Mark("Waypoint", pinIcon, 72f, null), me = Mark("You", arrow, 34f, null);
+            me.gameObject.SetActive(true);
+
+            RectTransform bar = Box(sea.transform, "Bar", new(0.5f, 1f), new(0f, -14f), new(330f, 40f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            Text status = Words(bar, "Status", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(status.rectTransform, 0f);
+
+            Button bigger = Side("Bigger", "+", 66f), smaller = Side("Smaller", "-", 0f), find = Side("Find me", "", -66f);
+            Image picture = Picture(find.transform, "Icon", arrow, Color.white);
+            Fill(picture.rectTransform, 14f);
+            Button clear = MakeButton(sea.transform, "Clear waypoint", new(0.5f, 0f), new(0f, 16f), new(180f, 48f)), close = MakeButton(sea.transform, "Close", Vector2.one, new(-16f, -14f), new(116f, 48f));
+            clear.image.color = new Color(0.4f, 0.2f, 0.58f);
+            Fill(Words(clear.transform, "Words", "Clear waypoint", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+            Fill(Words(close.transform, "Words", "M  Close", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+
+            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 142f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Ypsi Bus", busIcon, Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)) };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Image icon = Picture(key, lines[i].Item1 + " icon", lines[i].Item2, lines[i].Item3);
+                bool half = lines[i].Item2 == pinIcon; // a pin only fills the top of its picture
+                Put(icon.rectTransform, new(0f, 1f), new(0.5f, 0.5f), new(22f, -16f - i * 22f - (half ? 9f : 0f)), Vector2.one * (half ? 38f : 20f));
+                Put(Words(key, lines[i].Item1, lines[i].Item1, 14, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 0.5f), new(42f, -16f - i * 22f), new(100f, 20f));
+            }
+
+            var full = screen.gameObject.AddComponent<FullMap>();
+            Set(full, ("panel", sea.gameObject), ("streamer", streamer), ("player", player), ("car", car.transform), ("bus", bus), ("yber", yber), ("gps", gps), ("minimap", minimap), ("touch", touch), ("view", sea.rectTransform), ("world", world),
+                ("land", land), ("streets", streets), ("mainRoads", main), ("water", water), ("route", route), ("me", me), ("parked", parked), ("jobPin", job.GetComponent<Image>()), ("waypointPin", waypoint.GetComponent<Image>()),
+                ("areaName", areaName), ("streetName", streetName), ("landmark", landmark), ("police", police), ("stop", stop), ("status", status));
+            SetList(full, "buttons", new Object[] { bigger, smaller, find, clear, close });
+            sea.gameObject.SetActive(false);
+
+            CityDrawing Layer(string name, CityDrawing.Layer which)
+            {
+                CityDrawing layer = MakeLine<CityDrawing>(world, name);
+                var fields = new SerializedObject(layer);
+                fields.FindProperty("layer").enumValueIndex = (int)which;
+                fields.ApplyModifiedPropertiesWithoutUndo();
+                return layer;
+            }
+
+            RectTransform Mark(string name, Sprite sprite, float size, string label)
+            {
+                Image icon = Picture(marks, name, sprite, Color.white);
+                icon.rectTransform.sizeDelta = Vector2.one * size;
+                icon.gameObject.SetActive(false);
+                if (label == null) return icon.rectTransform;
+                Text words = Words(icon.transform, "Label", label, 14, Color.white, TextAnchor.UpperCenter, FontStyle.Bold);
+                Put(words.rectTransform, new(0.5f, 0f), new(0.5f, 1f), new(0f, 1f), new(160f, 20f));
+                words.gameObject.AddComponent<Outline>().effectColor = new Color(0.02f, 0.03f, 0.05f, 0.95f);
+                return icon.rectTransform;
+            }
+
+            Button Side(string name, string sign, float y)
+            {
+                Button b = MakeButton(sea.transform, name, new(1f, 0.5f), new(-16f, y), Vector2.one * 58f);
+                Fill(Words(b.transform, "Words", sign, 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+                return b;
+            }
+
+            static Material WaterMaterial()
+            {
+                const string path = "Assets/_Project/Materials/UI/MapWater.mat";
+                var there = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (there != null) return there;
+                var made = new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Materials/MapWater.shader"));
+                AssetDatabase.CreateAsset(made, path);
+                return made;
+            }
         }
 
         // The duty button beside the cash, and the card under them.
@@ -149,8 +305,14 @@ namespace LilYpsi.EditorTools
             Text refuseWords = Words(refuse.transform, "Words", "N  Decline", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal);
             Fill(refuseWords.rectTransform, 0f);
 
+            RectTransform toast = Box(screen, "Toast", new(0.5f, 1f), new(0f, -118f), new(430f, 42f), new Color(Dark.r, Dark.g, Dark.b, 0.9f));
+            Text toastWords = Words(toast, "Words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(toastWords.rectTransform, 6f);
+            Shrink(toastWords);
+            toast.gameObject.SetActive(false);
+
             var hud = duty.gameObject.AddComponent<YberHud>();
-            Set(hud, ("jobs", jobs), ("duty", duty), ("accept", accept), ("refuse", refuse), ("dutyWords", dutyWords), ("refuseWords", refuseWords), ("title", title), ("first", first), ("second", second), ("third", third), ("card", card.gameObject));
+            Set(hud, ("jobs", jobs), ("duty", duty), ("accept", accept), ("refuse", refuse), ("dutyWords", dutyWords), ("refuseWords", refuseWords), ("title", title), ("first", first), ("second", second), ("third", third), ("card", card.gameObject), ("toast", toast.gameObject), ("toastWords", toastWords));
             card.gameObject.SetActive(false);
 
             Text Line(string name, float top, int size, Color colour, FontStyle style)
@@ -160,6 +322,7 @@ namespace LilYpsi.EditorTools
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.resizeTextForBestFit = true; // a long neighborhood name gets a little smaller
                 (t.resizeTextMinSize, t.resizeTextMaxSize) = (12, size);
+                t.verticalOverflow = VerticalWrapMode.Truncate; // or it takes two lines
                 return t;
             }
         }
@@ -275,15 +438,15 @@ namespace LilYpsi.EditorTools
             Image shade = Picture(screen, "Panel", null, new Color(0f, 0f, 0f, 0.45f));
             shade.raycastTarget = true;
             Fill(shade.rectTransform, 0f);
-            const float wide = 560f, high = 392f, side = 24f, inside = wide - 2f * side;
+            const float wide = 560f, high = 452f, side = 24f, inside = wide - 2f * side;
             RectTransform box = Box(shade.transform, "Box", new(0.5f, 0.5f), Vector2.zero, new(wide, high), Dark);
             Row(box, "Title", "Settings", 30, Color.white, -16f, 40f, FontStyle.Bold);
-            Heading("Graphics", -64f);
+            Heading("Graphics", -56f);
 
             const float gap = 10f, card = (inside - 2f * gap) / 3f;
             Button[] buttons = new[] { ("Performance", "Fastest, for phones"), ("Balanced", "Good looks and speed"), ("High", "Best, for strong computers") }.Select((p, i) =>
             {
-                Button b = MakeButton(box, p.Item1, new(0f, 1f), new(side + i * (card + gap), -92f), new(card, 84f));
+                Button b = MakeButton(box, p.Item1, new(0f, 1f), new(side + i * (card + gap), -82f), new(card, 78f));
                 Row(b.transform, "Name", p.Item1, 20, Color.white, -14f, 28f, FontStyle.Bold);
                 Text about = Words(b.transform, "About", p.Item2, 13, Soft, TextAnchor.MiddleCenter, FontStyle.Normal);
                 Put(about.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 8f), new(card - 12f, 34f));
@@ -291,12 +454,24 @@ namespace LilYpsi.EditorTools
                 return b;
             }).ToArray();
 
-            Heading("Controls", -192f);
-            Button touch = MakeButton(box, "Show touch controls", new(0f, 1f), new(side, -220f), new(inside, 50f));
+            Heading("Controls", -168f);
+            Button touch = MakeButton(box, "Show touch controls", new(0f, 1f), new(side, -194f), new(inside, 48f));
             Text name = Words(touch.transform, "Name", "Show Touch Controls", 19, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal);
             Put(name.rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(18f, 0f), new(300f, 40f));
             Text state = Words(touch.transform, "State", "Off", 19, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
             Put(state.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-18f, 0f), new(100f, 40f));
+
+            // Touch steering: the style, and how strong.
+            Button[] styles = new[] { "Steer: Buttons", "Steer: Thumbstick" }.Select((words, i) =>
+            {
+                Button b = MakeButton(box, words, new(0f, 1f), new(side + i * ((inside + gap) / 2f), -250f), new((inside - gap) / 2f, 48f));
+                Fill(Words(b.transform, "Words", words, 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
+                return b;
+            }).ToArray();
+            Put(Words(box, "Sensitivity", "Steering Sensitivity", 17, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(side + 4f, -310f), new(170f, 48f));
+            Text percent = Words(box, "Percent", "100%", 18, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
+            Put(percent.rectTransform, Vector2.one, Vector2.one, new(-side - 4f, -310f), new(60f, 48f));
+            Slider slider = MakeSlider(box, new(side + 180f, -310f), new(inside - 256f, 48f));
 
             const float half = (inside - gap) / 2f;
             Button startOver = MakeButton(box, "Start over", Vector2.zero, new(side, 24f), new(half, 50f));
@@ -305,9 +480,29 @@ namespace LilYpsi.EditorTools
             Fill(Words(close.transform, "Words", "Back to the game", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
             var menu = screen.gameObject.AddComponent<SettingsMenu>();
-            Set(menu, ("panel", shade.gameObject), ("gear", gear), ("close", close), ("startOver", startOver), ("touchWords", state), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("player", player));
-            SetList(menu, "buttons", buttons.Append(touch).ToArray());
+            Set(menu, ("panel", shade.gameObject), ("gear", gear), ("close", close), ("startOver", startOver), ("touchWords", state), ("sensitivity", slider), ("sensitivityWords", percent), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("player", player));
+            SetList(menu, "buttons", buttons.Append(touch).Concat(styles).ToArray());
             shade.gameObject.SetActive(false);
+
+            Slider MakeSlider(Transform parent, Vector2 at, Vector2 size)
+            {
+                // The whole height can be touched, the line is thin.
+                Image area = Picture(parent, "Sensitivity slider", null, Color.clear);
+                area.raycastTarget = true;
+                Put(area.rectTransform, new(0f, 1f), new(0f, 1f), at, size);
+                Image line = Picture(area.transform, "Line", round, Card);
+                line.type = Image.Type.Sliced;
+                (line.rectTransform.anchorMin, line.rectTransform.anchorMax, line.rectTransform.sizeDelta) = (new(0f, 0.5f), new(1f, 0.5f), new(0f, 10f));
+                var room = new GameObject("Room", typeof(RectTransform)).GetComponent<RectTransform>();
+                room.SetParent(area.transform, false);
+                Fill(room, 0f);
+                (room.offsetMin, room.offsetMax) = (new(14f, 0f), new(-14f, 0f));
+                Image knob = Picture(room, "Knob", IconOf("Circle"), Color.white);
+                knob.rectTransform.sizeDelta = new Vector2(30f, -18f);
+                var made = area.gameObject.AddComponent<Slider>();
+                (made.targetGraphic, made.handleRect, made.minValue, made.maxValue, made.value) = (knob, knob.rectTransform, GameSettings.LeastSensitive, GameSettings.MostSensitive, 100f);
+                return made;
+            }
 
             void Heading(string words, float top) =>
                 Put(Words(box, words, words, 17, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(side, top), new(inside, 24f));
@@ -328,9 +523,10 @@ namespace LilYpsi.EditorTools
             var look = pad.gameObject.AddComponent<LookPad>();
 
             // The whole circle can be touched. The knob inside follows the finger.
-            const float ring = 128f, knob = 58f;
+            const float ring = 148f, knob = 66f;
             Image back = Picture(all, "Stick", circle, new Color(Dark.r, Dark.g, Dark.b, 0.42f));
-            Put(back.rectTransform, Vector2.zero, Vector2.zero, new(22f, 144f), Vector2.one * ring);
+            // From its middle, because OnScreenStick measures from there.
+            Put(back.rectTransform, Vector2.zero, Vector2.one / 2f, new Vector2(26f, 22f) + Vector2.one * (ring / 2f), Vector2.one * ring);
             Image handle = Picture(back.transform, "Handle", null, Color.clear);
             handle.raycastTarget = true;
             handle.rectTransform.sizeDelta = Vector2.one * ring;
@@ -340,10 +536,32 @@ namespace LilYpsi.EditorTools
             stick.behaviour = OnScreenStick.Behaviour.ExactPositionWithStaticOrigin;
             stick.movementRange = (ring - knob) / 2f + 10f;
 
-            OnScreenButton gas = Press(pedals, "Gas", round, new(-24f, 78f), new(100f, 128f), Controls.TouchGas, new Color(0.1f, 0.45f, 0.27f, 0.55f), out _);
-            OnScreenButton brake = Press(pedals, "Brake", round, new(-134f, 78f), new(100f, 100f), Controls.TouchBrake, new Color(0.55f, 0.15f, 0.13f, 0.55f), out Text brakeWord);
+            // Left and Right: two pictures, one area to touch that is a bit bigger.
+            Image area = Picture(all, "Steering pads", null, Color.clear);
+            area.raycastTarget = true;
+            Put(area.rectTransform, Vector2.zero, Vector2.zero, new(8f, 8f), new(284f, 148f));
+            Image Pad(string name, bool right)
+            {
+                Image pad = Picture(area.transform, name, round, new Color(Dark.r, Dark.g, Dark.b, 0.5f));
+                pad.type = Image.Type.Sliced;
+                Put(pad.rectTransform, new(0.5f, 0.5f), new(right ? 0f : 1f, 0.5f), new(right ? 4f : -4f, 0f), new(130f, 132f));
+                Image sign = Picture(pad.transform, "Arrow", IconOf("TurnStraight"), new Color(1f, 1f, 1f, 0.85f));
+                sign.rectTransform.sizeDelta = Vector2.one * 58f;
+                sign.rectTransform.localRotation = Quaternion.Euler(0f, 0f, right ? -90f : 90f);
+                return pad;
+            }
+            Image leftPad = Pad("Left", false), rightPad = Pad("Right", true);
+            var pads = area.gameObject.AddComponent<SteerPads>();
+            pads.controlPath = Controls.TouchSteer;
+            Set(pads, ("left", leftPad), ("right", rightPad));
+
+            OnScreenButton gas = Press(pedals, "Gas", round, new(-20f, 66f), new(112f, 144f), Controls.TouchGas, new Color(0.1f, 0.45f, 0.27f, 0.55f), out _);
+            OnScreenButton brake = Press(pedals, "Brake", round, new(-140f, 66f), new(108f, 108f), Controls.TouchBrake, new Color(0.55f, 0.15f, 0.13f, 0.55f), out Text brakeWord);
             brakeWord.text = "Brake\nReverse";
             Color dark = new(Dark.r, Dark.g, Dark.b, 0.55f);
+            OnScreenButton hand = Press(pedals, "Handbrake", circle, new(-256f, 66f), Vector2.one * 88f, Controls.TouchHandbrake, new Color(0.5f, 0.36f, 0.08f, 0.6f), out Text handWord);
+            (handWord.text, handWord.fontSize) = ("Hand\nbrake", 16);
+            OnScreenButton jump = Press(all, "Jump", circle, new(-24f, 70f), Vector2.one * 116f, Controls.TouchJump, new Color(0.13f, 0.32f, 0.55f, 0.6f), out _);
             OnScreenButton use = Press(all, "E", circle, new(-28f, 220f), Vector2.one * 84f, Controls.TouchUse, dark, out Text useWord);
             OnScreenButton duty = Press(all, "Y", circle, new(-126f, 220f), Vector2.one * 84f, Controls.TouchYber, dark, out Text dutyWord);
             WithLetter(useWord, "E");
@@ -351,7 +569,7 @@ namespace LilYpsi.EditorTools
             dutyWord.text = "Yber";
 
             var touch = screen.gameObject.AddComponent<TouchControls>();
-            Set(touch, ("streamer", streamer), ("player", player), ("yber", yber), ("all", all.gameObject), ("pedals", pedals.gameObject), ("stick", stick), ("gas", gas), ("brake", brake), ("use", use), ("duty", duty), ("look", look), ("useWord", useWord));
+            Set(touch, ("streamer", streamer), ("player", player), ("yber", yber), ("all", all.gameObject), ("pedals", pedals.gameObject), ("stickRing", back.gameObject), ("pads", pads), ("handbrake", hand), ("jump", jump), ("stick", stick), ("gas", gas), ("brake", brake), ("use", use), ("duty", duty), ("look", look), ("useWord", useWord));
             all.gameObject.SetActive(false);
 
             static RectTransform Group(Transform parent, string name)
@@ -390,17 +608,19 @@ namespace LilYpsi.EditorTools
             }
         }
 
-        // Bigger with touch controls. The Yber card and the minimap make room for the thumbs.
+        // Bigger with touch controls. The minimap and the Yber card go up, to make room for the thumbs.
         static void ForFingers(GameObject screen)
         {
             if (!screen.TryGetComponent(out TouchLayout layout)) layout = screen.AddComponent<TouchLayout>();
             if (screen.name != "HUD") return;
             var spots = new (string what, Vector2 corner, Vector2 at, Vector2 size, float scale)[]
             {
-                ("Minimap", Vector2.zero, new(14f, 14f), new(268f, 188f), 0.63f),
-                ("Yber card", Vector2.up, new(14f, -10f), new(336f, 182f), 1f),
-                ("Yber card/Accept", Vector2.zero, new(12f, 8f), new(152f, 46f), 1f),
-                ("Yber card/Refuse", Vector2.right, new(-12f, 8f), new(152f, 46f), 1f),
+                ("Minimap", Vector2.up, new(14f, -10f), new(268f, 188f), 0.63f),
+                ("Turn banner", Vector2.up, new(190f, -10f), new(268f, 60f), 0.82f),
+                ("Toast", new(0.5f, 1f), new(40f, -74f), new(430f, 42f), 0.85f),
+                ("Yber card", Vector2.up, new(14f, -134f), new(336f, 194f), 0.86f),
+                ("Yber card/Accept", Vector2.zero, new(12f, 8f), new(152f, 56f), 1f),
+                ("Yber card/Refuse", Vector2.right, new(-12f, 8f), new(152f, 56f), 1f),
             };
             var fields = new SerializedObject(layout);
             SerializedProperty list = fields.FindProperty("touch");
@@ -597,6 +817,58 @@ namespace LilYpsi.EditorTools
                 float x = Mathf.Abs(p.x);
                 // Under the slanted side, and above the notch at the back.
                 return p.y <= 0.98f - x * 2.45f && p.y >= -0.55f - x * 0.52f;
+            }
+
+            // Lines with round ends, for the arrows of the GPS.
+            static bool Stroke(Vector2 p, float half, params Vector2[] line)
+            {
+                for (int i = 1; i < line.Length; i++)
+                {
+                    Vector2 a = line[i - 1], way = line[i] - a;
+                    if ((a + way * Mathf.Clamp01(Vector2.Dot(p - a, way) / way.sqrMagnitude) - p).magnitude < half) return true;
+                }
+                return false;
+            }
+
+            // The point of an arrow, going a certain way.
+            static bool Tip(Vector2 p, Vector2 at, Vector2 way)
+            {
+                Vector2 q = p - at;
+                float along = Vector2.Dot(q, way), side = Mathf.Abs(way.x * q.y - way.y * q.x);
+                return along < 0f && along > -0.52f && side < -along * 0.85f;
+            }
+
+            static (float, Color) White(bool inside) => (inside ? 1f : 0f, Color.white);
+            public static (float, Color) Straight(Vector2 p) => White(Stroke(p, 0.13f, new(0f, -0.8f), new(0f, 0.5f)) || Tip(p, new(0f, 0.95f), Vector2.up));
+            public static (float, Color) Slight(Vector2 p) => White(Stroke(p, 0.13f, new(-0.35f, -0.8f), new(-0.35f, -0.1f), new(0.2f, 0.45f)) || Tip(p, new(0.6f, 0.85f), new Vector2(1f, 1f).normalized));
+            public static (float, Color) Right(Vector2 p) => White(Stroke(p, 0.13f, new(-0.5f, -0.8f), new(-0.5f, 0.3f), new(0.45f, 0.3f)) || Tip(p, new(0.95f, 0.3f), Vector2.right));
+            public static (float, Color) Around(Vector2 p) => White(Stroke(p, 0.13f, new(-0.5f, -0.8f), new(-0.5f, 0.4f), new(-0.3f, 0.65f), new(0.25f, 0.65f), new(0.45f, 0.4f), new(0.45f, -0.1f)) || Tip(p, new(0.45f, -0.6f), Vector2.down));
+            public static (float, Color) Flag(Vector2 p) => White(Stroke(p, 0.08f, new(-0.5f, -0.85f), new(-0.5f, 0.85f)) || p.x > -0.5f && p.x < 0.75f && p.y > -0.05f && p.y < 0.85f && ((Mathf.FloorToInt((p.x + 0.5f) / 0.3125f) + Mathf.FloorToInt((p.y + 0.05f) / 0.3f)) & 1) == 0);
+
+            /// <summary>A car from above in a round sign.</summary>
+            public static (float, Color) Car(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool body = Box(p, Vector2.zero, new(0.34f, 0.64f), 0.18f) > 0f, glass = Box(p, new(0f, 0.2f), new(0.24f, 0.12f), 0.05f) + Box(p, new(0f, -0.38f), new(0.22f, 0.09f), 0.05f) > 0f;
+                return (1f, p.magnitude > 0.84f || body && !glass ? Color.white : new Color(0.75f, 0.2f, 0.16f));
+            }
+
+            /// <summary>A gold star in a dark round sign.</summary>
+            public static (float, Color) Star(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                float angle = Mathf.Repeat(Mathf.Atan2(p.x, p.y), Mathf.PI * 0.4f) - Mathf.PI * 0.2f; // five points
+                bool star = p.magnitude * Mathf.Cos(Mathf.PI * 0.2f - Mathf.Abs(angle)) + p.magnitude * Mathf.Sin(Mathf.PI * 0.2f - Mathf.Abs(angle)) * 1.35f < 0.72f;
+                return (1f, star ? new Color(0.98f, 0.79f, 0.25f) : p.magnitude > 0.85f ? Color.white : Ink);
+            }
+
+            /// <summary>A blue shield with a star. Our own, not a real badge.</summary>
+            public static (float, Color) Badge(Vector2 p)
+            {
+                bool In(float grow) => p.y < 0.85f * grow && Mathf.Abs(p.x) < 0.78f * grow * (p.y > 0f ? 1f : Mathf.Sqrt(Mathf.Clamp01(1f + p.y / (0.95f * grow))));
+                if (!In(1f)) return (0f, Color.white);
+                (_, Color inside) = Star(p * 1.5f);
+                return (1f, !In(0.84f) ? Color.white : p.magnitude < 0.5f && inside.r > 0.9f && inside.b < 0.5f ? Color.white : Blue);
             }
 
             /// <summary>A map pin: a round head with a hole and a point at the middle of the picture, so it stands on its spot.</summary>

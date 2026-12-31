@@ -6,6 +6,7 @@ using LilYpsi.MapData;
 using LilYpsi.Player;
 using LilYpsi.Travel;
 using LilYpsi.UI;
+using LilYpsi.Wayfinding;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -24,6 +25,7 @@ namespace LilYpsi.Tests
         static YberJobs Jobs => Object.FindAnyObjectByType<YberJobs>();
         static YberHud Hud => Object.FindAnyObjectByType<YberHud>();
         static Wallet Wallet => Object.FindAnyObjectByType<Wallet>();
+        static Gps Gps => Object.FindAnyObjectByType<Gps>();
         static Minimap Mini => Object.FindAnyObjectByType<Minimap>();
 
         /// <summary>Always the same ride, on straight streets.</summary>
@@ -94,9 +96,9 @@ namespace LilYpsi.Tests
             yield return Tap(Key.F);
             Assert.AreEqual(YberStage.OffDuty, jobs.Shift.Stage);
             yield return Tap(Key.Y);
-            Assert.AreEqual(YberStage.Waiting, jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.Searching, jobs.Shift.Stage);
             Assert.IsTrue(Hud.CardOpen);
-            yield return Until(YberStage.Offer, 5f);
+            yield return Until(YberStage.OfferPending, 5f);
             RideRequest ride = jobs.Shift.Ride;
             yield return Hold(0.3f);
             StringAssert.Contains("Pickup: " + ride.pickup.area, Hud.Card);
@@ -117,15 +119,24 @@ namespace LilYpsi.Tests
             yield return null;
 
             yield return Tap(Key.F);
-            Assert.AreEqual(YberStage.ToPickup, jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.EnRouteToPickup, jobs.Shift.Stage);
             Assert.IsTrue(jobs.Beacon.gameObject.activeSelf);
             Assert.AreEqual(ride.pickup.road, jobs.Beacon.position);
             Assert.IsTrue(Mini.Pin.gameObject.activeSelf);
             Assert.AreEqual(1, GameObject.FindObjectsByType<Passenger>().Length);
+            Assert.AreEqual(Wayfinding.Gps.Flat(ride.pickup.road), Gps.Goal);
+            Assert.IsNotNull(Gps.Route);
+            Assert.Less(Vector2.Distance(Gps.Route.points[^1], Wayfinding.Gps.Flat(ride.pickup.road)), 12f);
+            yield return Hold(0.3f);
+            Assert.Greater(Mini.Route.Pieces, 0, "no route on the minimap");
+            Assert.AreEqual(jobs.WaypointColour, Mini.Route.color);
+            StringAssert.Contains("Pick up Maya at Depot Town", Hud.Title);
+            Color pickupColour = jobs.WaypointColour;
+            PhotoOfScreen("yber_to_pickup");
 
             // A real approach for the last metres, with the pedals.
             yield return BringCar(ride.pickup, 14f);
-            Assert.AreEqual(YberStage.ToPickup, jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.EnRouteToPickup, jobs.Shift.Stage);
             Assert.IsTrue(jobs.Passenger.Visible);
             Assert.Less(Vector3.Distance(jobs.Passenger.transform.position, ride.pickup.curb), 0.6f);
             StringAssert.Contains("Stop inside the light", Hud.Card);
@@ -134,29 +145,38 @@ namespace LilYpsi.Tests
             for (float end = Time.time + 5f; jobs.Away(ride.pickup.road) > 5f && Time.time < end;) yield return null;
             yield return Hold(1.5f, Key.Space);
             Press();
-            yield return Until(YberStage.Boarding, 2f);
+            for (float end = Time.time + 2f; !jobs.Shift.Boarding && Time.time < end;) yield return null;
+            Assert.IsTrue(jobs.Shift.Boarding);
             yield return Hold(1f);
             PhotoOfScreen("yber_boarding");
-            yield return Until(YberStage.ToDropoff, 4f);
+            yield return Until(YberStage.PassengerOnBoard, 4f);
             Assert.AreEqual(ride.dropoff.road, jobs.Beacon.position);
             Assert.IsFalse(jobs.Passenger.Visible);
-            StringAssert.Contains("Drop-off: " + ride.dropoff.area, Hud.Card);
+            Assert.AreNotEqual(pickupColour, jobs.WaypointColour);
+            Assert.AreEqual(jobs.WaypointColour, Hud.TitleColour);
+            Assert.AreEqual(jobs.WaypointColour, Gps.Colour);
+            Assert.AreEqual(Wayfinding.Gps.Flat(ride.dropoff.road), Gps.Goal, "the GPS still goes to the pickup");
+            StringAssert.Contains("Drop off Maya at " + ride.dropoff.area, Hud.Title);
+            StringAssert.Contains("Maya is in the car", Hud.Toast);
+            yield return Hold(0.3f);
+            PhotoOfScreen("yber_passenger");
             Assert.AreEqual(250, Wallet.Cash);
 
             yield return BringCar(ride.dropoff);
-            yield return Until(YberStage.Waiting, 3f);
+            yield return Until(YberStage.Completed, 3f);
             yield return Hold(0.5f);
-            Assert.That(Wallet.Cash - 250, Is.InRange(ride.fare, Mathf.CeilToInt(ride.fare * 1.26f)));
+            Assert.IsNull(Gps.Route);
+            Assert.That(Wallet.Cash - 250, Is.InRange(ride.fare, Mathf.CeilToInt(ride.fare * 1.3f) + 1));
             Assert.IsTrue(savings.TryLoad(out int saved));
             Assert.AreEqual(Wallet.Cash, saved);
             StringAssert.Contains("Ride done", Hud.Title);
             Assert.IsTrue(jobs.Passenger.Visible);
             Assert.IsFalse(jobs.Beacon.gameObject.activeSelf);
             PhotoOfScreen("yber_paid");
-            yield return Until(YberStage.Offer, 8f);
+            yield return Until(YberStage.OfferPending, 11f);
 
             yield return Tap(Key.N);
-            Assert.AreEqual(YberStage.Waiting, jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.Searching, jobs.Shift.Stage);
             yield return Tap(Key.Y);
             Assert.AreEqual(YberStage.OffDuty, jobs.Shift.Stage);
             yield return Hold(0.3f);
@@ -177,16 +197,68 @@ namespace LilYpsi.Tests
             yield return Hold(0.3f);
             Assert.IsFalse(player.Walking);
             Hud.Duty.onClick.Invoke();
-            yield return Until(YberStage.Offer, 5f);
+            yield return Until(YberStage.OfferPending, 5f);
             Hud.AcceptButton.onClick.Invoke();
-            Assert.AreEqual(YberStage.ToPickup, Jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.EnRouteToPickup, Jobs.Shift.Stage);
             Hud.RefuseButton.onClick.Invoke();
-            Assert.AreEqual(YberStage.Waiting, Jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.Searching, Jobs.Shift.Stage);
             Assert.IsFalse(Jobs.Beacon.gameObject.activeSelf);
             Assert.IsFalse(Jobs.Passenger.Visible);
             Assert.AreEqual(250, Wallet.Cash);
             Hud.Duty.onClick.Invoke();
             Assert.IsFalse(Jobs.Shift.OnDuty);
+        }
+
+        // Out of the car the ride waits, a crash costs a bit of the tip, and there is never a second request.
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator LeavingTheCarAndCrashingDoNotBreakARide()
+        {
+            YberJobs jobs = Jobs;
+            AlwaysTheSameRide();
+            Hud.Duty.onClick.Invoke();
+            yield return Until(YberStage.OfferPending, 5f);
+            Hud.AcceptButton.onClick.Invoke();
+            var stages = new System.Collections.Generic.List<YberStage>();
+            jobs.Shift.Changed += () => stages.Add(jobs.Shift.Stage);
+            yield return BringCar(jobs.Shift.Ride.pickup);
+            yield return Until(YberStage.PassengerOnBoard, 6f);
+            RideRequest ride = jobs.Shift.Ride;
+
+            yield return Tap(Key.E);
+            Assert.IsTrue(Object.FindAnyObjectByType<GetInAndOut>().Walking);
+            yield return Hold(8f);
+            StringAssert.Contains(YberHud.GetBack, Hud.Card);
+            Assert.AreEqual(YberStage.PassengerOnBoard, jobs.Shift.Stage);
+            Assert.IsFalse(Hud.AcceptButton.gameObject.activeSelf);
+            StringAssert.DoesNotContain("Looking", Hud.Card);
+            PhotoOfScreen("yber_get_back");
+            yield return Tap(Key.E);
+            yield return Hold(0.3f);
+            StringAssert.Contains("Drop off", Hud.Title);
+            Assert.AreSame(ride, jobs.Shift.Ride);
+
+            // Into a wall that is suddenly there.
+            int tip = jobs.Shift.TipSoFar;
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetPositionAndRotation(body.position + car.transform.forward * 9f, car.transform.rotation);
+            wall.transform.localScale = new Vector3(8f, 6f, 1f);
+            body.linearVelocity = car.transform.forward * 12f;
+            yield return Hold(1f);
+            Assert.Less(jobs.Shift.Smooth, 1f, "did not feel the crash");
+            Assert.Less(jobs.Shift.TipSoFar, tip);
+            StringAssert.Contains("Tip down to", Hud.Toast);
+            PhotoOfScreen("yber_crash");
+            Object.Destroy(wall);
+
+            Assert.IsFalse(stages.Contains(YberStage.OfferPending) || stages.Contains(YberStage.Searching), string.Join(", ", stages));
+            yield return Tap(Key.Y); // off duty has to wait
+            Assert.AreEqual(YberStage.PassengerOnBoard, jobs.Shift.Stage);
+            yield return Tap(Key.N);
+            Assert.AreEqual(YberStage.Searching, jobs.Shift.Stage);
+            Assert.IsNull(jobs.Shift.Ride);
+            Assert.IsNull(Gps.Route);
+            Assert.IsFalse(jobs.Beacon.gameObject.activeSelf);
         }
 
         [UnityTest]
@@ -195,15 +267,15 @@ namespace LilYpsi.Tests
         {
             AlwaysTheSameRide();
             Hud.Duty.onClick.Invoke();
-            yield return Until(YberStage.Offer, 5f);
+            yield return Until(YberStage.OfferPending, 5f);
             Hud.AcceptButton.onClick.Invoke();
             yield return BringCar(Jobs.Shift.Ride.pickup);
-            yield return Until(YberStage.ToDropoff, 6f);
+            yield return Until(YberStage.PassengerOnBoard, 6f);
             var bus = Object.FindAnyObjectByType<BusStops>();
             bus.Go(bus.Hubs.First(h => Vector3.Distance(h.car, car.transform.position) > 400f), false);
             yield return MapToLoad();
             yield return Hold(0.3f);
-            Assert.AreEqual(YberStage.Waiting, Jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.Searching, Jobs.Shift.Stage);
             Assert.AreEqual(250, Wallet.Cash);
             StringAssert.Contains("Ride over", Hud.Title);
         }
@@ -237,17 +309,33 @@ namespace LilYpsi.Tests
         [Test]
         public void AiRidesGoSomewhereElseAndPayByDistance()
         {
-            var rides = new AiRides(Jobs.Spots, 7);
+            var rides = new AiRides(Jobs.Spots, 7, Gps.RoadDistance);
+            var pickups = new System.Collections.Generic.List<float>();
             var fares = new System.Collections.Generic.List<int>();
             Vector3 driver = car.transform.position;
             for (int i = 0; i < 200; i++)
             {
                 RideRequest ride = rides.Find(driver);
+                float away = Gps.RoadDistance(driver, ride.pickup.road);
+                pickups.Add(away);
+                Assert.AreEqual(Gps.RoadDistance(ride.pickup.road, ride.dropoff.road), ride.road, 1f);
+                Assert.IsNotEmpty(ride.pickup.street);
                 Assert.AreNotEqual(ride.pickup.area, ride.dropoff.area);
                 Assert.Greater(ride.Length, 500f);
                 Assert.AreEqual(RideRates.Fare(ride.Length), ride.fare);
                 fares.Add(ride.fare);
                 driver = ride.dropoff.road;
+            }
+            float[] sorted = pickups.OrderBy(p => p).ToArray();
+            Debug.Log($"[Yber] pickups {sorted[0]:F0} m, middle {sorted[100]:F0} m, nine of ten below {sorted[180]:F0} m, farthest {sorted[^1]:F0} m");
+            Assert.Less(sorted[100], 1000f, "most riders should be close by");
+            Assert.Less(sorted[180], 2200f);
+
+            // The first rides of a shift are easy ones, wherever it starts.
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var first = new AiRides(Jobs.Spots, seed, Gps.RoadDistance).Find(car.transform.position);
+                Assert.Less(Gps.RoadDistance(car.transform.position, first.pickup.road), 1700f);
             }
             Debug.Log($"[Yber] 200 fares: ${fares.Min()} to ${fares.Max()}, middle ${fares.OrderBy(f => f).ElementAt(100)}");
         }

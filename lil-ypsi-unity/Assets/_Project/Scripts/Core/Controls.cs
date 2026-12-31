@@ -35,10 +35,15 @@ namespace LilYpsi.Core
         // Pushing the stick on the screen all the way runs. A phone has no Shift. Not for a real controller, that has a button.
         static readonly InputAction push = play.AddAction("Push", InputActionType.Value, "<Gamepad>{OnScreen}/leftStick/up");
 
+        /// <summary>Steering with the stick on the screen. Without the wide dead zone that a worn controller needs.</summary>
+        public static readonly InputAction ThumbSteer = play.AddAction("Thumb steer", InputActionType.Value, "<Gamepad>{OnScreen}/leftStick/x");
+
         /// <summary>Closes a menu.</summary>
         public static readonly InputAction Back = Button(menu, "Back", "<Keyboard>/escape", "<Keyboard>/e", "<Gamepad>/buttonEast");
         /// <summary>Esc: opens the Settings menu.</summary>
         public static readonly InputAction Pause = Button(menu, "Pause", "<Keyboard>/escape", "<Gamepad>/start");
+        /// <summary>M: opens and closes the city map.</summary>
+        public static readonly InputAction Map = Button(menu, "Map", "<Keyboard>/m", "<Gamepad>/dpad/down");
         /// <summary>The quick-jump menu. JumpMenu checks that the player is an admin.</summary>
         public static readonly InputAction AdminJump = Button(menu, "Admin jump", "<Keyboard>/t");
         /// <summary>1 to 9, then 0 and the key beside it: the rows of a menu.</summary>
@@ -49,7 +54,7 @@ namespace LilYpsi.Core
         static Vector2 dragged;
 
         /// <summary>What the buttons on the screen press (see TouchControls). To the game they are a controller.</summary>
-        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchYber = "<Gamepad>/dpad/up";
+        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchSteer = "<Gamepad>/leftStick/x", TouchJump = "<Gamepad>/buttonSouth", TouchHandbrake = "<Gamepad>/buttonSouth", TouchYber = "<Gamepad>/dpad/up";
 
         public static bool Running => Run.IsPressed() || push.ReadValue<float>() > 0.9f;
 

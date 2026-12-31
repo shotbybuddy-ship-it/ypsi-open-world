@@ -54,6 +54,19 @@ namespace LilYpsi.Tests
             ExecuteEvents.Execute(stick.gameObject, finger, ExecuteEvents.dragHandler);
         }
 
+        // A finger on the steering pads. x is from -1, the left edge, to 1.
+        static PointerEventData Thumb(float x, int id = 2)
+        {
+            var area = (RectTransform)Touch.Pads.transform;
+            return new PointerEventData(EventSystem.current) { pointerId = id, position = area.TransformPoint(area.rect.center + Vector2.right * (x * area.rect.width / 2f)) };
+        }
+
+        static void ThumbDown(float x) => ExecuteEvents.Execute(Touch.Pads.gameObject, Thumb(x), ExecuteEvents.pointerDownHandler);
+        static void ThumbTo(float x) => ExecuteEvents.Execute(Touch.Pads.gameObject, Thumb(x), ExecuteEvents.dragHandler);
+        static void ThumbUp() => ExecuteEvents.Execute(Touch.Pads.gameObject, Thumb(0f), ExecuteEvents.pointerUpHandler);
+        // Right is positive, in degrees.
+        float Wheel => Vector3.SignedAngle(car.transform.right, car.transform.Find("Wheel_FL").right, car.transform.up);
+
         [UnityTest]
         public IEnumerator PedalsOnlyWhileDriving()
         {
@@ -61,10 +74,14 @@ namespace LilYpsi.Tests
             Assert.IsTrue(Touch.Visible);
             Assert.IsTrue(Touch.PedalsVisible);
             Assert.AreEqual("Exit", Touch.UseWord);
+            Assert.IsTrue(Touch.Pads.isActiveAndEnabled && Touch.Handbrake.isActiveAndEnabled);
+            Assert.IsFalse(Touch.StickVisible || Touch.Jump.isActiveAndEnabled);
             yield return Tap(Touch.Use);
             Assert.IsTrue(Player.Walking);
             Assert.IsTrue(Touch.Visible);
             Assert.IsFalse(Touch.PedalsVisible);
+            Assert.IsFalse(Touch.Pads.isActiveAndEnabled);
+            Assert.IsTrue(Touch.Jump.isActiveAndEnabled);
             Assert.IsTrue(Touch.Stick.isActiveAndEnabled && Touch.Look.isActiveAndEnabled && Touch.Use.isActiveAndEnabled && Touch.Yber.isActiveAndEnabled);
             Assert.AreEqual("Enter", Touch.UseWord);
             yield return Tap(Touch.Use);
@@ -95,11 +112,11 @@ namespace LilYpsi.Tests
             Vector3 from = body.position;
             Down(Touch.Gas);
             yield return new WaitForSeconds(1.5f);
-            Push(Vector2.right); // both thumbs at once
+            ThumbDown(0.5f); // both thumbs at once
             yield return new WaitForSeconds(0.5f);
             Assert.Greater(Vector3.Distance(from, body.position), 6f);
-            Assert.Greater(Vector3.SignedAngle(car.transform.right, car.transform.Find("Wheel_FL").right, Vector3.up), 3f, "did not steer right");
-            Up(Touch.Stick);
+            Assert.Greater(Wheel, 3f, "did not steer right");
+            ThumbUp();
             Up(Touch.Gas);
             Down(Touch.Brake);
             yield return new WaitForSeconds(4f);
@@ -108,10 +125,131 @@ namespace LilYpsi.Tests
         }
 
         [UnityTest]
+        public IEnumerator AThumbSlidesFromLeftToRight()
+        {
+            ThumbDown(-0.5f);
+            yield return new WaitForSeconds(0.08f);
+            float early = Wheel;
+            yield return new WaitForSeconds(0.8f);
+            Assert.Less(Wheel, -15f, "did not steer left");
+            Assert.Greater(early, Wheel * 0.6f, "full lock at once");
+            Down(Touch.Gas); // another finger changes nothing
+            ThumbTo(0.4f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(1, Touch.Pads.Way);
+            Assert.Greater(Wheel, 5f, "lost the thumb while sliding");
+            ThumbTo(1.6f); // off the pads, but still down
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(1, Touch.Pads.Way);
+            Assert.Greater(Controls.Gas.ReadValue<float>(), 0.9f);
+            ThumbUp();
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(0f, Wheel, 1.5f, "the wheels did not go back to the middle");
+            Up(Touch.Gas);
+        }
+
+        // At speed a pad that is held all the way must not spin the car, and afterwards it goes straight on.
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator FullSteeringAtSpeedDoesNotSpinTheCar()
+        {
+            var bus = Object.FindAnyObjectByType<BusStops>();
+            bus.Go(bus.Hubs.First(h => h.name == "Willow Run Airport"), false);
+            yield return MapToLoad();
+            body.isKinematic = false;
+            foreach (float speed in new[] { 12f, 22f })
+            {
+                // Over the runway, with a floor of our own, so nothing is in the way.
+                var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floor.transform.position = body.position + Vector3.up * 40f;
+                floor.transform.localScale = new Vector3(600f, 1f, 600f);
+                Vector3 before = body.position;
+                body.position = floor.transform.position + Vector3.up * 1.2f;
+                yield return new WaitForSeconds(0.8f);
+                body.linearVelocity = car.transform.forward * speed;
+                Down(Touch.Gas);
+                ThumbDown(0.6f);
+                float worst = 0f;
+                for (float end = Time.time + 2.5f; Time.time < end;)
+                {
+                    yield return null;
+                    Vector3 way = body.linearVelocity;
+                    way.y = 0f;
+                    worst = Mathf.Max(worst, Vector3.Angle(way, car.transform.forward));
+                }
+                Assert.Less(worst, 14f, $"slides at {speed} m/s");
+                Assert.Greater(body.angularVelocity.y, 0.08f, "does not turn");
+                ThumbUp();
+                yield return new WaitForSeconds(0.7f);
+                Assert.AreEqual(0f, body.angularVelocity.y, 0.05f, "does not go straight again");
+                Up(Touch.Gas);
+                Debug.Log($"[Touch] {speed} m/s: slides {worst:F1} degrees at most");
+                Object.Destroy(floor);
+                body.position = before;
+                body.linearVelocity = body.angularVelocity = Vector3.zero;
+                yield return new WaitForSeconds(0.5f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheStickSteersWhenChosenInSettings()
+        {
+            Settings.Gear.onClick.Invoke();
+            Settings.Buttons[5].onClick.Invoke();
+            Settings.Sensitivity.value = 130f;
+            Settings.CloseButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(SteeringStyle.Thumbstick, GameSettings.Steering);
+            Assert.AreEqual(130, GameSettings.SteeringSensitivity);
+            Assert.IsTrue(Touch.StickVisible);
+            Assert.IsFalse(Touch.Pads.isActiveAndEnabled);
+            Push(Vector2.right * 0.4f);
+            yield return new WaitForSeconds(0.8f);
+            float little = Wheel;
+            Push(Vector2.right);
+            yield return new WaitForSeconds(0.8f);
+            Assert.That(little, Is.InRange(1f, Wheel * 0.6f));
+            Up(Touch.Stick);
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(0f, Wheel, 1.5f);
+        }
+
+        [UnityTest]
+        public IEnumerator TheHandbrakeStopsAndTheJumpButtonJumps()
+        {
+            Down(Touch.Gas);
+            yield return new WaitForSeconds(2f);
+            Up(Touch.Gas);
+            Assert.Greater(car.ForwardSpeed, 5f);
+            Down(Touch.Handbrake);
+            yield return new WaitForSeconds(2.5f);
+            Assert.AreEqual(0f, car.ForwardSpeed, 0.3f);
+            Up(Touch.Handbrake);
+            yield return new WaitForSeconds(0.3f);
+            yield return Tap(Touch.Use);
+            Assert.IsTrue(Player.Walking);
+            yield return new WaitForSeconds(0.5f);
+            Transform person = Player.Current;
+            float ground = person.position.y, top = ground;
+            Down(Touch.Jump);
+            for (float end = Time.time + 0.7f; Time.time < end;) { yield return null; top = Mathf.Max(top, person.position.y); }
+            Up(Touch.Jump);
+            Assert.Greater(top - ground, 0.5f, "did not jump");
+            yield return new WaitForSeconds(0.5f);
+            foreach ((int w, int h) in Phones)
+                InWindow(w, h, () =>
+                {
+                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Gear" }, $"on foot at {w} x {h}");
+                    Photo($"touch_walk_{w}x{h}", null, w, h);
+                });
+        }
+
+        [UnityTest]
         public IEnumerator LetsGoOfEverythingWhenAMenuOpens()
         {
             Down(Touch.Gas);
-            Push(Vector2.right);
+            ThumbDown(0.5f);
             yield return new WaitForSeconds(0.5f);
             Settings.Gear.onClick.Invoke();
             yield return new WaitForSeconds(0.2f);
@@ -119,7 +257,7 @@ namespace LilYpsi.Tests
             yield return new WaitForSeconds(0.2f);
             Assert.AreEqual(0f, Controls.Gas.ReadValue<float>());
             Assert.AreEqual(0f, Controls.Steer.ReadValue<float>());
-            Assert.AreEqual(Vector2.zero, ((RectTransform)Touch.Stick.transform).anchoredPosition);
+            Assert.AreEqual(0, Touch.Pads.Way);
         }
 
         [UnityTest]
@@ -156,10 +294,12 @@ namespace LilYpsi.Tests
             var jobs = Object.FindAnyObjectByType<YberJobs>();
             yield return Tap(Touch.Yber);
             Assert.IsTrue(jobs.Shift.OnDuty);
-            for (float end = Time.time + 12f; jobs.Shift.Stage != YberStage.Offer && Time.time < end;) yield return null;
+            for (float end = Time.time + 12f; jobs.Shift.Stage != YberStage.OfferPending && Time.time < end;) yield return null;
             yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual(YberStage.Offer, jobs.Shift.Stage);
-            string[] parts = { "Gas", "Brake", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Gear", "Yber card" };
+            Assert.AreEqual(YberStage.OfferPending, jobs.Shift.Stage);
+            string[] parts = { "Gas", "Brake", "Handbrake", "E", "Y", "Steering pads", "Minimap", "Turn banner", "Row", "Cash", "Yber duty", "Gear", "Yber card" };
+            Object.FindAnyObjectByType<Wayfinding.Gps>().SetWaypoint(new Vector2(-600f, -500f));
+            yield return new WaitForSeconds(0.3f);
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () =>
                 {
@@ -169,7 +309,7 @@ namespace LilYpsi.Tests
                     Photo($"touch_{w}x{h}", null, w, h);
                 });
             Object.FindAnyObjectByType<YberHud>().AcceptButton.onClick.Invoke();
-            Assert.AreEqual(YberStage.ToPickup, jobs.Shift.Stage);
+            Assert.AreEqual(YberStage.EnRouteToPickup, jobs.Shift.Stage);
         }
 
         [UnityTest]

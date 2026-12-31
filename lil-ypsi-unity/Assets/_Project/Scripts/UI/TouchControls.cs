@@ -9,9 +9,10 @@ using UnityEngine.UI;
 namespace LilYpsi.UI
 {
     /// <summary>
-    /// The buttons on the screen for phones. A stick on the left and E and Y on the right, with the pedals
-    /// only while driving. They are Unity's OnScreenStick and OnScreenButton, which act as a controller, so
-    /// they press the same actions in Controls as everything else. Hidden in menus and while loading.
+    /// The buttons on the screen for phones. Driving: Left and Right pads or a stick, whatever Settings says, and
+    /// the pedals and handbrake. On foot: the stick and Jump. E and Y are always there. They are Unity's
+    /// on-screen controls, which act as a controller, so they press the same actions in Controls as everything
+    /// else. Hidden in menus and while loading.
     /// </summary>
     public class TouchControls : MonoBehaviour
     {
@@ -20,9 +21,10 @@ namespace LilYpsi.UI
         [SerializeField] YberJobs yber;
         [Tooltip("Everything. The pedals are inside it.")]
         [SerializeField] GameObject all;
-        [SerializeField] GameObject pedals;
+        [SerializeField] GameObject pedals, stickRing;
         [SerializeField] OnScreenStick stick;
-        [SerializeField] OnScreenButton gas, brake, use, duty;
+        [SerializeField] OnScreenButton gas, brake, handbrake, jump, use, duty;
+        [SerializeField] SteerPads pads;
         [SerializeField] LookPad look;
         [SerializeField] Text useWord;
 
@@ -33,6 +35,10 @@ namespace LilYpsi.UI
         public OnScreenStick Stick => stick;
         public OnScreenButton Gas => gas;
         public OnScreenButton Brake => brake;
+        public OnScreenButton Handbrake => handbrake;
+        public OnScreenButton Jump => jump;
+        public SteerPads Pads => pads;
+        public bool StickVisible => stickRing.activeInHierarchy;
         public OnScreenButton Use => use;
         public OnScreenButton Yber => duty;
         public LookPad Look => look;
@@ -48,11 +54,15 @@ namespace LilYpsi.UI
         void LateUpdate()
         {
             bool show = GameSettings.TouchControls && !Controls.InMenu && !streamer.Covered;
+            bool pad = !player.Walking && GameSettings.Steering == SteeringStyle.Buttons;
             // A stick that is hidden while it is held would stay pushed.
-            if (!show && all.activeSelf) ((RectTransform)stick.transform).anchoredPosition = Vector2.zero;
+            if ((!show || pad) && stickRing.activeSelf) ((RectTransform)stick.transform).anchoredPosition = Vector2.zero;
             Show(all, show);
             if (!show) return;
             Show(pedals, !player.Walking);
+            Show(jump.gameObject, player.Walking);
+            Show(pads.gameObject, pad);
+            Show(stickRing, !pad);
             if (useWord.text != player.UseWord) useWord.text = player.UseWord;
             if (dutyButton.interactable != yber.CanSwitch) dutyButton.interactable = yber.CanSwitch;
         }

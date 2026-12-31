@@ -18,6 +18,18 @@ namespace LilYpsi.Tests
         }
 
         [Test]
+        public void SteeringChoicesAreSavedAndKeptInRange()
+        {
+            var store = new MemorySettingsStore();
+            GameSettings.Load(store, true);
+            Assert.AreEqual((SteeringStyle.Buttons, 100), (GameSettings.Steering, GameSettings.SteeringSensitivity));
+            GameSettings.Steering = SteeringStyle.Thumbstick;
+            GameSettings.SteeringSensitivity = 999;
+            GameSettings.Load(store, true);
+            Assert.AreEqual((SteeringStyle.Thumbstick, GameSettings.MostSensitive), (GameSettings.Steering, GameSettings.SteeringSensitivity));
+        }
+
+        [Test]
         public void AFirstVisitSuitsTheDevice()
         {
             Assert.AreEqual(QualityPreset.Balanced, GameSettings.Quality);

@@ -4,21 +4,34 @@ using UnityEngine;
 
 namespace LilYpsi.Player
 {
-    /// <summary>The player drives: gas, steering, brake and starting over, from any device in Controls.</summary>
+    /// <summary>
+    /// The player drives: gas, steering, brake and starting over, from any device in Controls. With touch
+    /// controls the steering goes through TouchSteering. A paused game holds the car still as it is.
+    /// </summary>
     [RequireComponent(typeof(CarController))]
     public class PlayerCarInput : MonoBehaviour
     {
+        readonly TouchSteering touch = new();
         CarController car;
 
         void Awake() => car = GetComponent<CarController>();
 
         // Nobody driving: leave the brake on so the car stays parked on a hill.
-        void OnDisable() => car.Park();
+        void OnDisable()
+        {
+            car.Hold(false);
+            car.Park();
+        }
 
         void Update()
         {
-            if (Controls.InMenu) { car.Park(); return; }
-            car.SetInput(Controls.Gas.ReadValue<float>(), Controls.Steer.ReadValue<float>(), Controls.Brake.IsPressed());
+            car.Hold(Controls.Paused);
+            if (Controls.InMenu) { car.Park(); touch.Centre(); return; }
+            float steer = Controls.Steer.ReadValue<float>();
+            float thumb = Controls.ThumbSteer.ReadValue<float>();
+            if (thumb != 0f) steer = thumb;
+            if (GameSettings.TouchControls) steer = touch.Step(steer, car.ForwardSpeed, car.FullSteer, Time.deltaTime, GameSettings.Steering, GameSettings.SteeringSensitivity / 100f);
+            car.SetInput(Controls.Gas.ReadValue<float>(), steer, Controls.Brake.IsPressed());
             if (Controls.StartOver.WasPressedThisFrame()) car.ResetToStart();
         }
     }

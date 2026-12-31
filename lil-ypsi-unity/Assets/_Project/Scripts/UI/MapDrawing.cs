@@ -16,7 +16,6 @@ namespace LilYpsi.UI
         [SerializeField] float mainWidth = 12.5f;
 
         const float ThinnestRoad = 8f, SoftEdge = 1.4f;
-        const int MostPoints = 60000;
 
         ChunkStreamer streamer;
         float reach;
@@ -67,53 +66,13 @@ namespace LilYpsi.UI
                     if (wet || start < 0) continue;
                     var piece = new Rect(chunk.Corner + new Vector2(start, j) * side, new Vector2((i - start) * side, side));
                     start = -1;
-                    if (!box.Overlaps(piece) || shape.currentVertCount > MostPoints) continue;
-                    int v = shape.currentVertCount;
-                    Vector2 low = piece.min - Middle, high = piece.max - Middle;
-                    Point(shape, low, water);
-                    Point(shape, new Vector2(low.x, high.y), water);
-                    Point(shape, high, water);
-                    Point(shape, new Vector2(high.x, low.y), water);
-                    shape.AddTriangle(v, v + 1, v + 2);
-                    shape.AddTriangle(v, v + 2, v + 3);
+                    if (!box.Overlaps(piece) || shape.currentVertCount > MapBands.MostPoints) continue;
+                    MapBands.Box(shape, piece.min - Middle, piece.max - Middle, water);
                 }
             }
         }
 
-        // A band with soft edges, so it looks smooth without extra work for the graphics card.
-        void Line(VertexHelper shape, MapChunk.Strip strip, Color32 colour, Rect box)
-        {
-            float half = Mathf.Max(strip.width, ThinnestRoad) / 2f;
-            Color32 clear = colour;
-            clear.a = 0;
-            for (int i = 1; i < strip.points.Length; i++)
-            {
-                Vector2 a = strip.points[i - 1], b = strip.points[i], along = b - a;
-                float length = along.magnitude;
-                Vector2 low = Vector2.Min(a, b), high = Vector2.Max(a, b);
-                if (length < 0.01f || high.x < box.xMin || high.y < box.yMin || low.x > box.xMax || low.y > box.yMax || shape.currentVertCount > MostPoints) continue;
-                along /= length;
-                Vector2 side = new(along.y, -along.x), more = along * (half * 0.4f); // a little longer, to fill the gaps in bends
-                a -= Middle + more;
-                b += more - Middle;
-                int v = shape.currentVertCount;
-                for (int e = 0; e < 2; e++)
-                {
-                    Vector2 end = e == 0 ? a : b;
-                    Point(shape, end - side * (half + SoftEdge), clear);
-                    Point(shape, end - side * half, colour);
-                    Point(shape, end + side * half, colour);
-                    Point(shape, end + side * (half + SoftEdge), clear);
-                }
-                for (int k = 0; k < 3; k++)
-                {
-                    shape.AddTriangle(v + k, v + k + 4, v + k + 5);
-                    shape.AddTriangle(v + k, v + k + 5, v + k + 1);
-                }
-                Pieces++;
-            }
-        }
-
-        static void Point(VertexHelper shape, Vector2 at, Color32 colour) => shape.AddVert(at, colour, Vector2.zero);
+        void Line(VertexHelper shape, MapChunk.Strip strip, Color32 colour, Rect box) =>
+            Pieces += MapBands.Line(shape, strip.points, Middle, Mathf.Max(strip.width, ThinnestRoad) / 2f, SoftEdge, colour, box);
     }
 }

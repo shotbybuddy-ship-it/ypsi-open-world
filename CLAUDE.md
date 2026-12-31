@@ -21,6 +21,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Phase 2, part 1 (December 31, 2026):** neighborhood picker, corner minimap, cash, Ypsi Bus, and the T menu for admins only
 - [x] **Phase 2B (December 31, 2026):** Yber rides with AI passengers, cash saved between visits, and a picker and web page that fit any window
 - [x] **Phase 2C (December 31, 2026):** Settings menu with graphics presets, touch controls for phones, and menus that fit a phone on its side
+- [x] **Phase 2D (December 31, 2026):** full city map, GPS on real roads with turn hints, Yber ride loop made strict, touch driving rebuilt, Jump button
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -35,10 +36,10 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 **1. Starter spawn.** Done: the player picks one of nine neighborhoods. See "Neighborhoods, bus and cash" below.
 
 **2. Core controls and quality**
-- Unity New Input System for all of it: keyboard and mouse, USB and Bluetooth controllers, and touch on phones. *Keyboard, mouse and touch are done. Touch was tested with a pretend phone, not a real one yet. Controller buttons are connected but not tried with a real controller yet.*
+- Unity New Input System for all of it: keyboard and mouse, USB and Bluetooth controllers, and touch on phones. *Keyboard, mouse and touch are done. The owner plays it on a real phone too. Controller buttons are connected but not tried with a real controller yet.*
 - Graphics Quality Presets: Performance, Balanced, High. *Done, see "Settings, graphics and touch" below.*
 - **Locked design rules for Phase 2 (December 31, 2026), all four built. Keep them this way:**
-  - **Corner GPS minimap** on screen while playing.
+  - **Corner GPS minimap** on screen while playing. A tap on it, or M, opens the full map.
   - **Starter Neighborhood Picker on load:** the first thing a player sees once the map has loaded.
   - **The T quick-jump menu is for Admin/Dev mode only.** Normal players must not be able to open it.
   - **Ypsi Bus Stops:** paid fast travel between neighborhoods, alongside Yber (Phase 3). This is how normal players get around quickly. $5 a ride, $100 starting cash.
@@ -80,15 +81,16 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 lil-ypsi-unity/Assets/
   Settings/              URP quality settings, one file per graphics preset (Balanced is "Mobile_RPAsset")
   _Project/              everything we make
-    Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash) and WalletStore (where it is saved), GameSettings (preset and touch on/off) and SettingsStore, TouchDevice (is this a phone?)
-    Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground)
+    Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash) and WalletStore (where it is saved), GameSettings (preset, touch on/off, steering style and sensitivity) and SettingsStore, TouchDevice (is this a phone?)
+    Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground), CityMap (the whole city as one small flat map)
+    Scripts/Wayfinding/  RoadGraph (finds the way, A*), Route (the line and its turns), Gps (where to go now, new route after a wrong turn)
     Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
-    Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights
+    Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights. TouchSteering: gentle steering for thumbs
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
-    Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, LookPad, CashHud, YberHud, Minimap and MapDrawing, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
+    Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger
     Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
@@ -149,21 +151,32 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - `Wallet` is the only thing that changes cash. A first visit starts with $100. Every change is saved at once through `Wallet.Store` (`IWalletStore`). Now that is `LocalWalletStore`: PlayerPrefs, which in a browser is that browser's storage for that address. For multiplayer, write a store that asks the server and set `Wallet.Store` before the scene opens. Saved cash in a browser can be changed by its user, so the server must keep the real number. Tests use `MemoryWalletStore` and never touch real savings.
 - To let E do something at a new place, set `GetInAndOut.Nearby`, as `BusStops` does.
 - The bus sign poles are not solid, like the streetlights, until breakaway poles in Phase 5. The shelters are.
-- The minimap draws the roads and water of the chunks in memory as one flat shape, and again only every 90 m. It has no second camera. Keep it that way.
+- The minimap draws the roads and water of the chunks in memory as one flat shape, and again only every 90 m. It has no second camera. Keep it that way. It turns with the camera, zooms out a little at speed, and N shows where north is.
 
 - `PickerLayout` puts the nine cards in 3, 2 or 1 columns, whichever shows them biggest. The other screens get smaller when the window is smaller than about 700 x 720 (836 x 470 with touch controls, see `TouchLayout`). `YpsiPickerSizeTests` checks 11 window sizes. `RaiseWhenNarrow` lifts the E hint over the minimap.
 
+### Map and GPS
+- **Lil Ypsi > Make The City Map** (`CityMapMaker`) reads the finished chunks, never changes them, and writes `Data/Ypsi/YpsiCityMap.bytes` (under 200 KB): roads joined at their junctions, water, land and names. **After slicing, run in this order:** Place The Bus Stops, Make The City Map, Place The Yber Stops, Build The Menus And Minimap.
+- **`FullMap`** (M, or a tap on the minimap) pauses like Settings: the car is held and goes on with the same speed. Drag, wheel, pinch or the + and - buttons. A tap puts the purple waypoint there, a tap on the pin takes it away. It only draws what can be seen, and draws again only when an edge would show.
+- **`Gps`** knows two goals: the one of a job (`SetJob`, `ClearJob`) and the waypoint. The newest gets the route. New jobs, police or missions later: call `SetJob` with a colour, and the route, both maps and the turn banner follow.
+- **`RoadGraph`** knows nothing about the scene (use it for police or traffic too). Costs are in metres: wide roads are cheaper, lots dearer, each turn costs a bit, turning around a lot. Highways and ramps are one way, in the direction the data is drawn. Overpasses do not join the freeway below them. A search takes about 2 ms.
+- Landmark names on the map are in `CityMapMaker.Landmarks`. Only add places the owner named. The police shield is our own drawing, not a real badge.
+- Tests: `NavigationTests` (a made-up town, no game needed) and `YpsiMapTests`.
+
 ### Yber
-- **How it goes:** Y on duty, a request after a few seconds (20 s to answer, F yes, N no), stop inside the light, the passenger gets in, stop inside the light at the drop-off, get paid, 6 s later the next request. N also cancels a ride. Cancelling or going off duty pays nothing and costs nothing.
-- **Pay** (`RideRates`): $25 plus $8 per km in a straight line. Tip: up to 15% for a quick ride and 10% for no bumps.
+- **Steps** (`YberStage`): OffDuty, Searching, OfferPending, EnRouteToPickup, PassengerOnBoard, Completed, and back to Searching. `YberShift.Allowed` lists every step that exists; anything else is an error. **Riders are only looked for while Searching, so there is never a second offer during a ride. Keep it that way**; `YberRulesTests` checks it.
+- **How it goes:** Y on duty, a request after a few seconds (20 s to answer, F yes, N no), stop inside the yellow light, the passenger walks over and gets in, everything turns green, stop inside the green light, get paid, 5 s rest, then it searches again. N also cancels a ride. Cancelling pays nothing and costs nothing. Y waits until the ride is over.
+- Out of the car during a ride, the ride waits and the card says to get back in.
+- **Pay** (`RideRates`): $22 plus $7 per km of road. Tip: up to 10% for a quick ride and 20% for a smooth one. A crash costs a bit of the smooth part, the harder the more, and the passenger says something.
+- **Who asks** (`AiRides`): most riders are within half a mile, the first three rides of a shift lean shorter, a long haul is rare.
 - `YberShift` holds all the rules and knows nothing about 3D, keys or screens. Change rules there and test them in `YberRulesTests`, which takes no time.
 - **Real riders later:** make a class that follows `IRideSource` (Find, Claim, Ended, GaveUp) and set `YberJobs.Shift.Source`. Card, beacon, minimap pin and pay stay the same. Set `drawPassenger` to false, because a real player has a body. The server must work out the pay itself.
 - A passenger does not come along on the bus, an admin jump or R (start over): that ends the ride without pay, or the $5 bus would be a shortcut to every fare.
-- **Lil Ypsi > Place The Yber Stops** (`YberMaker`) finds five clear curbs per neighborhood and saves `Data/Ypsi/YpsiRideSpots.asset`. It only reads the map. Run it again after slicing, then **Build The Menus And Minimap**. Riders' names and the spots are made up; the card only names the neighborhood.
+- **Lil Ypsi > Place The Yber Stops** (`YberMaker`) finds five clear curbs per neighborhood and saves `Data/Ypsi/YpsiRideSpots.asset`. It only reads the map. Run it again after slicing, then **Build The Menus And Minimap**. Riders' names and the spots are made up; the card names the neighborhood and the street, never a house number.
 - The AI passenger is only a picture that walks: no physics, nothing to hit.
 
 ### Settings, graphics and touch
-- The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Show Touch Controls, and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
+- The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Show Touch Controls, the steering style (Buttons or Thumbstick) and Steering Sensitivity (50 to 150%), and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
 - `GameSettings` keeps the choices and saves them at once through `ISettingsStore`, in PlayerPrefs next to the cash. **First visit:** a phone or tablet gets Performance and touch controls, a computer gets Balanced without them. `TouchDevice.Here` decides; a laptop with a touch screen counts as a computer. Tests use `MemorySettingsStore`.
 
 | Preset | Sharpness | Edges (MSAA) | Shadows | Map loaded | Haze ends |
@@ -173,10 +186,12 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 | High | 1.2 | 4x | 120 m, soft and finer | 950 m | 750 m |
 
 - The left half is in Unity quality levels with the same names, made by **Lil Ypsi > Set Up The Graphics Presets** (`QualityMaker`). Run it after **Set Daylight**, because the other two are copies of Balanced. The right half is in `GraphicsPreset.Reaches`. The map must reach at least 100 m past the haze; a test checks it. Looking further waits until the map out there is loaded.
-- **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them: the stick, E and Y always, the pedals only while driving, nothing in menus or while loading.
-- Pushing the stick all the way runs. Dragging a finger on the right side looks around (`LookPad`). There is no jump button yet.
+- **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them. Driving: Left and Right pads or the stick (whatever Settings says), Gas, Brake/Reverse, Handbrake. On foot: stick and Jump. E and Y always. Nothing in menus or while loading.
+- **`SteerPads`** is one area, so a thumb can slide from Left to Right. **`TouchSteering`** makes it gentle: it turns further the longer it is held (0.45 s to full), springs back in 0.14 s, and at speed never turns more than the tyres can hold, so the car does not spin. Keyboard and controller steering do not go through it.
+- The ring of an `OnScreenStick` must have its pivot in the middle. It measures from there; with the pivot in a corner the stick always pulled up and right.
+- Pushing the stick all the way runs. Dragging a finger on the right side looks around (`LookPad`).
 - With touch controls on, the mouse is never caught, so they can be tested on a computer: Settings > Show Touch Controls.
-- `TouchLayout` makes the screens bigger for fingers, shrinks the minimap and moves the Yber card to the top left, away from the thumbs. `BusLayout` uses two columns on a low screen. `YpsiTouchTests` checks on eight screen sizes that nothing is cut off or covers anything else. **Run it after moving anything on the screen.**
+- `TouchLayout` makes the screens bigger for fingers, and moves the minimap, the turn banner and the Yber card to the top left, away from the thumbs. `BusLayout` uses two columns on a low screen. `YpsiTouchTests` checks on eight screen sizes that nothing is cut off or covers anything else. **Run it after moving anything on the screen.**
 - The phone's own keyboard is switched off (`TouchDevice.AllowKeyboard`). A chat box later must turn it on while it is open.
 
 ### Buttons and admin mode
@@ -203,14 +218,15 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - Both are at their real spots: Roy's at 1315 E Michigan Ave (2.4 m further from the street than the public map says, because street widths are estimates), the Chick-Inn at Holmes Rd and Prospect St.
 
 ### Controls
-- **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
+- **Driving:** W/S go and reverse, A/D steer, Space handbrake (in a corner at speed the tail slides a little), R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
+- **Map:** M opens and closes it (D-pad down on a controller), Esc closes. Click to set or clear the waypoint.
 - **Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
 - **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu.
 - **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline.
 - **T (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
-- **Settings and pause:** Esc or the gear, Start on a controller. 1, 2, 3 choose a preset, 4 touch controls, Esc closes.
-- **Touch:** stick to steer or walk (all the way to run), drag on the right to look, Gas, Brake/Reverse, E and Y buttons.
+- **Settings and pause:** Esc or the gear, Start on a controller. 1, 2, 3 choose a preset, 4 touch controls, 5 and 6 the steering style, Esc closes.
+- **Touch:** Left and Right pads (or the stick) to steer, Gas, Brake/Reverse, Handbrake; on foot the stick (all the way to run) and Jump. Drag on the right to look, tap the minimap for the map, E and Y buttons.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go (that also opens Settings). While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
 - Arrow keys work too.
 

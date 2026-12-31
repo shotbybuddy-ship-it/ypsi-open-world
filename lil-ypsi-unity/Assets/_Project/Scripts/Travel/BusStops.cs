@@ -1,4 +1,5 @@
 using LilYpsi.Core;
+using LilYpsi.Jobs;
 using LilYpsi.MapData;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
@@ -18,6 +19,7 @@ namespace LilYpsi.Travel
         [SerializeField] GetInAndOut player;
         [SerializeField] Wallet wallet;
         [SerializeField] BusMenu menu;
+        [SerializeField] YberJobs yber;
         [SerializeField] int fare = 5;
         [Tooltip("How close to the stop you must be on foot, in metres.")]
         [SerializeField] float walkReach = 4f;
@@ -37,7 +39,8 @@ namespace LilYpsi.Travel
 
         void Update()
         {
-            Here = streamer.Covered ? null : StopNear(player.Current.position, player.Walking);
+            // A Yber passenger wants to go somewhere else.
+            Here = streamer.Covered || yber.Shift.HasPassenger ? null : StopNear(player.Current.position, player.Walking);
             player.Nearby = Here == null ? null : offer;
         }
 

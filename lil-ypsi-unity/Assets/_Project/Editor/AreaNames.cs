@@ -26,6 +26,10 @@ namespace LilYpsi.EditorTools
             ("Carpenter & Washtenaw", -5840f, 880f, 900f),
         };
 
+        /// <summary>One label for each area on the big map. The first of the places with the same name is the main one.</summary>
+        internal static IEnumerable<(string name, Vector2 at, float size)> Middles() =>
+            Places.GroupBy(p => p.name).Select(g => g.First()).Select(p => (p.name, new Vector2(p.x, p.y), p.size)).Append(("Ford Lake", new Vector2(3300f, -4300f), 900f));
+
         const float ByTheLake = 170f;
 
         readonly RawMap raw;

@@ -92,7 +92,7 @@ namespace LilYpsi.Tests
             Vector3 parked = body.position;
             yield return Hold(7f, Key.W);
             Assert.Less(Vector3.Distance(parked, body.position), 0.2f, "drove while paused");
-            Assert.AreEqual(YberStage.Waiting, jobs.Shift.Stage, "the job did not wait");
+            Assert.AreEqual(YberStage.Searching, jobs.Shift.Stage, "the job did not wait");
             yield return Tap(Key.Digit4);
             Assert.IsTrue(GameSettings.TouchControls);
             yield return Tap(Key.Digit4);
