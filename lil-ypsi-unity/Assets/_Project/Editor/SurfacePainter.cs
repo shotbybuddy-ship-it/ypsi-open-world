@@ -20,20 +20,20 @@ namespace LilYpsi.EditorTools
             Color turf = new(0.345f, 0.385f, 0.255f), dry = new(0.43f, 0.415f, 0.29f), deep = new(0.275f, 0.325f, 0.205f);
             Save("Grass", 1024, GrassMetres, (x, y, i, j) =>
             {
-                float patches = Noise.Tiling(x, y, 4, 4, 3), blades = Noise.Tiling(x, y, 128, 3, 9);
-                Color c = Color.Lerp(turf, dry, Mathf.Clamp01((patches - 0.52f) * 2.2f));
-                c = Color.Lerp(c, deep, Mathf.Clamp01((0.46f - patches) * 2.2f));
-                return c * (0.80f + blades * 0.4f);
+                float patches = Noise.Tiling(x, y, 4, 4, 3), blades = Noise.Tiling(x, y, 200, 2, 9);
+                Color c = Color.Lerp(turf, dry, Mathf.Clamp01((patches - 0.52f) * 1.5f));
+                c = Color.Lerp(c, deep, Mathf.Clamp01((0.48f - patches) * 1.5f));
+                return c * (0.84f + blades * 0.32f);
             });
 
-            Color tar = new(0.235f, 0.235f, 0.24f);
+            Color tar = new(0.232f, 0.236f, 0.246f);
             Save("Asphalt", 1024, AsphaltMetres, (x, y, i, j) =>
             {
                 float wear = Noise.Tiling(x, y, 3, 4, 21), grain = Noise.Random(i, j, 5), stone = Noise.Tiling(x, y, 256, 1, 31);
                 // Thin dark lines where two soft shapes meet look like old sealed cracks.
                 float crack = Mathf.Abs(Noise.Tiling(x, y, 4, 5, 47) - 0.5f);
                 float shade = 0.90f + wear * 0.2f + (grain - 0.5f) * 0.10f + (stone > 0.86f ? 0.12f : 0f);
-                if (crack < 0.0045f && wear > 0.5f) shade *= 0.78f;
+                if (crack < 0.003f && wear > 0.56f) shade *= 0.86f;
                 return tar * shade;
             });
             AssetDatabase.SaveAssets();

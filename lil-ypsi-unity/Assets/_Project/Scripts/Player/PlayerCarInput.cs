@@ -13,7 +13,7 @@ namespace LilYpsi.Player
         void Awake() => car = GetComponent<CarController>();
 
         // Nobody driving: leave the brake on so the car stays parked on a hill.
-        void OnDisable() => car.SetInput(0f, 0f, true);
+        void OnDisable() => car.Park();
 
         void Update()
         {

@@ -44,11 +44,13 @@ namespace LilYpsi.Vehicles
         Vector3 startPosition;
         Quaternion startRotation;
         float throttle, steer, steerAngle;
-        bool brake;
+        bool brake, parked;
 
         /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
         public float ForwardSpeed => Vector3.Dot(body.linearVelocity, transform.forward);
         public int WheelsOnGround { get; private set; }
+        /// <summary>True while the driver is slowing the car with the brakes. Not when parked.</summary>
+        public bool Braking => !parked && (brake || ChangingDirection(ForwardSpeed));
 
         void Awake()
         {
@@ -68,6 +70,14 @@ namespace LilYpsi.Vehicles
             this.throttle = Mathf.Clamp(throttle, -1f, 1f);
             this.steer = Mathf.Clamp(steer, -1f, 1f);
             this.brake = brake;
+            parked = false;
+        }
+
+        /// <summary>Nobody driving: holds the car still, with the brake lights off.</summary>
+        public void Park()
+        {
+            SetInput(0f, 0f, true);
+            parked = true;
         }
 
         /// <summary>Puts the car back where it started, the right way up.</summary>
@@ -131,13 +141,14 @@ namespace LilYpsi.Vehicles
 
         float WheelPush(float wheelSpeed, float speed, float share, float dt)
         {
-            bool changingDirection = throttle * speed < 0f && Mathf.Abs(speed) > 1f;
-            if (brake || changingDirection) return SlowDown(wheelSpeed, brakeStrength, share, dt);
+            if (brake || ChangingDirection(speed)) return SlowDown(wheelSpeed, brakeStrength, share, dt);
             if (Mathf.Approximately(throttle, 0f)) return SlowDown(wheelSpeed, coastSlowdown, share, dt);
 
             float limit = throttle > 0f ? topSpeed : reverseSpeed;
             return throttle * acceleration * share * Mathf.Clamp01(1f - Mathf.Abs(speed) / limit);
         }
+
+        bool ChangingDirection(float speed) => throttle * speed < 0f && Mathf.Abs(speed) > 1f;
 
         // Never more than what is needed to stop, so a stopped car stays still.
         static float SlowDown(float wheelSpeed, float strength, float share, float dt)
