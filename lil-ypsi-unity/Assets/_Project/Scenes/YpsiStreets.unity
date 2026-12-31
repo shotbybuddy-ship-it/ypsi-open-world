@@ -119,6 +119,68 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1001 &674576
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1265201091}
+    m_Modifications:
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7249339937837851241, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+      propertyPath: m_Name
+      value: YpsiBuildings
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+--- !u!4 &674577 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4732119407422100582, guid: d330e0ec410d45d48b08d6f865dea803, type: 3}
+  m_PrefabInstance: {fileID: 674576}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &462940743
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -218,6 +280,8 @@ MonoBehaviour:
   lookHeight: 1
   turnSmoothTime: 0.25
   heightSmoothTime: 0.2
+  wallGap: 0.5
+  moveBackSpeed: 6
 --- !u!81 &566749542
 AudioListener:
   m_ObjectHideFlags: 0
@@ -257,7 +321,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 1
+  near clip plane: 0.4
   far clip plane: 1000
   field of view: 65
   orthographic: 0
@@ -324,6 +388,7 @@ Transform:
   - {fileID: 1294858175}
   - {fileID: 1396680821}
   - {fileID: 2002694411}
+  - {fileID: 674577}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1294858174

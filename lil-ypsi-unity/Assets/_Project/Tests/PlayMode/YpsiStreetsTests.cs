@@ -16,8 +16,9 @@ namespace LilYpsi.Tests
 
         static CityRoads City => AssetDatabase.LoadAssetAtPath<CityRoads>("Assets/_Project/Data/Ypsi/YpsiRoads.asset");
 
+        // Starts low, so it finds the road even where the map puts a building on top of it.
         static string SurfaceUnder(Vector3 p) =>
-            Physics.RaycastAll(new Vector3(p.x, 5f, p.z), Vector3.down, 10f)
+            Physics.RaycastAll(new Vector3(p.x, 1f, p.z), Vector3.down, 10f)
                 .Where(h => h.rigidbody == null).OrderBy(h => h.distance).Select(h => h.collider.name).FirstOrDefault();
 
         [UnityTest]

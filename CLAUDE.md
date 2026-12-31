@@ -12,7 +12,8 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 
 - [x] **Step 1:** Unity project, folders, and a drivable test scene
 - [x] **Step 2:** real Ypsilanti roads (flat) and a tested browser build
-- [ ] **Later (order not decided):** buildings, hills and the river, walking and getting in and out of cars, UI, multiplayer servers, more cities
+- [x] **Step 3:** all 1,556 real buildings as plain solid blocks
+- [ ] **Later (order not decided):** hills and the river, walking and getting in and out of cars, UI, multiplayer servers, more cities
 
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
@@ -31,15 +32,15 @@ lil-ypsi-unity/Assets/
   Settings/              URP quality settings (web uses "Mobile")
   _Project/              everything we make
     Scripts/Core/        shared game code (empty so far)
-    Scripts/MapData/     CityRoads (one city's streets), RoadMeshBuilder
+    Scripts/MapData/     CityRoads and CityBuildings (one city's data), mesh builders
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip
-    Scripts/Player/      PlayerCarInput (keyboard), FollowCamera
+    Scripts/Player/      PlayerCarInput (keyboard), FollowCamera (stays out of walls)
     Scripts/UI/          (empty so far)
-    Prefabs/             TestCar
-    Data/Ypsi/           road data and meshes, made by the importer. One folder per city.
+    Prefabs/             TestCar, YpsiBuildings (made by the importer)
+    Data/Ypsi/           road and building data and meshes, made by the importers. One folder per city.
     Materials/           plain colours
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
-    Editor/              the "Lil Ypsi" menu: road importer, web build
+    Editor/              the "Lil Ypsi" menu: road and building importers, web build
     Tests/PlayMode/      automatic drive tests
 ```
 
@@ -48,9 +49,16 @@ lil-ypsi-unity/Assets/
 
 ### Real roads
 - Unity menu **Lil Ypsi > Import Ypsi Roads** reads `data/world.json` (never writes to it) and refreshes `Data/Ypsi/`. Do not edit those files by hand.
-- Everything is **flat** for now: no hills, river, bridges, sidewalks or buildings yet.
+- Everything is **flat** for now: no hills, river, bridges or sidewalks yet.
 - Road names and positions are real. Widths are estimates (`tools/prep_map.py` works them out mostly from lane counts), and the dashed yellow lines are made up.
 - Start point: E Cross St in Depot Town, facing east.
+
+### Real buildings
+- Unity menu **Lil Ypsi > Import Ypsi Buildings** refreshes `Data/Ypsi/` and the `YpsiBuildings` prefab. Do not edit those by hand.
+- Outlines and heights are real. Nine buildings have no height in the map, so theirs is estimated from the number of floors. Colours are made up: brick and stone for shops, lighter siding for homes.
+- Buildings are joined into one mesh per 200 m square. All colours come from `Materials/BuildingColours.png`, one pixel each.
+- **Known map problem:** parts of Babbitt St, Driscoll Ct, Ferrier St, Maple St, Ninde St and Prospect Ct run under a building. The map data overlaps there. A test lists them and fails if any other road gets blocked.
+- The Water Tower is **missing**: it is not in the building data. The web game adds it from `assets/landmarks.glb` at (-1206, 57), which is Unity (-1206, 0, -57).
 
 ### Driving controls
 W/S go and reverse, A/D steer (arrow keys work too), Space brake, R start over.
