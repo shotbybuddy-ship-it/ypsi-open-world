@@ -9,15 +9,18 @@ namespace LilYpsi.EditorTools
 {
     /// <summary>
     /// Menu: Lil Ypsi > Paint Building Fronts. Draws BuildingFronts.png: brick and siding walls with
-    /// windows, doors and shop fronts, in the colours of BuildingColours.png. All invented, with no names.
+    /// windows, doors and shop fronts in muted colours. All invented, with no names.
     /// </summary>
     public static class FrontPainter
     {
-        const string Colours = "Assets/_Project/Materials/BuildingColours.png";
         public const string Picture = "Assets/_Project/Materials/BuildingFronts.png";
         const int W = FrontTiles.Width, H = FrontTiles.Height;
 
         static readonly Color Cream = Hex("D8D2C2"), Glass = Hex("2C3A44"), GlassLight = Hex("7D93A0"), Dark = Hex("23262A"), Steel = Hex("7B7F80"), Stone = Hex("B9B1A0");
+        static readonly Color[] ShopWalls = { Hex("7E5145"), Hex("684238"), Hex("9A8870"), Hex("98958D") };
+        static readonly Color[] HomeWalls = { Hex("CDC8BA"), Hex("B3B7B6"), Hex("94A0A7"), Hex("929A85"), Hex("BCAE91"), Hex("7C868D") };
+        static readonly Color[] FlatRoofs = { Hex("4B4B4D"), Hex("414245"), Hex("565450") };
+        static readonly Color[] ShingleColours = { Hex("44423F"), Hex("51453D"), Hex("3B4045") };
         static readonly Color[] ShopPaint = { Hex("2F4238"), Hex("2A2D33"), Hex("5A2F2B"), Hex("2C3B52") };
         static readonly Color[] DoorPaint = { Hex("6B2B2A"), Hex("2F4A5A"), Hex("3E4F3A"), Hex("7A5A36"), Hex("2B2E33"), Hex("8A7A55") };
 
@@ -28,30 +31,29 @@ namespace LilYpsi.EditorTools
         [MenuItem("Lil Ypsi/Paint Building Fronts")]
         public static void Paint()
         {
-            var colours = new Texture2D(2, 2);
-            colours.LoadImage(File.ReadAllBytes(Colours));
             pixels = new Color[FrontTiles.Size * FrontTiles.Size];
             random = new Random(11);
 
-            for (int i = 0; i < FrontTiles.ShopRows; i++) ShopRow(i, colours.GetPixel(i, 0));
-            for (int i = 0; i < FrontTiles.HomeRows; i++) HomeRow(FrontTiles.ShopRows + i, colours.GetPixel(4 + i, 0), DoorPaint[i]);
+            for (int i = 0; i < FrontTiles.ShopRows; i++) ShopRow(i, ShopWalls[i]);
+            for (int i = 0; i < FrontTiles.HomeRows; i++) HomeRow(FrontTiles.ShopRows + i, HomeWalls[i], DoorPaint[i]);
             for (int i = 0; i < 3; i++)
             {
                 Begin(FrontTiles.Shingles + i, FrontTiles.RoofRow);
-                Shingles(colours.GetPixel(13 + i, 0));
+                Shingles(ShingleColours[i]);
                 Begin(FrontTiles.FlatRoof + i, FrontTiles.RoofRow);
-                Speckle(colours.GetPixel(10 + i, 0), 0.03f);
+                Speckle(FlatRoofs[i], 0.03f);
             }
             Begin(FrontTiles.Trim, FrontTiles.RoofRow);
             Speckle(Hex("BDB5A3"), 0.02f);
             Begin(FrontTiles.Foundation, FrontTiles.RoofRow);
             Speckle(Hex("8F8B82"), 0.05f);
+            Begin(FrontTiles.Cap, FrontTiles.CapRow);
+            Speckle(Hex("35363A"), 0.03f);
 
             var picture = new Texture2D(FrontTiles.Size, FrontTiles.Size, TextureFormat.RGB24, false);
             picture.SetPixels(pixels);
             File.WriteAllBytes(Picture, picture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(picture);
-            UnityEngine.Object.DestroyImmediate(colours);
             pixels = null;
 
             AssetDatabase.ImportAsset(Picture);
@@ -71,7 +73,8 @@ namespace LilYpsi.EditorTools
             for (int column = 0; column < FrontTiles.Columns; column++)
             {
                 Begin(column, row);
-                Brick(wall);
+                if (row == FrontTiles.ConcreteRow) Concrete(wall);
+                else Brick(wall);
                 switch (column)
                 {
                     case FrontTiles.Window:
@@ -236,6 +239,17 @@ namespace LilYpsi.EditorTools
                 bool joint = py % course == 0 || along - Mathf.Floor(along) < 0.07f;
                 return joint ? Color.Lerp(colour, Stone, 0.35f) * 0.92f : colour * shade[row * perRow + Mathf.FloorToInt(along) % perRow];
             });
+        }
+
+        // Poured panels with thin joints and small round marks from the moulds.
+        static void Concrete(Color colour)
+        {
+            Each(0f, 0f, 1f, 1f, (x, y, _) => colour * (1f + (Noise.Tiling(x, y, 6, 4, 5) - 0.5f) * 0.16f + (float)(random.NextDouble() - 0.5) * 0.04f));
+            Box(0f, 0.985f, 1f, 1f, colour * 0.68f);
+            Box(0f, 0.49f, 1f, 0.5f, colour * 0.8f);
+            Box(0.495f, 0f, 0.503f, 1f, colour * 0.8f);
+            foreach (float x in new[] { 0.12f, 0.38f, 0.62f, 0.88f })
+                foreach (float y in new[] { 0.12f, 0.38f, 0.62f, 0.88f }) Arch(x, y, 0.012f, 0.018f, colour * 0.72f);
         }
 
         static void Siding(Color colour)

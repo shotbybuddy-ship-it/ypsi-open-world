@@ -161,6 +161,7 @@ namespace LilYpsi.MapData
                 mesh.SetVertices(vertices);
                 mesh.SetTriangles(triangles, 0);
                 mesh.SetNormals(normals);
+                mesh.SetUVs(0, vertices.ConvertAll(v => new Vector2(v.x, v.z))); // in metres
                 mesh.RecalculateBounds();
                 return mesh;
             }

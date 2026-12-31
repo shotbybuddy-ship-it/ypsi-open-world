@@ -87,6 +87,7 @@ namespace LilYpsi.EditorTools
                 var mesh = new Mesh { name = $"Grass {p.Key.Item1},{p.Key.Item2}" };
                 mesh.SetVertices(p.Value.points);
                 mesh.SetNormals(p.Value.normals);
+                mesh.SetUVs(0, p.Value.points.Select(v => new Vector2(v.x, v.z)).ToList()); // in metres
                 mesh.SetTriangles(p.Value.triangles, 0);
                 return mesh;
             }).ToList();

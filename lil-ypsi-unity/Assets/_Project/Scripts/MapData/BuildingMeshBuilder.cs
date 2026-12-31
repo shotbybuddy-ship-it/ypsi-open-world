@@ -14,6 +14,8 @@ namespace LilYpsi.MapData
         public const float SquareSize = 200f;
         const float PanelWidth = 3f, RoofPanel = 3f;
         public const float Overhang = 0.4f;
+        const float CapHeight = 0.3f;
+        static readonly Rect Trim = FrontTiles.Uv(FrontTiles.Trim, FrontTiles.RoofRow), Cap = FrontTiles.Uv(FrontTiles.Cap, FrontTiles.CapRow);
 
         /// <summary>One square of the map: what you see, and a simpler version that things bump into.</summary>
         public struct Square
@@ -133,7 +135,7 @@ namespace LilYpsi.MapData
                 }
 
                 if (kind != Kind.Home && length > 1f && (street || front) && !neighbours.Cover(b, (left + right) / 2f + new Vector2(outward.x, outward.z) * 0.4f, top - 0.3f))
-                    AddLedge(left, right, along, outward, top + 0.05f, kind == Kind.Shop ? 0.45f : 0.2f, kind == Kind.Shop ? 0.25f : 0.12f);
+                    AddLedge(left, right, along, outward, top - CapHeight + 0.1f, kind == Kind.Shop ? 0.4f : 0.2f, kind == Kind.Shop ? 0.25f : 0.12f, Trim);
             }
 
             static int HomePiece(int seed, int wall, int column, int floor, bool door, bool front)
@@ -180,10 +182,10 @@ namespace LilYpsi.MapData
                 Box(l, r, outward2 * depth, outward, bottom, top, FrontTiles.Uv(FrontTiles.Foundation, FrontTiles.RoofRow), true);
             }
 
-            void AddLedge(Vector2 left, Vector2 right, Vector2 along, Vector3 outward, float top, float height, float depth)
+            void AddLedge(Vector2 left, Vector2 right, Vector2 along, Vector3 outward, float top, float height, float depth, Rect look)
             {
                 Vector2 outward2 = new(outward.x, outward.z);
-                Box(left - along * depth * 0.5f, right + along * depth * 0.5f, outward2 * depth, outward, top - height, top, FrontTiles.Uv(FrontTiles.Trim, FrontTiles.RoofRow), false);
+                Box(left - along * depth * 0.5f, right + along * depth * 0.5f, outward2 * depth, outward, top - height, top, look, false);
             }
 
             // A box standing out from a wall. The side against the wall is left out.
@@ -208,11 +210,11 @@ namespace LilYpsi.MapData
                 Rect tile = FrontTiles.Uv(kind == Kind.Home ? FrontTiles.Shingles + pick % 3 : FrontTiles.FlatRoof + pick % 3, FrontTiles.RoofRow);
                 visible.Fill(b.outline, fill, top, tile.center);
                 solid.Fill(b.outline, fill, top, default);
-                if (kind != Kind.Home) return;
+                // A dark metal cap along the top of the walls.
                 for (int i = 0; i < b.outline.Length; i++)
                 {
                     Vector2 right = b.outline[i], left = b.outline[(i + 1) % b.outline.Length], along = (right - left).normalized;
-                    if (Vector2.Distance(left, right) > 0.8f) AddLedge(left, right, along, new Vector3(along.y, 0f, -along.x), top + 0.05f, 0.25f, 0.3f);
+                    if (Vector2.Distance(left, right) > 0.8f) AddLedge(left, right, along, new Vector3(along.y, 0f, -along.x), top + 0.1f, CapHeight, kind == Kind.Home ? 0.3f : 0.14f, Cap);
                 }
             }
 
