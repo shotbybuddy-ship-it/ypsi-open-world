@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using LilYpsi.Core;
+using LilYpsi.Crime;
 using LilYpsi.MapData;
 using LilYpsi.Streaming;
 using LilYpsi.UI;
@@ -33,6 +34,10 @@ namespace LilYpsi.Tests
         protected virtual ISettingsStore Choices => new MemorySettingsStore();
         /// <summary>Pretend the game runs on a phone.</summary>
         protected virtual bool OnPhone => false;
+        /// <summary>Police cars on the streets. Only for tests about them.</summary>
+        protected virtual bool Police => false;
+        /// <summary>The trouble with the law from an earlier visit. None, like a first visit.</summary>
+        protected virtual ICrimeStore Trouble => new MemoryCrimeStore();
         protected ChunkStreamer streamer;
 
         [UnitySetUp]
@@ -45,6 +50,8 @@ namespace LilYpsi.Tests
 #endif
             keyboard = InputSystem.AddDevice<Keyboard>();
             Permissions.Grant(Role.Player);
+            JailManager.Store = Trouble;
+            PoliceDispatch.Quiet = !Police;
             Wallet.Store = Savings; // never the real savings of whoever runs the tests
             GameSettings.Load(Choices, OnPhone); // and never their settings
             yield return SceneManager.LoadSceneAsync(SceneName);

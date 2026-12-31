@@ -56,6 +56,7 @@ namespace LilYpsi.Vehicles
         public float FallLimit { get => fallLimit; set => fallLimit = value; }
         /// <summary>Where the car goes when it starts over.</summary>
         public Vector3 StartPosition => startPosition;
+        public Quaternion StartRotation => startRotation;
         /// <summary>True while the driver is slowing the car with the brakes. Not when parked.</summary>
         public bool Braking => !parked && (brake || ChangingDirection(ForwardSpeed));
 

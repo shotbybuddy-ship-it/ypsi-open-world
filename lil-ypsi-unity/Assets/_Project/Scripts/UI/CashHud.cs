@@ -12,6 +12,8 @@ namespace LilYpsi.UI
         [SerializeField] Color paid = new(1f, 0.45f, 0.4f), earned = new(0.5f, 0.95f, 0.55f);
 
         const float ShowFor = 3f, FadeTime = 0.6f;
+        [Tooltip("Things that can be under the cash. What was paid goes under the lowest one that shows.")]
+        [SerializeField] RectTransform[] under = { };
         float hideAt;
 
         /// <summary>What is on the screen now.</summary>
@@ -39,6 +41,12 @@ namespace LilYpsi.UI
         void Update()
         {
             if (change.text == "") return;
+            RectTransform purse = (RectTransform)transform;
+            float low = purse.anchoredPosition.y - purse.rect.height;
+            foreach (RectTransform r in under)
+                if (r.gameObject.activeSelf && Mathf.Abs(r.anchoredPosition.x - purse.anchoredPosition.x) < 60f) low = Mathf.Min(low, r.anchoredPosition.y - r.rect.height);
+            var place = new Vector2(change.rectTransform.anchoredPosition.x, low - purse.anchoredPosition.y + purse.rect.height - 1f);
+            if (change.rectTransform.anchoredPosition != place) change.rectTransform.anchoredPosition = place;
             float left = Mathf.Clamp01((hideAt - Time.unscaledTime) / FadeTime);
             Color colour = change.color;
             if (colour.a != left) { colour.a = left; change.color = colour; }

@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e852e23bbed88c40803a55b4b2dcac1, type: 3}
+  m_Name: YpsiCrimeSpots
+  m_EditorClassIdentifier: LilYpsi::LilYpsi.Crime.CrimeSpots
+  houses:
+  - area: South Side
+    toughness: 0
+    door: {x: -814.4419, y: 8.248729, z: -1112.678}
+  - area: South Side
+    toughness: 0
+    door: {x: -758.80255, y: 11.334194, z: -1584.4332}
+  - area: South Side
+    toughness: 0
+    door: {x: -1292.9073, y: 24.953161, z: -1190.0597}
+  - area: West Willow
+    toughness: 0
+    door: {x: 3511.5952, y: 3.9262533, z: -1424.276}
+  - area: West Willow
+    toughness: 0
+    door: {x: 3571.7546, y: 2.792104, z: -1680.5231}
+  - area: West Willow
+    toughness: 0
+    door: {x: 3595.68, y: 3.9011862, z: -1317.5051}
+  - area: Gault Village
+    toughness: 0
+    door: {x: 1645.7203, y: 7.81964, z: -2195.0156}
+  - area: Gault Village
+    toughness: 0
+    door: {x: 1709.84, y: 10.349372, z: -1710.2994}
+  - area: Gault Village
+    toughness: 0
+    door: {x: 2095.9497, y: 10.655432, z: -2250.8103}
+  - area: Eastlawn
+    toughness: 0
+    door: {x: 2070.5308, y: 8.856809, z: -1377.7773}
+  - area: Eastlawn
+    toughness: 0
+    door: {x: 1576.5962, y: 12.239766, z: -1019.715}
+  - area: Eastlawn
+    toughness: 0
+    door: {x: 1902.0037, y: 8.722619, z: -1105.7148}
+  - area: Historic East Side
+    toughness: 1
+    door: {x: 615.5126, y: 3.6216576, z: -127.48963}
+  - area: Historic East Side
+    toughness: 1
+    door: {x: 525.7431, y: 3.6, z: 83.89486}
+  - area: Historic East Side
+    toughness: 1
+    door: {x: 365.94727, y: 3.0534852, z: -23.351349}
+  - area: Prospect Park
+    toughness: 1
+    door: {x: 1053.0707, y: 15.5337925, z: 583.83264}
+  - area: Prospect Park
+    toughness: 1
+    door: {x: 1004.6089, y: 15.45985, z: 349.53592}
+  - area: Prospect Park
+    toughness: 1
+    door: {x: 836.1299, y: 12.017881, z: 355.55676}
+  - area: Oakbrook
+    toughness: 1
+    door: {x: 1436.7845, y: 20.172441, z: 2712.5598}
+  - area: Oakbrook
+    toughness: 1
+    door: {x: 1570.2615, y: 18.368494, z: 2478.9253}
+  - area: Oakbrook
+    toughness: 1
+    door: {x: 1103.203, y: 21.098682, z: 2196.9922}
+  - area: Westlawn
+    toughness: 1
+    door: {x: -3818.1143, y: 23.586384, z: 243.29004}
+  - area: Westlawn
+    toughness: 1
+    door: {x: -3839.377, y: 24.574099, z: 0.10068357}
+  - area: Westlawn
+    toughness: 1
+    door: {x: -3717.197, y: 23.297092, z: 139.07024}
+  - area: Normal Park
+    toughness: 2
+    door: {x: -1849.7717, y: 23.718203, z: -650.0271}
+  - area: Normal Park
+    toughness: 2
+    door: {x: -1793.8639, y: 24.168085, z: -349.06995}
+  - area: Normal Park
+    toughness: 2
+    door: {x: -1301.0531, y: 21.699999, z: -234.89754}
+  - area: College Heights
+    toughness: 2
+    door: {x: -1885.6561, y: 17.007677, z: 658.3827}
+  - area: College Heights
+    toughness: 2
+    door: {x: -2232.019, y: 16.610336, z: 682.64606}
+  - area: College Heights
+    toughness: 2
+    door: {x: -2467.9104, y: 26.040497, z: 3.9978414}
+  - area: Riverside
+    toughness: 2
+    door: {x: -735.224, y: 9.053495, z: 136.58116}
+  - area: Riverside
+    toughness: 2
+    door: {x: -524.6051, y: 5.261529, z: 167.99669}
+  - area: Riverside
+    toughness: 2
+    door: {x: -481.3774, y: 5.387754, z: 489.2206}
+  - area: Ford Lake
+    toughness: 2
+    door: {x: 2570.0762, y: -0.17940834, z: -5790.93}
+  - area: Ford Lake
+    toughness: 2
+    door: {x: 1997.7733, y: 0.61629605, z: -4813.678}
+  - area: Ford Lake
+    toughness: 2
+    door: {x: 3601.5178, y: -2.0845735, z: -5565.6646}
+  fences:
+  - name: Shady Fence
+    road: {x: 946.76263, y: 12.31669, z: -321.20212}
+    curb: {x: 943.5794, y: 12.476105, z: -316.90216}
+    facing: 143.48773
+  - name: Shady Fence
+    road: {x: -1681.0038, y: 23.474566, z: -779.6377}
+    curb: {x: -1679.0573, y: 23.461025, z: -784.62103}
+    facing: -21.335629
+  cutOffs:
+  - name: Back-Alley Cut-Off
+    road: {x: 1460.9883, y: 11.59, z: -1347.5839}
+    curb: {x: 1455.6436, y: 11.522237, z: -1347.8206}
+    facing: 87.46494
+  - name: Back-Alley Cut-Off
+    road: {x: -1949.7488, y: 15.022338, z: 768.0857}
+    curb: {x: -1949.66, y: 15.072311, z: 763.38654}
+    facing: -1.0821216
+  jail:
+    middle: {x: -285.66437, y: 6.0547295, z: -641.12897}
+    facing: 88.56437
+    car: {x: -263.37137, y: 4.397621, z: -640.5703}
+    carFacing: 178.56438

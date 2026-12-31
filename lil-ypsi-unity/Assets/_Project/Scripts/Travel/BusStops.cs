@@ -35,13 +35,13 @@ namespace LilYpsi.Travel
         /// <summary>The stop the player is at, or null.</summary>
         public CityHubs.Hub Here { get; private set; }
 
-        void Awake() => offer = new GetInAndOut.Offer { words = $"E  Ypsi Bus   ${fare}", accept = () => menu.Show(this) };
+        void Awake() => offer = new GetInAndOut.Offer { words = $"E  Ypsi Bus   ${fare}", word = "Bus", accept = () => menu.Show(this) };
 
         void Update()
         {
-            // A Yber passenger wants to go somewhere else.
-            Here = streamer.Covered || yber.Shift.HasPassenger ? null : StopNear(player.Current.position, player.Walking);
-            player.Nearby = Here == null ? null : offer;
+            // A Yber passenger wants to go somewhere else, and nobody takes the bus away from the police.
+            Here = streamer.Covered || yber.Shift.HasPassenger || yber.Blocked ? null : StopNear(player.Current.position, player.Walking);
+            player.Offers(this, Here == null ? null : offer);
         }
 
         CityHubs.Hub StopNear(Vector3 at, bool walking)
@@ -67,7 +67,7 @@ namespace LilYpsi.Travel
         public void Go(CityHubs.Hub to, bool onFoot)
         {
             Here = null;
-            player.Nearby = null;
+            player.Offers(this, null);
             var road = new MapManifest.Spot { name = to.name, x = to.car.x, y = to.car.y, z = to.car.z, facing = to.carFacing };
             // Off the bus you look down the street to your car. The shelter behind you would block the camera otherwise.
             if (onFoot) streamer.JumpOnFoot(road, to.stop, Quaternion.LookRotation(new Vector3(to.car.x - to.stop.x, 0f, to.car.z - to.stop.z)).eulerAngles.y);

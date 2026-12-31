@@ -3,10 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using LilYpsi.Core;
+using LilYpsi.Crime;
 using LilYpsi.Jobs;
 using LilYpsi.MapData;
 using LilYpsi.People;
 using LilYpsi.Player;
+using LilYpsi.Streaming;
 using LilYpsi.Travel;
 using LilYpsi.UI;
 using NUnit.Framework;
@@ -310,6 +312,52 @@ namespace LilYpsi.Tests
                 });
             Object.FindAnyObjectByType<YberHud>().AcceptButton.onClick.Invoke();
             Assert.AreEqual(YberStage.EnRouteToPickup, jobs.Shift.Stage);
+        }
+
+        /// <summary>A thumb robs a house, and nothing about crime covers a button or the map.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator CrimeWorksWithThumbs()
+        {
+            var crime = Object.FindAnyObjectByType<CrimeManager>();
+            var wanted = Object.FindAnyObjectByType<WantedManager>();
+            var jail = Object.FindAnyObjectByType<JailManager>();
+            float roll = 0.99f;
+            crime.Heist.Dice = () => roll;
+            Vector3 door = crime.City.houses.First(h => h.area == "Historic East Side").door;
+            Player.WalkFrom(door, 0f);
+            streamer.JumpOnFoot(new MapManifest.Spot { x = door.x + 15f, y = door.y + 1f, z = door.z }, door + Vector3.up * 0.05f, 0f);
+            yield return MapToLoad();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual("Rob", Touch.UseWord);
+            Down(Touch.Use);
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(crime.Heist.Busy, "holding the button works on the lock");
+            roll = 0f;
+            Down(Touch.Jump); // force it, loudly
+            yield return new WaitForSeconds(0.1f);
+            Up(Touch.Jump);
+            yield return new WaitForSeconds(2.4f);
+            Up(Touch.Use);
+            Assert.Greater(crime.HotGoods, 0);
+            Assert.AreEqual(2, wanted.Stars);
+            yield return new WaitForSeconds(0.3f);
+            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Gear" };
+            foreach ((int w, int h) in Phones)
+                InWindow(w, h, () => { Apart(always.Concat(new[] { "Wanted stars", "Hot goods", "Crime banner", "Change" }).ToArray(), $"at {w} x {h}"); Photo($"crime_phone_{w}x{h}", null, w, h); });
+
+            jail.Arrest(3);
+            for (float end = Time.time + 6f; jail.Arriving && Time.time < end;) yield return null;
+            yield return MapToLoad();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual("Bail", Touch.UseWord);
+            foreach ((int w, int h) in Phones)
+                InWindow(w, h, () => { Apart(always.Append("Crime card").Append("Stick").ToArray(), $"in jail at {w} x {h}"); Inside(Find("Crime button"), Find("Crime card")); Photo($"jail_phone_{w}x{h}", null, w, h); });
+            Player.WalkFrom(jail.InLot(JailManager.WayOut, 0f, -JailManager.HalfDeep - 3f), 0f);
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(Custody.OnTheRun, jail.State);
+            foreach ((int w, int h) in Phones)
+                InWindow(w, h, () => { Apart(always.Concat(new[] { "Crime card", "Stick", "Wanted stars", "Crime banner" }).ToArray(), $"on the run at {w} x {h}"); Photo($"run_phone_{w}x{h}", null, w, h); });
         }
 
         [UnityTest]

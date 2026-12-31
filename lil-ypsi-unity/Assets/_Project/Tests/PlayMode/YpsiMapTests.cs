@@ -147,13 +147,13 @@ namespace LilYpsi.Tests
         {
             Text[] Labels() => Map.GetComponentsInChildren<Text>();
             CityMap map = Gps.Map;
-            foreach (string name in new[] { "Water Tower", "Roy's Squeeze Inn", "Willow Run Airport", "Ypsilanti Police" }) Assert.IsTrue(map.places.Any(p => p.name == name), name);
+            foreach (string name in new[] { "Water Tower", "Roy's Squeeze Inn", "Willow Run Airport", "YPD HQ & Jail" }) Assert.IsTrue(map.places.Any(p => p.name == name), name);
             yield return Tap(Key.E);
             Assert.IsTrue(Object.FindAnyObjectByType<GetInAndOut>().Walking);
             yield return Tap(Key.M);
             Map.Buttons[0].onClick.Invoke();
             yield return Hold(0.6f);
-            foreach (string name in new[] { "Water Tower", "Ypsilanti Police" }) Assert.IsTrue(Labels().Any(t => t.text == name), name + " has no label");
+            foreach (string name in new[] { "Water Tower", "YPD HQ & Jail" }) Assert.IsTrue(Labels().Any(t => t.text == name), name + " has no label");
             foreach (string name in new[] { "Depot Town", "Downtown" }) CollectionAssert.Contains(Map.AreaNames.ToArray(), name);
             CollectionAssert.IsNotEmpty(Map.StreetNamesShown);
             RectTransform parked = Map.GetComponentsInChildren<RectTransform>().First(r => r.name == "Your car");

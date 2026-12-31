@@ -42,7 +42,9 @@ namespace LilYpsi.Jobs
         public Passenger Passenger => passenger;
         public Transform Beacon => beacon.transform;
         /// <summary>Only a driver can go on duty. Going off duty has to wait until the ride is finished or cancelled.</summary>
-        public bool CanSwitch => !Shift.Busy && (Shift.OnDuty || !player.Walking);
+        public bool CanSwitch => !Blocked && !Shift.Busy && (Shift.OnDuty || !player.Walking);
+        /// <summary>The police want the player. Yber does not hire them now.</summary>
+        public bool Blocked { get; set; }
         /// <summary>The player left the car in the middle of a ride. The ride waits.</summary>
         public bool LeftTheCar => Shift.Busy && player.Walking;
         /// <summary>Where to drive now, or null.</summary>
@@ -77,6 +79,7 @@ namespace LilYpsi.Jobs
         public void Switch()
         {
             if (Controls.InMenu) return;
+            if (Blocked) { Said?.Invoke("Yber: not with the YPD after you", false); return; }
             if (Shift.Busy) { Said?.Invoke("Finish this ride first, or cancel it (N)", false); return; }
             if (!CanSwitch) return;
             if (Shift.OnDuty) Shift.GoOffDuty(); else Shift.GoOnDuty();

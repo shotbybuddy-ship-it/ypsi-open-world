@@ -53,6 +53,12 @@ namespace LilYpsi.UI
         public RouteLine Route => route;
         /// <summary>Screen units for each metre.</summary>
         public float Scale => scale;
+        public RectTransform Window => window;
+
+        /// <summary>Where a spot in the world is on this map. Outside, it is where the line to it leaves the window.</summary>
+        public Vector2 On(Vector2 spot, out bool outside) => AtEdge(Vector2.down * lower, (Vector2)(Quaternion.Euler(0f, 0f, eye.eulerAngles.y) * (spot - Gps.Flat(player.Current.position))) * scale, EdgeGap, out outside);
+        /// <summary>How far something is turned on this map that has this heading in the world.</summary>
+        public float TurnOf(float yaw) => eye.eulerAngles.y - yaw;
 
         void Start()
         {

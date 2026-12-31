@@ -22,6 +22,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Phase 2B (December 31, 2026):** Yber rides with AI passengers, cash saved between visits, and a picker and web page that fit any window
 - [x] **Phase 2C (December 31, 2026):** Settings menu with graphics presets, touch controls for phones, and menus that fit a phone on its side
 - [x] **Phase 2D (December 31, 2026):** full city map, GPS on real roads with turn hints, Yber ride loop made strict, touch driving rebuilt, Jump button
+- [x] **Crime and police (December 31, 2026; the owner also calls this one "Phase 2C"):** house robberies, hot goods and fences, wanted stars, computer-driven YPD cars, the YPD yard on S Huron St, bail, breakout and the ankle monitor
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -46,8 +47,8 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 
 **3. Solo-first RP loop.** Everything works alone first, then with real players.
 - "Yber" rideshare/taxi job: AI passengers when solo, real players later. *The solo part is done, see "Yber" below. Real players plug in through `IRideSource`.*
-- House robberies with dynamic AI police. When human cops clock in, real player cops take over from the AI.
-- Jail system: holding cell, countdown timer, bail.
+- House robberies with dynamic AI police. When human cops clock in, real player cops take over from the AI. *The solo part is done, see "Crime and police" below. Real officers plug in through `IPoliceUnit`.*
+- Jail system: holding cell, countdown timer, bail. *Done, with a breakout and an ankle monitor.*
 
 **4. Multiplayer (Photon Fusion 2)**
 - Server-authoritative, FiveM-style admin system with tiers: Owner, Admin, Mod, Helper. Tools: noclip, spectate, teleport/bring, kick/ban, admin-jail, vehicle and cash controls.
@@ -89,6 +90,7 @@ lil-ypsi-unity/Assets/
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
+    Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots, Noises (siren and alarm)
     Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
     Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger
@@ -156,7 +158,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - `PickerLayout` puts the nine cards in 3, 2 or 1 columns, whichever shows them biggest. The other screens get smaller when the window is smaller than about 700 x 720 (836 x 470 with touch controls, see `TouchLayout`). `YpsiPickerSizeTests` checks 11 window sizes. `RaiseWhenNarrow` lifts the E hint over the minimap.
 
 ### Map and GPS
-- **Lil Ypsi > Make The City Map** (`CityMapMaker`) reads the finished chunks, never changes them, and writes `Data/Ypsi/YpsiCityMap.bytes` (under 200 KB): roads joined at their junctions, water, land and names. **After slicing, run in this order:** Place The Bus Stops, Make The City Map, Place The Yber Stops, Build The Menus And Minimap.
+- **Lil Ypsi > Make The City Map** (`CityMapMaker`) reads the finished chunks, never changes them, and writes `Data/Ypsi/YpsiCityMap.bytes` (under 200 KB): roads joined at their junctions, water, land and names. **After slicing, run in this order:** Place The Bus Stops, Place The Crime Spots, Make The City Map, Place The Yber Stops, Build The Menus And Minimap.
 - **`FullMap`** (M, or a tap on the minimap) pauses like Settings: the car is held and goes on with the same speed. Drag, wheel, pinch or the + and - buttons. A tap puts the purple waypoint there, a tap on the pin takes it away. It only draws what can be seen, and draws again only when an edge would show.
 - **`Gps`** knows two goals: the one of a job (`SetJob`, `ClearJob`) and the waypoint. The newest gets the route. New jobs, police or missions later: call `SetJob` with a colour, and the route, both maps and the turn banner follow.
 - **`RoadGraph`** knows nothing about the scene (use it for police or traffic too). Costs are in metres: wide roads are cheaper, lots dearer, each turn costs a bit, turning around a lot. Highways and ramps are one way, in the direction the data is drawn. Overpasses do not join the freeway below them. A search takes about 2 ms.
@@ -174,6 +176,23 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - A passenger does not come along on the bus, an admin jump or R (start over): that ends the ride without pay, or the $5 bus would be a shortcut to every fare.
 - **Lil Ypsi > Place The Yber Stops** (`YberMaker`) finds five clear curbs per neighborhood and saves `Data/Ypsi/YpsiRideSpots.asset`. It only reads the map. Run it again after slicing, then **Build The Menus And Minimap**. Riders' names and the spots are made up; the card names the neighborhood and the street, never a house number.
 - The AI passenger is only a picture that walks: no physics, nothing to hit.
+
+### Crime and police
+- **Rob a house:** 36 houses in 12 neighborhoods, amber icons on the full map and an amber light at the door. On foot, hold E (4 to 6.5 s). Jump forces the door: quicker, but louder. Easy, Medium and Tough houses pay $25-36, $34-48, $46-60 in cash and $120-180, $180-260, $260-350 in hot goods; the alarm goes off in 15, 30 or 50% of tries. After a robbery or an alarm that door is shut for 8 minutes. All numbers are in `Burglaries`.
+- **Never save or show a real address, name or house number for a robbery.** `CrimeSpots` holds only a neighborhood, a difficulty and a place. How hard a neighborhood is was made up for the game; on screen say only Easy, Medium and Tough.
+- **Hot goods** are worth nothing until sold at one of two Shady Fences, not while the police are watching. Busted first, and they are gone.
+- **Stars** (`WantedLevel`): 1 for an alarm, 2 for finishing with the alarm on, ramming a cruiser, evading or a breakout, 3 for more trouble after a breakout or a long chase with three offences. While a cruiser sees the player the stars flash and nothing cools down. Out of sight: 14 s for each star. Seen again: it starts over.
+- **Trouble means:** off duty from Yber, no Yber, no bus. R in the car only puts it back where it was a moment ago, or R would be the way out of every chase.
+- **Cruisers** (`PoliceDispatch`, `PoliceCar`): three cars in all, two patrol around the player, one comes per star. They drive on `RoadGraph` with the ordinary `CarController`. A cruiser sees 95 m ahead in a cone and 20 m all around, never through walls. Cars that are far away or stuck are put on another road, only where the player is not looking. So is one whose way to a call is long: a single star cools off after 28 s, so the police must be there sooner (they need 5 to 20 s).
+- Cruisers stop once they have a car that stands still. If they kept pushing, they would shove it free again.
+- **Busted:** 3 s nearly still next to a cruiser, or 1.6 s on foot. Hot goods gone, $25 for towing if there is that much, then the YPD yard: 60, 90 or 120 s, or bail for $75, $125 or $175.
+- **The yard** stands on an empty lot beside S Huron St, where the owner wants it, facing the street, with room at the curb. It is **our own made-up building**. The real police station is somewhere else (W Michigan Ave); do not mark it as well. Its size is in `JailManager`, and `CrimeMaker` builds to it.
+- **Breakout:** up the crates and over the low part of the back fence. Then the **ankle monitor**: at least 2 stars, and a ping every 12 s that tells the police where the player is. Cut it off for $200 at a Back-Alley Cut-Off (one last 15 s call goes out), or last 5 minutes until the battery is empty. Caught with it on: double time and double bail, at most 10 minutes and $700.
+- **Saving:** stars, hot goods, jail, monitor and shut doors go through `ICrimeStore` into PlayerPrefs, next to the cash. Reloading the page does not get anybody out of jail. The clocks wait while the game is paused.
+- **Real officers later:** make a class that follows `IPoliceUnit` and call `PoliceDispatch.Join`. It hears every `DispatchCall` (alarms, pings), what it sees counts, it can arrest, and one computer cruiser less is sent for each. `ICrime`, `IWanted`, `IDispatch` and `IJail` are what other systems should use. The server must work out loot, stars, arrests and bail itself.
+- **Lil Ypsi > Place The Crime Spots** (`CrimeMaker`) only reads the map. It picks the places and builds the yard and the police car. **Rebuild All Of Crime** does that, then the city map and the menus.
+- The siren and the alarm are made by code (`Noises`), there are no sound files. Browsers stay silent until the first click or tap.
+- Tests: `CrimeRulesTests` (no game needed), `YpsiCrimeTests`, `YpsiCrimeReloadTests`, `YpsiPoliceTests`. Other tests run without police (`PoliceDispatch.Quiet`).
 
 ### Settings, graphics and touch
 - The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Show Touch Controls, the steering style (Buttons or Thumbstick) and Steering Sensitivity (50 to 150%), and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
@@ -221,6 +240,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Driving:** W/S go and reverse, A/D steer, Space handbrake (in a corner at speed the tail slides a little), R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
 - **Map:** M opens and closes it (D-pad down on a controller), Esc closes. Click to set or clear the waypoint.
 - **Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
+- **Crime:** hold E at an amber door to rob it (Jump forces it). E also sells at a fence, pays bail and cuts off the monitor. On a phone it is the round E button.
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
 - **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu.
 - **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline.

@@ -13,7 +13,7 @@ namespace LilYpsi.EditorTools
     /// <summary>
     /// Menu: Lil Ypsi > Make The City Map. Reads the finished chunks (and never changes them) and writes one
     /// small file for the GPS and the big map: roads joined at their junctions, water, and names.
-    /// Run it again after slicing, before Place The Yber Stops.
+    /// Run it again after slicing, before Place The Yber Stops, and after Place The Crime Spots.
     /// </summary>
     public static class CityMapMaker
     {
@@ -23,8 +23,18 @@ namespace LilYpsi.EditorTools
         static readonly CityMap.Place[] Landmarks =
         {
             At("Water Tower", new(-1218.5f, -58.25f)), At("Roy's Squeeze Inn", new(2033.9f, -84.9f)), At("Chick-Inn", new(613.7f, 853.6f)), At("Signal Tower", new(89f, 9f)),
-            At("Willow Run Airport", new(7300f, -900f)), At("Ypsilanti Police", new(-774.3f, -654.3f), CityMap.PlaceKind.Police),
+            At("Willow Run Airport", new(7300f, -900f)),
         };
+
+        // The game's own police yard on S Huron St, where the owner wants it. See CrimeMaker.
+        static CityMap.Place Police
+        {
+            get
+            {
+                Vector3 at = AssetDatabase.LoadAssetAtPath<LilYpsi.Crime.CrimeSpots>(CrimeMaker.SpotsPath).jail.middle;
+                return At("YPD HQ & Jail", new(at.x, at.z), CityMap.PlaceKind.Police);
+            }
+        }
 
         static CityMap.Place At(string name, Vector2 at, CityMap.PlaceKind kind = CityMap.PlaceKind.Landmark) => new() { name = name, at = at, kind = kind };
 
@@ -43,7 +53,7 @@ namespace LilYpsi.EditorTools
             List<Piece> pieces = Join(all, map.streets, out List<Node> nodes);
             Contract(map, pieces, nodes);
             MarkIslands(map);
-            map.places = AreaNames.Middles().Select(a => new CityMap.Place { name = a.name, at = a.at, size = a.size }).Concat(Landmarks).ToArray();
+            map.places = AreaNames.Middles().Select(a => new CityMap.Place { name = a.name, at = a.at, size = a.size }).Concat(Landmarks).Append(Police).ToArray();
             Water(map, chunks);
             map.land = Land(all);
 

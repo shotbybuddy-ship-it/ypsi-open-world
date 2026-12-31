@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using LilYpsi.Core;
 using LilYpsi.People;
 using LilYpsi.Vehicles;
@@ -33,17 +34,35 @@ namespace LilYpsi.Player
         public class Offer
         {
             public string words;
+            /// <summary>One short word for the button on the screen.</summary>
+            public string word = "Use";
+            /// <summary>The highest one wins. Above 0 it also goes before getting in the car.</summary>
+            public int order;
+            /// <summary>Nothing happens on E when this is empty, only the words show.</summary>
             public System.Action accept;
         }
 
         FollowCamera.View drivingView;
         readonly Collider[] touching = new Collider[8];
 
-        /// <summary>What is on offer right here, or null. Whoever offers it also takes it away.</summary>
-        public Offer Nearby { get; set; }
+        readonly Dictionary<object, Offer> offers = new();
+
+        /// <summary>What is on offer right here, or null.</summary>
+        public Offer Nearby { get; private set; }
+        /// <summary>Puts something on offer. Whoever does also takes it away, with null.</summary>
+        public void Offers(object who, Offer offer)
+        {
+            if (offer != null) offers[who] = offer; else if (!offers.Remove(who)) return;
+            Nearby = null;
+            foreach (Offer o in offers.Values) if (Nearby == null || o.order > Nearby.order) Nearby = o;
+        }
+
+        /// <summary>Starting over is no way out of jail or a chase. In the car it only puts it back on its wheels then.</summary>
+        public bool MayStartOver { get; set; } = true;
         public bool Walking { get; private set; }
         /// <summary>What E does right now, in one word for the button on the screen.</summary>
-        public string UseWord => Walking ? CanReachCar() ? "Enter" : Nearby != null ? "Bus" : "Use" : Nearby != null && Mathf.Abs(car.ForwardSpeed) < getOutSpeed ? "Bus" : "Exit";
+        public string UseWord => Walking ? OfferFirst || !CanReachCar() ? Nearby?.word ?? "Use" : "Enter" : Nearby?.accept != null && Mathf.Abs(car.ForwardSpeed) < getOutSpeed ? Nearby.word : "Exit";
+        bool OfferFirst => Nearby is { order: > 0, accept: not null };
         /// <summary>The car, or the person when on foot.</summary>
         public Transform Current => Walking ? person.transform : car.transform;
 
@@ -60,17 +79,17 @@ namespace LilYpsi.Player
 
             if (Walking)
             {
-                bool near = CanReachCar();
+                bool near = !OfferFirst && CanReachCar();
                 Say(near ? "E  Get in" : Nearby != null ? Nearby.words : "");
                 if (Controls.StartOver.WasPressedThisFrame()) StartOver();
                 else if (pressed && near) GetIn();
-                else if (pressed) Nearby?.accept();
+                else if (pressed) Nearby?.accept?.Invoke();
             }
             else
             {
                 bool slow = Mathf.Abs(car.ForwardSpeed) < getOutSpeed;
                 Say(!slow ? "" : Nearby != null ? Nearby.words : "E  Get out");
-                if (pressed && slow && Nearby != null) Nearby.accept();
+                if (pressed && slow && Nearby?.accept != null) Nearby.accept();
                 else if (pressed && slow && !GetOut()) Say("No room to get out here");
             }
         }
@@ -84,6 +103,7 @@ namespace LilYpsi.Player
         /// <summary>In the car, back where it started and the right way up.</summary>
         public void StartOver()
         {
+            if (Walking && !MayStartOver) return;
             car.ResetToStart();
             if (Walking) GetIn();
         }
@@ -100,12 +120,18 @@ namespace LilYpsi.Player
         bool GetOut()
         {
             if (!FindRoom(out Vector3 feet)) return false;
+            WalkFrom(feet, car.transform.eulerAngles.y);
+            return true;
+        }
+
+        /// <summary>On foot at once, standing somewhere.</summary>
+        public void WalkFrom(Vector3 feet, float yaw)
+        {
             Walking = true;
             carInput.enabled = false;
             person.gameObject.SetActive(true);
-            person.MoveTo(feet, car.transform.eulerAngles.y);
+            person.MoveTo(feet, yaw);
             followCamera.Follow(person.transform, walkingView);
-            return true;
         }
 
         // The first spot beside the car with ground to stand on and nothing in the way.

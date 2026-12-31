@@ -234,6 +234,9 @@ namespace LilYpsi.Wayfinding
 
         // ---- From roads to a line with turns ----
 
+        /// <summary>Which way the road goes at a spot. On a one-way road that is the way of the traffic.</summary>
+        public Vector2 WayOf(OnRoad on) => WayAt(map.roads[on.road], on.at);
+
         // Which way a road goes this many metres from its first point.
         static Vector2 WayAt(CityMap.Road road, float metres)
         {

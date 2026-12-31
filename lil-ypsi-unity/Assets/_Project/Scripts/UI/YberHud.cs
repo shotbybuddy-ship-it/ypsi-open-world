@@ -60,7 +60,8 @@ namespace LilYpsi.UI
             Show(toast, Time.unscaledTime < toastUntil && !Controls.InMenu);
         }
 
-        void Tell(string words, bool happy)
+        /// <summary>A short message in the middle. Other parts of the game use it too.</summary>
+        public void Tell(string words, bool happy)
         {
             Say(toastWords, words);
             toastWords.color = happy ? good : bad;
@@ -97,7 +98,7 @@ namespace LilYpsi.UI
         {
             refreshAt = Time.unscaledTime + RefreshEvery;
             YberShift shift = jobs.Shift;
-            Say(dutyWords, shift.OnDuty ? "Y  Yber: On Duty" : jobs.CanSwitch ? "Y  Yber: Off Duty" : "Yber: get in a car");
+            Say(dutyWords, shift.OnDuty ? "Y  Yber: On Duty" : jobs.Blocked ? "Yber: not now" : jobs.CanSwitch ? "Y  Yber: Off Duty" : "Yber: get in a car");
             Color colour = shift.OnDuty ? on : off;
             if (duty.image.color != colour) duty.image.color = colour;
             if (duty.interactable != jobs.CanSwitch) duty.interactable = jobs.CanSwitch;

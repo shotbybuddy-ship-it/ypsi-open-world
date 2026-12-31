@@ -62,6 +62,8 @@ namespace LilYpsi.UI
         public Image JobPin => jobPin;
         public Image WaypointPin => waypointPin;
         public string Status => status.text;
+        /// <summary>Other places that a tap snaps to, such as a fence. See CrimeMarks.</summary>
+        public System.Func<Vector2, float, Vector2?> Snap { get; set; }
         /// <summary>The names of areas that are shown now.</summary>
         public IEnumerable<string> AreaNames => areas.Where(a => a.text.gameObject.activeSelf).Select(a => a.text.text);
         public IEnumerable<string> StreetNamesShown => names.Where(n => n.text.gameObject.activeSelf).Select(n => n.text.text);
@@ -128,7 +130,7 @@ namespace LilYpsi.UI
         public void Tap(Vector2 spot)
         {
             if (gps.Waypoint is Vector2 old && Vector2.Distance(old, spot) * Zoom < PinReach) gps.ClearWaypoint();
-            else if (map.land.Any(l => l.Contains(spot))) gps.SetWaypoint(spot);
+            else if (map.land.Any(l => l.Contains(spot))) gps.SetWaypoint(Snap?.Invoke(spot, PinReach / Zoom) ?? spot);
         }
 
         // From pixels to units of this screen, from the middle.
@@ -228,7 +230,8 @@ namespace LilYpsi.UI
             bool Covers(Rect r) => drawn.Contains(r.min) && drawn.Contains(r.max);
         }
 
-        Vector2 On(Vector2 spot) => (spot - Middle) * Zoom;
+        /// <summary>Where a spot in the world is on the screen, from its middle.</summary>
+        public Vector2 On(Vector2 spot) => (spot - Middle) * Zoom;
 
         void Set(RectTransform icon, bool show, Vector2 at)
         {

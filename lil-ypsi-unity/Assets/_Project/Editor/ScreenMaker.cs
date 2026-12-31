@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using LilYpsi.Core;
+using LilYpsi.Crime;
 using LilYpsi.Jobs;
 using LilYpsi.MapData;
 using LilYpsi.People;
@@ -28,7 +29,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -40,7 +41,9 @@ namespace LilYpsi.EditorTools
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             round = Icon("Round", 32, 10f, p => (Shapes.Box(p, Vector2.zero, Vector2.one * 0.98f, 0.6f), Color.white));
             Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin), gearIcon = Icon("Gear", 64, 0f, Shapes.Gear), circle = Icon("Circle", 128, 0f, Shapes.Circle);
-            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge) }) Icon(name, 64, 0f, shape);
+            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge), ("House", Shapes.House), ("Fence", Shapes.Bag), ("CutOff", Shapes.Broken), ("WantedStar", Shapes.PlainStar), ("Ring", Shapes.Ring) }) Icon(name, 64, 0f, shape);
+            Icon("Cone", 128, 0f, Shapes.Cone);
+            Icon("Edges", 128, 0f, Shapes.Edges);
 
             EditorSceneManager.OpenScene(ScenePath);
             foreach (GameObject old in EditorSceneManager.GetActiveScene().GetRootGameObjects().Where(o => Mine.Contains(o.name))) Object.DestroyImmediate(old);
@@ -64,14 +67,20 @@ namespace LilYpsi.EditorTools
 
             CanvasGroup hud = MakeHud(streamer, player, bus, yber, gps, wallet, city.hubs.Length, arrow, busIcon, pin);
             MakeCityMap(hud.transform.Find("Minimap").GetComponent<Button>(), streamer, player, driver, bus, yber, gps, arrow, busIcon, pin);
-            MakePicker(streamer, bus, wallet, hud, city.hubs.Length);
+            SpawnPicker picker = MakePicker(streamer, bus, wallet, hud, city.hubs.Length);
+            (CrimeManager crime, WantedManager wanted, PoliceDispatch dispatch, JailManager jail) = CrimeMaker.AddToScene();
+            Set(crime, ("player", player), ("car", driver), ("wallet", wallet));
+            Set(wanted, ("picker", picker), ("streamer", streamer), ("player", player), ("car", driver), ("yber", yber));
+            Set(dispatch, ("streamer", streamer), ("player", player), ("playerCar", driver), ("gps", gps));
+            Set(jail, ("streamer", streamer), ("player", player), ("car", driver), ("wallet", wallet), ("gps", gps));
+            MakeCrime(hud.transform, crime, wanted, dispatch, jail);
             MakeTouch(streamer, player, yber, circle);
             MakeSettings(hud.transform, player, gearIcon);
             var preset = game.AddComponent<GraphicsPreset>();
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Settings menu", "City map", "Touch controls" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Settings menu", "City map", "Touch controls", "Busted" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -107,7 +116,7 @@ namespace LilYpsi.EditorTools
             Text cash = Words(purse, "Amount", "$100", 28, Cash, TextAnchor.MiddleCenter, FontStyle.Bold);
             Fill(cash.rectTransform, 0f);
             Text change = Words(purse, "Change", "", 22, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
-            Put(change.rectTransform, new(1f, 0f), new(1f, 1f), new(-8f, -4f), new(132f, 30f));
+            Put(change.rectTransform, new(1f, 0f), new(1f, 1f), new(-8f, -1f), new(116f, 24f));
             Shade(change);
             Set(purse.gameObject.AddComponent<CashHud>(), ("wallet", wallet), ("cash", cash), ("change", change));
 
@@ -233,8 +242,8 @@ namespace LilYpsi.EditorTools
             Fill(Words(clear.transform, "Words", "Clear waypoint", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
             Fill(Words(close.transform, "Words", "M  Close", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
-            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 142f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
-            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Ypsi Bus", busIcon, Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)) };
+            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 200f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Ypsi Bus", busIcon, Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)), ("House to rob", IconOf("House"), Color.white), ("Shady Fence", IconOf("Fence"), Color.white), ("Monitor cut-off", IconOf("CutOff"), Color.white) };
             for (int i = 0; i < lines.Length; i++)
             {
                 Image icon = Picture(key, lines[i].Item1 + " icon", lines[i].Item2, lines[i].Item3);
@@ -335,7 +344,123 @@ namespace LilYpsi.EditorTools
             EditorUtility.SetDirty(scaler);
         }
 
-        static void MakePicker(ChunkStreamer streamer, BusStops bus, Wallet wallet, CanvasGroup hud, int hubs)
+        // The wanted stars, the cards of jail and the monitor, and the marks of crime on both maps.
+        static void MakeCrime(Transform hud, CrimeManager crime, WantedManager wanted, PoliceDispatch dispatch, JailManager jail)
+        {
+            Image flash = Picture(hud, "Red edges", IconOf("Edges"), Color.red);
+            Fill(flash.rectTransform, 0f);
+            flash.transform.SetAsFirstSibling();
+
+            RectTransform row = Box(hud, "Wanted stars", Vector2.one, new(-22f, -69f), new(132f, 34f), new Color(Dark.r, Dark.g, Dark.b, 0.78f));
+            Image[] stars = Enumerable.Range(0, 3).Select(i =>
+            {
+                Image star = Picture(row, "Star " + (i + 1), IconOf("WantedStar"), Color.white);
+                Put(star.rectTransform, new(0.5f, 0.5f), new(0.5f, 0.5f), new((i - 1) * 38f, 1f), Vector2.one * 30f);
+                return star;
+            }).ToArray();
+            Image cooling = Picture(row, "Cooling", null, Gold);
+            Put(cooling.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 1f), new(112f, 3f));
+
+            Button goods = MakeButton(hud, "Hot goods", Vector2.one, new(-164f, -69f), new(192f, 34f));
+            goods.image.color = new Color(0.5f, 0.27f, 0.05f, 0.95f);
+            Text goodsWords = Words(goods.transform, "Words", "", 18, new Color(1f, 0.86f, 0.55f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(goodsWords.rectTransform, 5f);
+            Shrink(goodsWords);
+
+            RectTransform bar = Box(hud, "Crime bar", new(0.5f, 0.5f), new(0f, -92f), new(330f, 46f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            Text barWords = Words(bar, "Words", "", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(barWords.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -4f), new(320f, 24f));
+            Image track = Picture(bar, "Track", null, new Color(1f, 1f, 1f, 0.15f));
+            Put(track.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 6f), new(306f, 10f));
+            Image fill = Picture(track.transform, "Part", null, Gold);
+            Fill(fill.rectTransform, 0f);
+
+            RectTransform card = Box(hud, "Crime card", Vector2.one, new(-22f, -112f), new(336f, 150f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            Text title = Line("Title", -8f, 21, new Color(1f, 0.55f, 0.45f), FontStyle.Bold), line = Line("Line", -38f, 17, Color.white, FontStyle.Normal), more = Line("More", -63f, 15, Soft, FontStyle.Normal);
+            Button act = MakeButton(card, "Crime button", new(0.5f, 0f), new(0f, 10f), new(304f, 44f));
+            act.image.color = new Color(0.1f, 0.45f, 0.27f);
+            Text actWords = Words(act.transform, "Words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(actWords.rectTransform, 0f);
+
+            RectTransform banner = Box(hud, "Crime banner", new(0.5f, 1f), new(0f, -170f), new(540f, 66f), Color.red);
+            Text bannerWords = Words(banner, "Words", "", 25, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(bannerWords.rectTransform, 4f);
+
+            // BUSTED goes over everything but the menus.
+            Transform over = Screen("Busted", 11, false);
+            Image shade = Picture(over, "Shade", null, new Color(0.16f, 0f, 0.02f, 0.72f));
+            Fill(shade.rectTransform, 0f);
+            Text big = Words(shade.transform, "Big", "BUSTED", 118, new Color(1f, 0.2f, 0.16f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(big.rectTransform, Vector2.one / 2f, Vector2.one / 2f, new(0f, 34f), new(690f, 140f));
+            Shade(big);
+            Text why = Words(shade.transform, "Why", "", 24, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Put(why.rectTransform, Vector2.one / 2f, Vector2.one / 2f, new(0f, -62f), new(660f, 70f));
+            why.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            var show = row.parent.gameObject.AddComponent<CrimeHud>();
+            Set(show, ("crime", crime), ("wanted", wanted), ("jail", jail), ("news", hud.GetComponentInChildren<YberHud>(true)), ("starRow", row.gameObject), ("goods", goods.gameObject), ("bar", bar.gameObject), ("card", card.gameObject), ("banner", banner.gameObject), ("busted", shade.gameObject),
+                ("cooling", cooling.rectTransform), ("barFill", fill.rectTransform), ("flash", flash), ("barColour", fill), ("bannerBack", banner.GetComponent<Image>()), ("goodsWords", goodsWords), ("barWords", barWords), ("title", title), ("line", line), ("more", more), ("buttonWords", actWords), ("bannerWords", bannerWords), ("bustedWords", why),
+                ("goodsButton", goods), ("cardButton", act));
+            SetList(show, "stars", stars);
+            SetList(hud.GetComponentInChildren<CashHud>(true), "under", new Object[] { row, (RectTransform)goods.transform });
+            foreach (GameObject o in new[] { flash.gameObject, row.gameObject, goods.gameObject, bar.gameObject, card.gameObject, banner.gameObject, shade.gameObject }) o.SetActive(false);
+
+            // The maps. The marks go under the pins and the player.
+            Minimap mini = hud.GetComponentInChildren<Minimap>(true);
+            var full = Object.FindAnyObjectByType<FullMap>();
+            Transform window = mini.Window, big2 = full.transform.Find("Panel/Marks"), panel = full.transform.Find("Panel");
+            var marks = crime.gameObject.AddComponent<CrimeMarks>();
+            SetList(marks, "house", Pair("House", 15f, 19f, null));
+            SetList(marks, "fence", Pair("Fence", 24f, 28f, "Shady Fence"));
+            SetList(marks, "cutOff", Pair("CutOff", 24f, 28f, "Back-Alley Cut-Off"));
+            SetList(marks, "ring", Pair("Ring", 60f, 60f, null));
+            SetList(marks, "police", new[] { Blip(window, 13f), Blip(big2, 15f) });
+            Button filter = MakeButton(panel, "Crime filter", Vector2.zero, new(14f, 222f), new(148f, 40f));
+            Text filterWords = Words(filter.transform, "Words", "Crime spots: On", 15, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(filterWords.rectTransform, 0f);
+            Set(marks, ("crime", crime), ("dispatch", dispatch), ("jail", jail), ("wanted", wanted), ("minimap", mini), ("full", full), ("filter", filter), ("filterWords", filterWords));
+
+            Object[] Pair(string icon, float small, float large, string label) => new Object[] { MapMark(window, window.Find("Yber pin"), icon, small, null), MapMark(big2, big2.Find("Your car"), icon, large, label) };
+
+            RectTransform MapMark(Transform parent, Transform under, string icon, float size, string label)
+            {
+                Image mark = Picture(parent, icon, IconOf(icon), Color.white);
+                mark.rectTransform.sizeDelta = Vector2.one * size;
+                mark.transform.SetSiblingIndex(under.GetSiblingIndex());
+                if (label != null)
+                {
+                    Text words = Words(mark.transform, "Label", label, 13, Color.white, TextAnchor.UpperCenter, FontStyle.Bold);
+                    Put(words.rectTransform, new(0.5f, 0f), new(0.5f, 1f), new(0f, 1f), new(150f, 18f));
+                    words.gameObject.AddComponent<Outline>().effectColor = new Color(0.02f, 0.03f, 0.05f, 0.95f);
+                }
+                mark.gameObject.SetActive(false);
+                return mark.rectTransform;
+            }
+
+            RectTransform Blip(Transform parent, float size)
+            {
+                var blip = new GameObject("Police car", typeof(RectTransform)).GetComponent<RectTransform>();
+                blip.SetParent(parent, false);
+                blip.SetSiblingIndex(parent.Find(parent == window ? "Yber pin" : "Your car").GetSiblingIndex());
+                blip.sizeDelta = Vector2.zero;
+                Picture(blip, "Cone", IconOf("Cone"), Color.white);
+                Image dot = Picture(blip, "Dot", IconOf("Circle"), Color.white);
+                dot.rectTransform.sizeDelta = Vector2.one * size;
+                dot.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+                blip.gameObject.SetActive(false);
+                return blip;
+            }
+
+            Text Line(string name, float top, int size, Color colour, FontStyle style)
+            {
+                Text t = Words(card, name, "", size, colour, TextAnchor.MiddleLeft, style);
+                Put(t.rectTransform, new(0f, 1f), new(0f, 1f), new(16f, top), new(306f, 26f));
+                Shrink(t);
+                return t;
+            }
+        }
+
+        static SpawnPicker MakePicker(ChunkStreamer streamer, BusStops bus, Wallet wallet, CanvasGroup hud, int hubs)
         {
             Transform screen = Screen("Spawn picker", 15, true);
             Image back = Picture(screen, "Panel", null, new Color(Dark.r, Dark.g, Dark.b, 0.84f));
@@ -370,6 +495,7 @@ namespace LilYpsi.EditorTools
             Set(picker, ("streamer", streamer), ("bus", bus), ("wallet", wallet), ("start", start), ("hud", hud), ("panel", back.gameObject));
             SetList(picker, "buttons", cards);
             back.gameObject.SetActive(false);
+            return picker;
 
             // Along the bottom of the content. Long lines wrap in a narrow window.
             static Text Bottom(Text text)
@@ -619,6 +745,11 @@ namespace LilYpsi.EditorTools
                 ("Turn banner", Vector2.up, new(190f, -10f), new(268f, 60f), 0.82f),
                 ("Toast", new(0.5f, 1f), new(40f, -74f), new(430f, 42f), 0.85f),
                 ("Yber card", Vector2.up, new(14f, -134f), new(336f, 194f), 0.86f),
+                ("Wanted stars", Vector2.one, new(-22f, -69f), new(132f, 34f), 1f),
+                ("Hot goods", Vector2.one, new(-22f, -106f), new(132f, 34f), 1f),
+                ("Crime card", Vector2.up, new(14f, -134f), new(336f, 158f), 0.86f),
+                ("Crime card/Crime button", new(0.5f, 0f), new(0f, 8f), new(312f, 54f), 1f),
+                ("Crime banner", new(0.5f, 1f), new(84f, -116f), new(540f, 66f), 0.62f),
                 ("Yber card/Accept", Vector2.zero, new(12f, 8f), new(152f, 56f), 1f),
                 ("Yber card/Refuse", Vector2.right, new(-12f, 8f), new(152f, 56f), 1f),
             };
@@ -870,6 +1001,50 @@ namespace LilYpsi.EditorTools
                 (_, Color inside) = Star(p * 1.5f);
                 return (1f, !In(0.84f) ? Color.white : p.magnitude < 0.5f && inside.r > 0.9f && inside.b < 0.5f ? Color.white : Blue);
             }
+
+            /// <summary>A house in an amber sign.</summary>
+            public static (float, Color) House(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool roof = p.y > 0.02f && p.y < 0.62f && Mathf.Abs(p.x) < (0.62f - p.y) * 1.05f, wall = Box(p, new(0f, -0.24f), new(0.42f, 0.28f), 0.02f) > 0f, door = Box(p, new(0f, -0.34f), new(0.12f, 0.18f), 0.02f) > 0f;
+                return (1f, (roof || wall) && !door ? Ink : p.magnitude > 0.86f ? Ink : new Color(1f, 0.66f, 0.15f));
+            }
+
+            /// <summary>A money bag in a green sign.</summary>
+            public static (float, Color) Bag(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool sack = new Vector2(p.x, (p.y + 0.18f) * 1.08f).magnitude < 0.5f, neck = Box(p, new(0f, 0.36f), new(0.13f, 0.12f), 0.02f) > 0f, top = p.y > 0.42f && p.y < 0.64f && Mathf.Abs(p.x) < 0.12f + (p.y - 0.42f) * 0.8f;
+                bool coin = Mathf.Abs(new Vector2(p.x, p.y + 0.18f).magnitude - 0.24f) < 0.06f;
+                return (1f, p.magnitude > 0.86f || (sack || neck || top) && !coin ? Color.white : new Color(0.09f, 0.5f, 0.27f));
+            }
+
+            /// <summary>A ring with a piece cut out, in a red sign.</summary>
+            public static (float, Color) Broken(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool ring = Mathf.Abs(p.magnitude - 0.46f) < 0.12f && !(p.x > 0f && Mathf.Abs(p.y) < 0.2f), box = Box(p, new(-0.46f, 0f), new(0.17f, 0.24f), 0.05f) > 0f;
+                return (1f, p.magnitude > 0.86f || ring || box ? Color.white : new Color(0.72f, 0.12f, 0.14f));
+            }
+
+            public static (float, Color) PlainStar(Vector2 p)
+            {
+                float angle = Mathf.Abs(Mathf.Repeat(Mathf.Atan2(p.x, p.y) + Mathf.PI * 0.2f, Mathf.PI * 0.4f) - Mathf.PI * 0.2f); // from the closest point
+                Vector2 tip = new(0f, 0.98f), notch = new Vector2(Mathf.Sin(Mathf.PI * 0.2f), Mathf.Cos(Mathf.PI * 0.2f)) * 0.42f, q = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * p.magnitude, side = notch - tip;
+                return White(side.x * (q.y - tip.y) - side.y * (q.x - tip.x) <= 0f);
+            }
+
+            public static (float, Color) Ring(Vector2 p) => White(Mathf.Abs(p.magnitude - 0.86f) < 0.1f);
+
+            /// <summary>What a police car sees, fading with the distance. The car is in the middle and looks up.</summary>
+            public static (float, Color) Cone(Vector2 p)
+            {
+                bool inside = p.magnitude < 1f && Vector2.Angle(Vector2.up, p) < PoliceCar.SightHalf || p.magnitude < PoliceCar.SightNear / PoliceCar.SightLong;
+                return (inside ? 1f - p.magnitude * 0.75f : 0f, Color.white);
+            }
+
+            /// <summary>Colour at the edges of the screen, nothing in the middle.</summary>
+            public static (float, Color) Edges(Vector2 p) => (Mathf.Pow(Mathf.Clamp01(Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) * 1.6f - 0.6f), 2f), Color.white);
 
             /// <summary>A map pin: a round head with a hole and a point at the middle of the picture, so it stands on its spot.</summary>
             public static (float, Color) Pin(Vector2 p)
