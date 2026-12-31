@@ -1,10 +1,10 @@
+using LilYpsi.Core;
 using LilYpsi.People;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace LilYpsi.Player
 {
-    /// <summary>Keyboard walking: WASD or arrows, Shift to run, Space to jump.</summary>
+    /// <summary>The player walks, runs and jumps, from any device in Controls.</summary>
     [RequireComponent(typeof(WalkingPerson))]
     public class PlayerWalkInput : MonoBehaviour
     {
@@ -12,12 +12,7 @@ namespace LilYpsi.Player
 
         void Awake() => person = GetComponent<WalkingPerson>();
 
-        void Update()
-        {
-            Keyboard keys = Keyboard.current;
-            if (keys == null) return;
-            Vector2 arrows = KeyboardArrows.Read(keys);
-            person.SetInput(arrows.y, arrows.x, keys.shiftKey.isPressed, keys.spaceKey.wasPressedThisFrame);
-        }
+        // While a menu is open these are all zero, so the person stands still.
+        void Update() => person.SetInput(Controls.Walk.ReadValue<float>(), Controls.Turn.ReadValue<float>(), Controls.Run.IsPressed(), Controls.Jump.WasPressedThisFrame());
     }
 }

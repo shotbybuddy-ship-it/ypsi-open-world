@@ -1,0 +1,68 @@
+using LilYpsi.Core;
+using LilYpsi.MapData;
+using LilYpsi.Streaming;
+using LilYpsi.Travel;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LilYpsi.UI
+{
+    /// <summary>
+    /// The first thing a player sees once the map has loaded: pick a neighborhood and start there, in the
+    /// car. The game waits, and the rest of the screen stays hidden, until one is picked.
+    /// </summary>
+    public class SpawnPicker : MenuPanel
+    {
+        [SerializeField] ChunkStreamer streamer;
+        [SerializeField] BusStops bus;
+        [Tooltip("Cash and minimap. Hidden until the game starts.")]
+        [SerializeField] CanvasGroup hud;
+
+        const float FadeTime = 0.6f;
+
+        /// <summary>True from the start of the game until a neighborhood is picked.</summary>
+        public bool Waiting { get; private set; } = true;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            hud.alpha = 0f;
+        }
+
+        void Start()
+        {
+            // Nobody drives off before picking, not even while the map is still loading.
+            Controls.SetMenu(this, Waiting);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                CityHubs.Hub hub = bus.Hubs[i];
+                Text[] words = buttons[i].GetComponentsInChildren<Text>(true);
+                words[0].text = hub.name;
+                words[1].text = hub.about;
+                words[2].text = Controls.RowNames[i];
+            }
+        }
+
+        protected override void Update()
+        {
+            if (Waiting && !Open && streamer.Manifest != null && !streamer.Covered) SetOpen(true);
+            base.Update();
+            float goal = Waiting || streamer.Covered ? 0f : 1f;
+            if (hud.alpha != goal) hud.alpha = Mathf.MoveTowards(hud.alpha, goal, Time.unscaledDeltaTime / FadeTime);
+        }
+
+        protected override void Choose(int number)
+        {
+            if (!Waiting) return;
+            bus.Go(bus.Hubs[number], false);
+            Skip();
+        }
+
+        /// <summary>Starts the game right where the car already is. Used by the tests.</summary>
+        public void Skip()
+        {
+            Waiting = false;
+            SetOpen(false);
+        }
+    }
+}

@@ -75,6 +75,8 @@ namespace LilYpsi.Streaming
         public int InMemory => loaded.Count;
         /// <summary>True while the loading screen is up.</summary>
         public bool Covered { get; private set; } = true;
+        /// <summary>Goes up every time a chunk is finished, so others know there is something new.</summary>
+        public int Finished { get; private set; }
         /// <summary>Everything within the radius is there.</summary>
         public bool Complete => Manifest != null && order.Count > 0 && order.TrueForAll(IsReady);
         /// <summary>The longest single building step so far, in milliseconds.</summary>
@@ -134,11 +136,30 @@ namespace LilYpsi.Streaming
         /// <summary>Moves the player, in the car, to one of the spots in the manifest.</summary>
         public void Jump(MapManifest.Spot spot)
         {
+            MoveCar(spot);
+            if (player.Walking) player.GetIn();
+            Arrive();
+        }
+
+        /// <summary>Moves the person to one place and the car to a road nearby. Only for someone who is on foot.</summary>
+        public void JumpOnFoot(MapManifest.Spot carSpot, Vector3 feet, float facing)
+        {
+            MoveCar(carSpot);
+            person.MoveTo(feet, facing);
+            person.enabled = ChunkAt(feet) != null;
+            Arrive();
+        }
+
+        void MoveCar(MapManifest.Spot spot)
+        {
             const float carHeight = 0.62f;
             car.SetStart(new Vector3(spot.x, spot.y + carHeight, spot.z), Quaternion.Euler(0f, spot.facing, 0f));
             car.ResetToStart();
             car.transform.SetPositionAndRotation(car.StartPosition, Quaternion.Euler(0f, spot.facing, 0f));
-            if (player.Walking) player.GetIn();
+        }
+
+        void Arrive()
+        {
             followCamera.SnapBehind();
             Hold();
             Covered = !GroundAround(PlayerCell(), 1);
@@ -148,6 +169,12 @@ namespace LilYpsi.Streaming
 
         /// <summary>The chunk that is there right now, or null.</summary>
         public MapChunk ChunkAt(Vector3 spot) => loaded.TryGetValue(MapChunk.CellAt(new Vector2(spot.x, spot.z)), out Loaded l) && l.ready ? l.chunk : null;
+
+        /// <summary>Every chunk that is there right now.</summary>
+        public IEnumerable<MapChunk> Chunks()
+        {
+            foreach (Loaded l in loaded.Values) if (l.ready) yield return l.chunk;
+        }
 
         /// <summary>The street and the area at a spot, as the player should read them. Either can be empty.</summary>
         public (string street, string area) NamesAt(Vector3 spot)
@@ -363,6 +390,7 @@ namespace LilYpsi.Streaming
                 building.ready = true;
                 building = null;
                 Ready++;
+                Finished++;
                 finished++;
             }
         }

@@ -1,8 +1,10 @@
 using System.Collections;
 using System.IO;
 using System.Linq;
+using LilYpsi.Core;
 using LilYpsi.MapData;
 using LilYpsi.Streaming;
+using LilYpsi.UI;
 using LilYpsi.Vehicles;
 using NUnit.Framework;
 using UnityEngine;
@@ -23,6 +25,8 @@ namespace LilYpsi.Tests
         protected abstract string SceneName { get; }
         /// <summary>Metres of map to load around the start. 0 = what the game normally loads.</summary>
         protected virtual float MapNeeded => 0f;
+        /// <summary>Leave the neighborhood picker open. Other tests skip it and start on Cross St.</summary>
+        protected virtual bool KeepPicker => false;
         protected ChunkStreamer streamer;
 
         [UnitySetUp]
@@ -34,12 +38,14 @@ namespace LilYpsi.Tests
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 #endif
             keyboard = InputSystem.AddDevice<Keyboard>();
+            Permissions.Grant(Role.Player);
             yield return SceneManager.LoadSceneAsync(SceneName);
             car = Object.FindAnyObjectByType<CarController>();
             body = car.GetComponent<Rigidbody>();
             streamer = Object.FindAnyObjectByType<ChunkStreamer>();
             if (streamer != null)
             {
+                if (!KeepPicker) Object.FindAnyObjectByType<SpawnPicker>().Skip();
                 streamer.Hurry = true;
                 if (MapNeeded > 0f) streamer.LoadDistance = MapNeeded;
                 yield return MapToLoad();
@@ -81,6 +87,24 @@ namespace LilYpsi.Tests
             body.position = new Vector3(at.x, SurfaceAt(at).point.y + 0.7f, at.y);
             body.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.y));
             body.linearVelocity = body.angularVelocity = Vector3.zero;
+        }
+
+        /// <summary>A picture of the game with its menus and texts on it.</summary>
+        protected static void PhotoOfScreen(string name)
+        {
+            Canvas[] screens = Object.FindObjectsByType<Canvas>().Where(c => c.isRootCanvas).ToArray();
+            var target = new RenderTexture(1280, 720, 24);
+            Camera.main.targetTexture = target; // so the menus get the size of the picture
+            foreach (Canvas c in screens)
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = Camera.main;
+                c.planeDistance = 0.6f;
+            }
+            Canvas.ForceUpdateCanvases();
+            Photo(name);
+            Camera.main.targetTexture = null;
+            foreach (Canvas c in screens) c.renderMode = RenderMode.ScreenSpaceOverlay;
         }
 
         // Saves a picture only when LILYPSI_PHOTO_DIR is set.

@@ -1,13 +1,14 @@
+using LilYpsi.Core;
 using LilYpsi.People;
 using LilYpsi.Vehicles;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace LilYpsi.Player
 {
     /// <summary>
     /// Switches the player between driving and walking with E. On foot, R starts over in the car.
+    /// Something else nearby, such as a bus stop, can offer to use E too.
     /// </summary>
     public class GetInAndOut : MonoBehaviour
     {
@@ -28,9 +29,18 @@ namespace LilYpsi.Player
         // Spots around the car to step out to, driver's side first. x is right, z is forward.
         static readonly Vector2[] StepOut = { new(-1.6f, 0.2f), new(1.6f, 0.2f), new(0f, -2.9f), new(0f, 2.9f) };
 
+        /// <summary>Something E can do here instead of getting in or out.</summary>
+        public class Offer
+        {
+            public string words;
+            public System.Action accept;
+        }
+
         FollowCamera.View drivingView;
         readonly Collider[] touching = new Collider[8];
 
+        /// <summary>What is on offer right here, or null. Whoever offers it also takes it away.</summary>
+        public Offer Nearby { get; set; }
         public bool Walking { get; private set; }
         /// <summary>The car, or the person when on foot.</summary>
         public Transform Current => Walking ? person.transform : car.transform;
@@ -43,21 +53,23 @@ namespace LilYpsi.Player
 
         void Update()
         {
-            Keyboard keys = Keyboard.current;
-            bool pressed = keys != null && keys.eKey.wasPressedThisFrame;
+            if (Controls.InMenu) { Say(""); return; }
+            bool pressed = Controls.Use.WasPressedThisFrame();
 
             if (Walking)
             {
                 bool near = CanReachCar();
-                Say(near ? "E  Get in" : "");
-                if (keys != null && keys.rKey.wasPressedThisFrame) { car.ResetToStart(); GetIn(); }
+                Say(near ? "E  Get in" : Nearby != null ? Nearby.words : "");
+                if (Controls.StartOver.WasPressedThisFrame()) { car.ResetToStart(); GetIn(); }
                 else if (pressed && near) GetIn();
+                else if (pressed) Nearby?.accept();
             }
             else
             {
                 bool slow = Mathf.Abs(car.ForwardSpeed) < getOutSpeed;
-                Say(slow ? "E  Get out" : "");
-                if (pressed && slow && !GetOut()) Say("No room to get out here");
+                Say(!slow ? "" : Nearby != null ? Nearby.words : "E  Get out");
+                if (pressed && slow && Nearby != null) Nearby.accept();
+                else if (pressed && slow && !GetOut()) Say("No room to get out here");
             }
         }
 

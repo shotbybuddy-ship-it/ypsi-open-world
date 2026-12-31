@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LilYpsi.Core;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.UI;
@@ -269,6 +270,7 @@ namespace LilYpsi.Tests
         {
             var menu = Object.FindAnyObjectByType<JumpMenu>();
             var player = Object.FindAnyObjectByType<GetInAndOut>();
+            Permissions.Grant(Role.Admin);
             Assert.IsFalse(menu.Open);
             yield return Hold(0.1f, Key.E);
             yield return Hold(0.4f);

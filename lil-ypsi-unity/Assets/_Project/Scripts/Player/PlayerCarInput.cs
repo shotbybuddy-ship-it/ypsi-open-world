@@ -1,10 +1,10 @@
+using LilYpsi.Core;
 using LilYpsi.Vehicles;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace LilYpsi.Player
 {
-    /// <summary>Keyboard driving: WASD or arrows, Space to brake, R to start over.</summary>
+    /// <summary>The player drives: gas, steering, brake and starting over, from any device in Controls.</summary>
     [RequireComponent(typeof(CarController))]
     public class PlayerCarInput : MonoBehaviour
     {
@@ -17,11 +17,9 @@ namespace LilYpsi.Player
 
         void Update()
         {
-            Keyboard keys = Keyboard.current;
-            if (keys == null) return;
-            Vector2 arrows = KeyboardArrows.Read(keys);
-            car.SetInput(arrows.y, arrows.x, keys.spaceKey.isPressed);
-            if (keys.rKey.wasPressedThisFrame) car.ResetToStart();
+            if (Controls.InMenu) { car.Park(); return; }
+            car.SetInput(Controls.Gas.ReadValue<float>(), Controls.Steer.ReadValue<float>(), Controls.Brake.IsPressed());
+            if (Controls.StartOver.WasPressedThisFrame()) car.ResetToStart();
         }
     }
 }

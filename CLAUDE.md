@@ -18,6 +18,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Step 6:** new look (muted fronts, turf and asphalt, sedan with brake lights, trees, streetlights, softer daylight) and the first two diners
 - [x] **Step 7:** the whole City of Ypsilanti and Ypsilanti Charter Township (plus the MacArthur Blvd corner of Superior Township), loaded in small chunks, and the T jump menu
 - [x] **Step 8:** final map pass (Willow Run Airport, Carpenter & Washtenaw, smooth ramps, Roy's at its real address, street and area names on screen). **The map is now FROZEN**, see below
+- [x] **Phase 2, part 1 (December 31, 2026):** neighborhood picker, corner minimap, cash, Ypsi Bus, and the T menu for admins only
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -29,16 +30,16 @@ The owner locked the map's edges after Step 8. **Do not extend, shrink or move t
 ## Roadmap (locked in by the owner)
 The numbers are the owner's phases. "Phase 2" means item 2.
 
-**1. Starter spawn.** The player picks their starting neighborhood. The rules for the picker are under Phase 2.
+**1. Starter spawn.** Done: the player picks one of nine neighborhoods. See "Neighborhoods, bus and cash" below.
 
 **2. Core controls and quality**
-- Unity New Input System for all of it: keyboard and mouse, USB and Bluetooth controllers, and touch on phones.
-- Graphics Quality Presets: Performance, Balanced, High/Realistic.
-- **Locked design rules for Phase 2 (December 31, 2026):**
+- Unity New Input System for all of it: keyboard and mouse, USB and Bluetooth controllers, and touch on phones. *Keyboard and mouse are done. Controller buttons are connected but not tried with a real controller yet. Touch is still to do.*
+- Graphics Quality Presets: Performance, Balanced, High/Realistic. *Still to do.*
+- **Locked design rules for Phase 2 (December 31, 2026), all four built. Keep them this way:**
   - **Corner GPS minimap** on screen while playing.
   - **Starter Neighborhood Picker on load:** the first thing a player sees once the map has loaded.
-  - **The T quick-jump menu is for Admin/Dev mode only.** Normal players must not be able to open it. Until this is built, T still works for everyone.
-  - **Ypsi Bus Stops:** paid fast travel between neighborhoods, alongside Yber (Phase 3). This is how normal players get around quickly once T is locked.
+  - **The T quick-jump menu is for Admin/Dev mode only.** Normal players must not be able to open it.
+  - **Ypsi Bus Stops:** paid fast travel between neighborhoods, alongside Yber (Phase 3). This is how normal players get around quickly. $5 a ride, $100 starting cash.
 
 **3. Solo-first RP loop.** Everything works alone first, then with real players.
 - "Yber" rideshare/taxi job: AI passengers when solo, real players later.
@@ -77,15 +78,16 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 lil-ypsi-unity/Assets/
   Settings/              URP quality settings (web uses "Mobile")
   _Project/              everything we make
-    Scripts/Core/        shared game code (empty so far)
+    Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash)
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground)
     Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights
-    Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint), FollowCamera (stays out of walls), MouseLook
+    Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads)
-    Scripts/UI/          JumpMenu (T key), PlaceNames (street and area name, bottom right)
+    Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
+    Scripts/UI/          SpawnPicker, BusMenu (both are a MenuPanel), CashHud, Minimap and MapDrawing, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us
-    Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners (made by the importers)
+    Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
     Materials/           pictures painted by scripts (fronts, grass, asphalt, landmark surfaces), sky, plain colours
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
@@ -101,7 +103,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ### The big map
 - Two menu items, in this order: **Lil Ypsi > Big Map > 1 Download The Map** (1 to 2 minutes, needs internet; the ground-height server sometimes fails, then run it again) and **2 Slice The Map Into Chunks** (about 2 minutes; a minute longer the first time). Then run **Import Ypsi Landmarks** and **Build The Diners** if the ground changed.
 - Never edit `StreamingAssets/Chunks/` or `Data/Ypsi/` by hand. Change the code and slice again.
-- **Sources:** the web game's own map in the middle, unchanged (read, never written). Around it: SEMCOG roads, sidewalks, buildings and parks; OpenStreetMap water, bridges and woods (ODbL, must be credited); U.S. Geological Survey ground heights. The credit line is on the loading screen and in the T menu. Keep it there.
+- **Sources:** the web game's own map in the middle, unchanged (read, never written). Around it: SEMCOG roads, sidewalks, buildings and parks; OpenStreetMap water, bridges and woods (ODbL, must be credited); U.S. Geological Survey ground heights. The credit line is on the loading screen, the neighborhood picker and in the T menu. Keep it there.
 - `BigMap` puts it all together, `ChunkSlicer` cuts it up. The edges are frozen, see the top of this file.
 - Coordinates are as before: metres, x east, z north, 0,0 at 29 E Cross St.
 - Road widths outside the middle use the same rule as `tools/prep_map.py`. Building fronts, roofs, trees and lines are made up there too.
@@ -135,6 +137,23 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - Each road strip in a chunk has a street number and each 50 m square an area number; the names are in `manifest.json`. `ChunkStreamer.NamesAt(spot)` answers for any spot, so jobs and police calls can use it too.
 - `AreaNames` (Editor) holds the list. Neighborhood names are real, but **where one ends and the next begins is our guess**: a middle point and a size. Elsewhere it shows the city or township. Change the list, then slice again.
 
+### Neighborhoods, bus and cash
+- **Lil Ypsi > Place The Bus Stops** (`BusStopMaker`) finds a clear spot beside a real street in nine neighborhoods. It saves `Data/Ypsi/YpsiHubs.asset` (where the car starts, the stop, the pull-up bay) and builds the `YpsiBusStops` prefab. It **only reads** the map chunks, so the frozen map does not change. Run it again after slicing. The stops and their exact spots are made up, not real transit stops.
+- **Lil Ypsi > Build The Menus And Minimap** (`ScreenMaker`) draws the icons and puts the picker, bus menu, cash and minimap in the scene. Change the script and run it; do not move those things by hand, they are replaced.
+- The picker, the bus and the order in both menus use the same list (`BusStopMaker.Places`).
+- `BusStops.Go(hub, onFoot)` moves the player for free, `Ride` takes the fare first. In the car, the car comes along. On foot you get off at the stop and the car waits 26 m down the street.
+- `Wallet` is the only thing that changes cash. **It is not saved:** every visit starts with $100. The server takes it over in Phase 4. There is no way to earn cash yet (Phase 3).
+- To let E do something at a new place, set `GetInAndOut.Nearby`, as `BusStops` does.
+- The bus sign poles are not solid, like the streetlights, until breakaway poles in Phase 5. The shelters are.
+- The minimap draws the roads and water of the chunks in memory as one flat shape, and again only every 90 m. It has no second camera. Keep it that way.
+
+### Buttons and admin mode
+- `Controls` (Scripts/Core) holds every button, for keyboard and controller. Never read a key anywhere else; add touch buttons there too. The mouse has its own rules in `MouseLook`.
+- While a `MenuPanel` is open, driving and walking are off and the mouse is free.
+- `Permissions` knows the player's role: Player, Helper, Mod, Admin or Owner. Everybody starts as Player. T needs Admin.
+- **Turn admin on for testing:** in Unity tick **Lil Ypsi > Admin Mode In The Editor**. In the web version add `?admin` to the address, such as `http://localhost:8124/?admin`. That only works on this computer, never on a real website.
+- Phase 4: the server calls `Permissions.Grant(role)`. It must also check every admin action itself, because anything in a browser can be changed by its user.
+
 ### Landmarks
 - **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). The Water Tower stands on its real island between W Cross St, Washtenaw Ave and N Summit St; the web game has it 12 m too far east, partly on N Summit St. Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
 - Other landmarks (Depot, Freighthouse, Thompson Block and so on) look like ordinary buildings, not like the real ones.
@@ -142,7 +161,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ### The look
 - **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**.
 - **Lil Ypsi > Set Daylight In This Scene** (`Daylight.cs`) sets the sun, sky, fog and shadows, and the web quality file `Settings/Mobile_RPAsset`.
-- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
+- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. It is the starter beater: faded paint, a grey door and rust. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
 - Trees and streetlights are planted by the slicer (`SceneryImporter`): about 180,000 trees and 11,500 lights in all. Woods and parks are real places; where each tree stands is made up. `SceneryDrawer` draws them in batches; do not turn them into separate objects. `TreeTrunks` gives every **tree** an invisible solid trunk, so cars and people stop at it. **Streetlights are not solid yet**, that comes with the breakaway poles in Phase 5. Trunks are on layer 9, which the camera ignores.
 - Trunks stand at least 1.8 m from the edge of the asphalt and poles 0.9 m (`SceneryImporter`). `YpsiClearRoadsTests` checks every one on the whole map.
 - **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.
@@ -152,9 +171,11 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - Both are at their real spots: Roy's at 1315 E Michigan Ave (2.4 m further from the street than the public map says, because street widths are estimates), the Chick-Inn at Holmes Rd and Prospect St.
 
 ### Controls
-- **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped).
-- **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car), R start over in the car.
-- **T:** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
+- **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
+- **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
+- **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu.
+- **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over.
+- **T (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go. While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
 - Arrow keys work too.
 

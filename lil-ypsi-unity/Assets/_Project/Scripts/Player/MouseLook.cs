@@ -1,3 +1,4 @@
+using LilYpsi.Core;
 using LilYpsi.People;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,6 +8,7 @@ namespace LilYpsi.Player
 {
     /// <summary>
     /// Mouse look. Click the game to start; Esc lets go of the mouse (the browser does that part).
+    /// A controller's right stick does the same without clicking. While a menu is open the mouse is free.
     /// In the car the mouse swings the camera around it. On foot it turns the person.
     /// </summary>
     [RequireComponent(typeof(GetInAndOut))]
@@ -19,6 +21,9 @@ namespace LilYpsi.Player
         [SerializeField] float sensitivity = 0.12f;
         [Tooltip("Ignore bigger jumps than this many pixels. Browsers send one when the mouse is caught.")]
         [SerializeField] float largestJump = 400f;
+
+        [Tooltip("Degrees per second with a controller stick pushed all the way.")]
+        [SerializeField] float stickSpeed = 150f;
 
         const float GiveUpAfter = 0.5f;
 
@@ -41,6 +46,13 @@ namespace LilYpsi.Player
 
         void Update()
         {
+            if (Controls.InMenu)
+            {
+                if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+                hint.enabled = false;
+                return;
+            }
+            Look(Controls.Look.ReadValue<Vector2>() * (stickSpeed * Time.deltaTime));
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
 
@@ -53,7 +65,12 @@ namespace LilYpsi.Player
 
             Vector2 move = mouse.delta.ReadValue();
             if (move.magnitude > largestJump) return;
-            move *= sensitivity;
+            Look(move * sensitivity);
+        }
+
+        void Look(Vector2 move)
+        {
+            if (move == Vector2.zero) return;
             if (player.Walking)
             {
                 person.Turn(move.x);

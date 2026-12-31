@@ -1,3 +1,4 @@
+using LilYpsi.Core;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using UnityEngine;
@@ -67,7 +68,7 @@ namespace LilYpsi.UI
                 same = true;
                 change = false;
             }
-            float goal = change || streamer.Covered || Shown == "" ? 0f : 1f;
+            float goal = change || streamer.Covered || Controls.InMenu || Shown == "" ? 0f : 1f;
             group.alpha = Mathf.MoveTowards(group.alpha, goal, Time.unscaledDeltaTime / (goal > group.alpha ? FadeIn : FadeOut));
         }
     }

@@ -8,7 +8,7 @@ namespace LilYpsi.EditorTools
 {
     /// <summary>
     /// Menu: Lil Ypsi > Rebuild The Sedan. Draws the car's body, glass, lights and wheels and puts them on
-    /// the TestCar prefab. Only looks: the wheel positions, springs, weight and collision box stay as they are.
+    /// the TestCar prefab. It is the starter car, so it looks like an old beater. Only looks: the wheel positions, springs, weight and collision box stay as they are.
     /// </summary>
     public static class SedanMaker
     {
@@ -31,15 +31,17 @@ namespace LilYpsi.EditorTools
         [MenuItem("Lil Ypsi/Rebuild The Sedan")]
         public static void Rebuild()
         {
-            Mesh paint = Paint(), glass = Glass(), trim = Trim(), heads = Lamps(true), tails = Lamps(false), glow = Glow(), tyre = Tyre(), rim = Rim();
-            MapFiles.SaveMeshes(new[] { paint, glass, trim, heads, tails, glow, tyre, rim }, MeshPath);
+            Mesh paint = Paint(), door = SpareDoor(), rust = Rust(), glass = Glass(), trim = Trim(), heads = Lamps(true), tails = Lamps(false), glow = Glow(), tyre = Tyre(), rim = Rim();
+            MapFiles.SaveMeshes(new[] { paint, door, rust, glass, trim, heads, tails, glow, tyre, rim }, MeshPath);
 
             GameObject car = PrefabUtility.LoadPrefabContents(PrefabPath);
             foreach (string old in new[] { "Body", "Cabin", "Sedan" })
                 if (car.transform.Find(old) is Transform t) Object.DestroyImmediate(t.gameObject);
             var sedan = new GameObject("Sedan").transform;
             sedan.SetParent(car.transform, false);
-            Part(sedan, paint, Load("CarPaint", new Color(0.50f, 0.10f, 0.10f), 0.72f));
+            Part(sedan, paint, Load("CarPaint", new Color(0.40f, 0.135f, 0.115f), 0.42f)); // faded by the sun
+            Part(sedan, door, Load("CarPrimer", new Color(0.36f, 0.37f, 0.38f), 0.12f));
+            Part(sedan, rust, Load("CarRust", new Color(0.27f, 0.125f, 0.06f), 0.03f));
             Part(sedan, glass, Load("CarGlass", new Color(0.06f, 0.08f, 0.10f), 0.92f));
             Part(sedan, trim, Load("CarTrim", new Color(0.05f, 0.05f, 0.055f), 0.35f));
             Part(sedan, heads, Load("CarHeadlight", new Color(0.85f, 0.88f, 0.9f), 0.8f, new Color(0.75f, 0.78f, 0.8f)));
@@ -114,6 +116,43 @@ namespace LilYpsi.EditorTools
             shape.Sheet(Top.Select(p => new[] { -1f, -0.8f, 0f, 0.8f, 1f }.Select((x, c) => new Vector3(x * CabinWidth(p.y), p.y + (c is 0 or 4 ? 0f : c == 2 ? 0.035f : 0.02f), p.x)).ToArray()).ToArray(),
                         row => Middle(Top[row - 1], Top[row]) + Vector3.up);
             return shape.ToMesh("Paint");
+        }
+
+        // The front door on the driver's side came from another car and was never painted.
+        static Mesh SpareDoor()
+        {
+            var shape = new SolidShape();
+            const float x = -HalfWidth - 0.008f;
+            shape.Quad(new Vector3(x, -0.205f, -0.268f), new Vector3(x, 0.325f, -0.268f), new Vector3(x, 0.325f, 0.708f), new Vector3(x, -0.205f, 0.708f), Vector3.left);
+            return shape.ToMesh("Spare door");
+        }
+
+        // Uneven rust along the bottom of the doors and over the back wheels.
+        static Mesh Rust()
+        {
+            var shape = new SolidShape();
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = side * (HalfWidth + 0.012f);
+                const int steps = 22;
+                for (int i = 0; i < steps; i++)
+                {
+                    float a = Mathf.Lerp(0.90f, -0.90f, (float)i / steps), b = Mathf.Lerp(0.90f, -0.90f, (i + 1f) / steps);
+                    shape.Quad(new Vector3(x, -0.225f, a), new Vector3(x, Top(i), a), new Vector3(x, Top(i + 1), b), new Vector3(x, -0.225f, b), Vector3.right * side);
+                }
+                for (int i = 0; i < 9; i++)
+                {
+                    Vector2 a = Way(i), b = Way(i + 1);
+                    float from = Arch + 0.034f;
+                    shape.Quad(On(a, from), On(a, from + Wide(i)), On(b, from + Wide(i + 1)), On(b, from), Vector3.right * side);
+                }
+
+                float Top(int i) => -0.215f + Mathf.Pow(Noise.Random(i, side + 5, 17), 2f) * 0.11f;
+                float Wide(int i) => i is 0 or 9 ? 0f : 0.012f + Noise.Random(i, side + 5, 23) * 0.055f;
+                Vector2 Way(int i) { float angle = Mathf.Lerp(0.5f, 1.9f, i / 9f); return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)); }
+                Vector3 On(Vector2 way, float radius) => new(x, WheelY + way.y * radius, -WheelZ + way.x * radius);
+            }
+            return shape.ToMesh("Rust");
         }
 
         static float CabinWidth(float y) => Mathf.LerpUnclamped(0.76f, 0.58f, (y - 0.36f) / 0.5f);

@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b62e3912dd1c2ec44b47f26fe5749709, type: 3}
+  m_Name: YpsiHubs
+  m_EditorClassIdentifier: LilYpsi::LilYpsi.MapData.CityHubs
+  cityName: Ypsi
+  hubs:
+  - name: Downtown
+    about: Michigan Ave, the middle of the city
+    car: {x: -430.31824, y: 6.066347, z: -565.0343}
+    carFacing: 89.84248
+    stop: {x: -404.3019, y: 6.194146, z: -570.9378}
+    bay: {x: -404.31042, y: 6.0227747, z: -567.8378}
+  - name: Depot Town
+    about: Cross St, close to the river
+    car: {x: 122.673676, y: 0.13224128, z: -11.992121}
+    carFacing: 88.01136
+    stop: {x: 148.81505, y: 0.47546476, z: -15.612162}
+    bay: {x: 148.70747, y: 0.31218383, z: -12.514029}
+  - name: Water Tower / EMU
+    about: Cross St, beside the campus
+    car: {x: -1043.0486, y: 20.536749, z: -35.57705}
+    carFacing: -90.49262
+    stop: {x: -1069.0875, y: 21.102951, z: -31.150764}
+    bay: {x: -1069.0609, y: 20.9329, z: -34.25065}
+  - name: South Side
+    about: Harriet St
+    car: {x: -975.7032, y: 12.943455, z: -1432.3861}
+    carFacing: -108.14938
+    stop: {x: -1001.56995, y: 13.552834, z: -1436.9453}
+    bay: {x: -1000.6043, y: 13.333563, z: -1439.8911}
+  - name: West Willow
+    about: Tyler Rd, the east side
+    car: {x: 3414.3743, y: 4.610823, z: -1582.69}
+    carFacing: 89.88669
+    stop: {x: 3440.3818, y: 4.577232, z: -1586.3885}
+    bay: {x: 3440.3757, y: 4.308791, z: -1583.2886}
+  - name: Sycamore Meadows
+    about: MacArthur Blvd, up north
+    car: {x: 2042.9071, y: 15.079972, z: 2595.7664}
+    carFacing: -129.86499
+    stop: {x: 2020.5469, y: 15.192335, z: 2581.9792}
+    bay: {x: 2022.5338, y: 14.942914, z: 2579.5999}
+  - name: Ford Lake
+    about: Down by the water
+    car: {x: 4300.4556, y: -5.6052446, z: -4333.7534}
+    carFacing: 178.9143
+    stop: {x: 4297.1987, y: -5.4106708, z: -4359.82}
+    bay: {x: 4300.2983, y: -5.576218, z: -4359.761}
+  - name: Carpenter & Washtenaw
+    about: Washtenaw Ave, far out west
+    car: {x: -5736.6455, y: 32.04823, z: 855.3932}
+    carFacing: 105.565544
+    stop: {x: -5712.847, y: 32.77235, z: 843.9368}
+    bay: {x: -5712.015, y: 32.5914, z: 846.92316}
+  - name: Willow Run Airport
+    about: Out by the hangars
+    car: {x: 7943.4106, y: -3.702594, z: -843.6909}
+    carFacing: 89.45068
+    stop: {x: 7969.4395, y: -3.4037309, z: -846.5415}
+    bay: {x: 7969.4097, y: -3.6063912, z: -843.44165}
