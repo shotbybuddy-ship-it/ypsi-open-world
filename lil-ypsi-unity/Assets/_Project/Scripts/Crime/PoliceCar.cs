@@ -23,6 +23,10 @@ namespace LilYpsi.Crime
 
         /// <summary>The cone in front of the car, and how close it notices anybody, in metres.</summary>
         public const float SightLong = 95f, SightHalf = 55f, SightNear = 20f;
+        // How a cruiser drives: on patrol, and with 1, 2 and 3 stars. The player's beater does 30 m/s and grips 1.2.
+        static readonly (float topSpeed, float acceleration, float grip, float nerve)[] tunes = { (33f, 8.5f, 1.2f, 1f), (36f, 10f, 1.35f, 1.12f), (40f, 11.5f, 1.5f, 1.25f), (44f, 13f, 1.65f, 1.4f) };
+        // Metres per second they dare on a straight road.
+        static readonly float[] chaseSpeed = { 25f, 29f, 32.5f, 36f };
         const float PatrolSpeed = 11f, LookEvery = 0.12f, AskEvery = 1.2f, Close = 45f, Searching = 150f, RamSpeed = 4f, Holding = 6.4f;
 
         readonly RaycastHit[] hits = new RaycastHit[16];
@@ -35,7 +39,8 @@ namespace LilYpsi.Crime
         Vector3 before;
         int slot;
         bool searching;
-        float late, waiting;
+        float late, waiting, nearest, otherSirenAt;
+        int tuned = -1;
 
         public string Name { get; private set; }
         public bool IsPlayer => false;
@@ -62,7 +67,7 @@ namespace LilYpsi.Crime
             body = GetComponent<Rigidbody>();
             car.FallLimit = -1000f; // the dispatch takes care of a car in the river
             driver = new PoliceDriver(car);
-            siren.clip = Noises.Siren;
+            siren.clip = SoundBank.Wail;
             siren.loop = true;
             Loudness.Follow(siren, Channel.Sirens);
         }
@@ -79,6 +84,7 @@ namespace LilYpsi.Crime
             transform.SetPositionAndRotation(car.StartPosition, turn);
             driver.Forget();
             late = waiting = 0f;
+            nearest = float.MaxValue;
             (askAt, upsideDown, SeesSuspect, onRoadsUntil, before) = (0f, 0f, false, 0f, Vector3.zero);
         }
 
@@ -96,6 +102,7 @@ namespace LilYpsi.Crime
             Responding = responding;
             waiting = 0f;
             late = 0f;
+            nearest = float.MaxValue;
             driver.Take(null);
             askAt = 0f;
         }
@@ -116,20 +123,30 @@ namespace LilYpsi.Crime
                 room = RoomAhead();
             }
             Lights(dt);
+            Tune(Responding ? dispatch.Stars : 0);
             upsideDown = transform.up.y < 0.35f ? upsideDown + dt : 0f;
             if (!Responding) Patrol(dt); else Pursue(dt, suspect);
         }
 
+        void Tune(int stars)
+        {
+            if (tuned == stars) return;
+            tuned = stars;
+            (float topSpeed, float acceleration, float grip, float nerve) = tunes[stars];
+            car.Tune(topSpeed, acceleration, grip);
+            driver.Nerve = nerve;
+        }
+
         void Patrol(float dt)
         {
-            if (driver.Route == null || driver.Left < 12f) Ask(dispatch.SomewhereNear(Gps.Flat(dispatch.Suspect.position), 380f), true);
+            if (driver.Route == null || driver.Left < 25f && !driver.TurningAround) Wander(Gps.Flat(dispatch.Suspect.position), 380f);
             waiting = room < 4f && body.linearVelocity.magnitude < 0.5f ? waiting + dt : 0f;
             driver.Follow(dt, PatrolSpeed, room);
         }
 
         void Pursue(float dt, Suspect suspect)
         {
-            float top = 25f + dispatch.Stars * 1.5f, gap = Vector3.Distance(suspect.position, transform.position);
+            float top = chaseSpeed[dispatch.Stars], gap = Vector3.Distance(suspect.position, transform.position);
             if (SeesSuspect && gap < Close && Time.time > onRoadsUntil)
             {
                 float fast = suspect.velocity.magnitude;
@@ -158,11 +175,14 @@ namespace LilYpsi.Crime
             Vector3 spot = dispatch.InSight || dispatch.LastKnown == null ? suspect.position : dispatch.LastKnown.Value;
             bool there = !dispatch.InSight && Vector3.Distance(spot, transform.position) < 28f;
             Vector2 to = Gps.Flat(spot);
+            // Only one that gets no closer is late. Taking away a car that is well on its way cost more time than it saved.
+            float left = driver.Route == null ? float.MaxValue : driver.Left;
+            if (left < nearest - 12f) (nearest, late) = (left, 0f);
             late = there || searching || SeesSuspect || Vector3.Distance(spot, transform.position) < 90f ? 0f : late + dt;
             if (there || !dispatch.InSight && driver.Route != null && driver.Left > 15f && searching)
             {
                 // Nobody here: look in the streets around.
-                if (!searching || driver.Left < 15f) Ask(dispatch.SomewhereNear(to, Searching), true);
+                if (!searching || driver.Left < 20f && !driver.TurningAround) Wander(to, Searching);
                 searching = true;
                 driver.Follow(dt, 15f, room);
                 return;
@@ -171,6 +191,19 @@ namespace LilYpsi.Crime
             if (dispatch.InSight && slot > 0 && !suspect.onFoot) to += Gps.Flat(suspect.velocity) * 3.5f; // not behind, but across the way
             if (driver.Route == null || Vector2.Distance(asked, to) > 22f || driver.Left < 10f) Ask(to, false);
             driver.Follow(dt, top, 100f);
+        }
+
+        // To some place around here. Of a few, the first one it can drive to without turning around.
+        void Wander(Vector2 middle, float reach)
+        {
+            Vector2 nose = Gps.Flat(transform.forward).normalized;
+            for (int i = 0; i < 6; i++)
+            {
+                Ask(dispatch.SomewhereNear(middle, reach), true);
+                Route way = driver.Route;
+                if (way == null || way.Length < 40f) continue;
+                if (Vector2.Dot(way.PointAt(4f) - way.PointAt(0f), nose) > 0f && !way.turns.Exists(t => t.kind == TurnKind.UTurn)) return;
+            }
         }
 
         void Ask(Vector2 to, bool now)
@@ -225,6 +258,9 @@ namespace LilYpsi.Crime
             float bright = Responding ? 3.2f : 0.7f;
             redBeam.Strength = one ? bright : 0f;
             blueBeam.Strength = one ? 0f : bright;
+            // The slow wail on the way, the quick yelp once they are on somebody's bumper.
+            AudioClip wants = SeesSuspect && Vector3.Distance(dispatch.Suspect.position, transform.position) < Close ? SoundBank.Yelp : SoundBank.Wail;
+            if (siren.clip != wants && Time.time > otherSirenAt) (siren.clip, otherSirenAt) = (wants, Time.time + 5f); // this stops it
             if (Responding != siren.isPlaying) { if (Responding) siren.Play(); else siren.Stop(); }
         }
     }

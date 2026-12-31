@@ -21,6 +21,9 @@ Shader "LilYpsi/City"
         _LampUv ("Lamps are between these picture positions", Vector) = (2, 3, 0, 0)
         _Patchy ("Dirt and wear", Range(0, 1)) = 0
         _WorldMetres ("Picture laid flat over the world, metres (0 = off)", Float) = 0
+        _Solid ("How solid. Below 1 it is glass to look through", Range(0, 1)) = 1
+        [HideInInspector] _Behind ("What is behind it", Float) = 0
+        [HideInInspector] _Depth ("Hides what is behind it", Float) = 1
         [Toggle(_RELIEF)] _Relief ("Use the relief picture", Float) = 0
         [Toggle(_FRONTS)] _Fronts ("Windows light up", Float) = 0
         [Toggle(_LEAVES)] _Leaves ("Trees and lamps", Float) = 0
@@ -34,6 +37,8 @@ Shader "LilYpsi/City"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
+            Blend One [_Behind]
+            ZWrite [_Depth]
             HLSLPROGRAM
             #pragma target 3.0
             #pragma vertex vert
@@ -235,7 +240,8 @@ Shader "LilYpsi/City"
 
                 c += own;
                 c = BlendDistanceFog(c, i.clip);
-                return half4(c, 1);
+                // Glass: more like a mirror at a flat angle, and solid from far away.
+                return half4(c, _Solid < 1 ? saturate(_Solid + fresnel + distance(i.world, _WorldSpaceCameraPos) * 0.012) : 1);
             }
             ENDHLSL
         }

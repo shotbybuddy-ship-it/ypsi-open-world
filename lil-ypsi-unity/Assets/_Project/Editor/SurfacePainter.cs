@@ -7,14 +7,16 @@ namespace LilYpsi.EditorTools
 {
     /// <summary>
     /// Menu: Lil Ypsi > Paint Grass And Asphalt. Draws the ground: weathered asphalt with cracks and patches,
-    /// uneven grass, stained sidewalk slabs and worn road paint. Every picture repeats without a seam and has
+    /// uneven grass, stained sidewalk slabs and worn road paint. Asphalt and slabs are made from real photos. Every picture repeats without a seam and has
     /// a relief beside it. Run Dress The Materials afterwards.
     /// </summary>
     public static class SurfacePainter
     {
         const string Folder = "Assets/_Project/Materials/";
         /// <summary>Metres that one picture covers.</summary>
-        public const float GrassMetres = 14f, AsphaltMetres = 10f, PaintMetres = 3f;
+        public const float GrassMetres = 14f, AsphaltMetres = 8f, PaintMetres = 3f;
+        /// <summary>Slabs in one picture of the sidewalk.</summary>
+        public const int Slabs = 2;
 
         struct Spot
         {
@@ -38,11 +40,18 @@ namespace LilYpsi.EditorTools
             // Old Michigan asphalt: grey stones in worn tar, frost cracks, some of them sealed, and a few repairs.
             (float x, float y, float w, float h)[] repairs = { (0.09f, 0.58f, 0.21f, 0.31f), (0.61f, 0.12f, 0.30f, 0.16f), (0.44f, 0.71f, 0.10f, 0.22f) };
             Color tar = new(0.300f, 0.298f, 0.294f);
+            Photo plain = new("Asphalt010", 2, 0.8f, 0.8f), cracked = new("Asphalt011", 2, 0.8f, 0.85f), stony = new("Asphalt012", 2, 0.8f, 0.9f);
             Draw("Asphalt", 1024, 1.9f, (x, y, i, j) =>
             {
-                float wear = Noise.Tiling(x, y, 3, 5, 21), grain = Noise.Random(i, j, 5), stone = Noise.Tiling(x, y, 340, 1, 31), blotch = Noise.Tiling(x, y, 14, 3, 63);
-                float shade = 0.80f + wear * 0.26f + blotch * 0.14f + (grain - 0.5f) * 0.16f, height = stone * 0.55f + grain * 0.30f, smooth = 0.16f + stone * 0.06f;
-                if (stone > 0.80f) shade += 0.17f; else if (stone < 0.2f) shade -= 0.13f;
+                float wear = Noise.Tiling(x, y, 3, 5, 21), blotch = Noise.Tiling(x, y, 14, 3, 63);
+                // Three photos melt into each other: smooth, full of frost cracks, and worn down to the stones.
+                float cracks = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.47f, 0.56f, Noise.Tiling(x, y, 3, 4, 191))), stones = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.47f, 0.57f, Noise.Tiling(x, y, 4, 4, 193)));
+                var a = plain.At(x * 2f, y * 2f);
+                var b = cracked.At(y * 2f + 0.3f, 0.6f - x * 2f);
+                var c = stony.At(x * 2f + 0.4f, y * 2f + 0.1f);
+                Color photo = Color.Lerp(Color.Lerp(a.colour, c.colour, stones), b.colour, cracks);
+                float light = photo.grayscale, height = Mathf.Lerp(Mathf.Lerp(a.height, c.height, stones), b.height, cracks) * 1.3f, smooth = Mathf.Clamp(Mathf.Lerp(Mathf.Lerp(a.smooth, c.smooth, stones), b.smooth, cracks) * 0.75f, 0.05f, 0.4f);
+                float shade = (0.80f + wear * 0.26f + blotch * 0.14f) * Mathf.LerpUnclamped(1f, light, 1.25f);
 
                 foreach ((float left, float low, float w, float h) in repairs)
                 {
@@ -53,31 +62,30 @@ namespace LilYpsi.EditorTools
                     else { shade = shade * 0.35f + 0.42f; height = height * 0.6f + 0.25f; smooth = 0.22f; }
                 }
 
-                // Thin lines where two soft shapes meet wander like real cracks.
+                // Cracks filled with tar. The lines where two soft shapes meet wander like real ones.
                 float bend = (Noise.Tiling(x, y, 40, 3, 55) - 0.5f) * 0.05f;
-                float crack = Mathf.Abs(Noise.Tiling(x, y, 4, 5, 47) - 0.5f + bend), sealedCrack = Mathf.Abs(Noise.Tiling(x, y, 2, 3, 83) - 0.53f + bend * 0.5f);
+                float sealedCrack = Mathf.Abs(Noise.Tiling(x, y, 2, 3, 83) - 0.53f + bend * 0.5f);
                 float where = Noise.Tiling(x, y, 5, 2, 91);
-                if (crack < 0.0055f && where > 0.44f) { shade *= 0.38f; height -= 0.9f; smooth = 0.03f; }
-                else if (crack < 0.016f && where > 0.44f) shade *= 0.86f;
                 if (sealedCrack < 0.0050f && where < 0.56f) { shade = 0.30f; height = 0.65f; smooth = 0.42f; }
 
                 float oil = Mathf.Clamp01((Noise.Tiling(x, y, 9, 3, 101) - 0.67f) * 5f);
-                return new Spot { colour = tar * (shade * (1f - oil * 0.35f)), height = height, smooth = smooth + oil * 0.16f };
+                return new Spot { colour = tar * (Mathf.Max(shade, 0.12f) * (1f - oil * 0.35f)), height = height, smooth = smooth + oil * 0.16f };
             });
 
-            // One slab: across the walk, and 1.5 m along it.
+            // Slabs: across the walk, and 1.5 m along it each.
+            Photo cement = new("Concrete042A", 1, 0.8f, 0.3f);
             Color slab = new(0.565f, 0.550f, 0.520f);
-            Draw("SidewalkSlab", 512, 2.0f, (x, y, i, j) =>
+            Draw("SidewalkSlab", 1024, 2.0f, (x, along, i, j) =>
             {
-                float stain = Noise.Tiling(x, y, 3, 5, 121), grain = Noise.Random(i, j, 125), sand = Noise.Tiling(x, y, 120, 2, 127), moss = Noise.Tiling(x, y, 16, 3, 129);
+                float y = Mathf.Repeat(along * Slabs, 1f);
+                var real = cement.At(x, along);
+                float stain = Noise.Tiling(x, along, 3, 5, 121), moss = Noise.Tiling(x, along, 24, 3, 129);
                 float edge = Mathf.Min(y, 1f - y), side = Mathf.Min(x, 1f - x);
-                float shade = 0.84f + stain * 0.24f + (grain - 0.5f) * 0.10f + (sand - 0.5f) * 0.12f, height = 0.5f + sand * 0.25f + grain * 0.12f, smooth = 0.14f;
-                Color c = slab;
+                float shade = 0.84f + stain * 0.24f, height = 0.4f + real.height * 0.9f, smooth = Mathf.Clamp(real.smooth * 0.5f, 0.06f, 0.24f);
+                Color c = slab * Color.Lerp(Color.white, real.colour, 0.9f);
                 if (edge < 0.012f) { shade *= 0.40f; height = 0f; }
                 else if (edge < 0.05f || side < 0.05f) shade *= 0.90f;
-                if (side < 0.022f + moss * 0.03f) c = Color.Lerp(slab, new Color(0.33f, 0.34f, 0.24f), 0.55f);
-                float crack = Mathf.Abs(Noise.Tiling(x, y, 2, 6, 141) - 0.5f);
-                if (crack < 0.004f && stain > 0.42f) { shade *= 0.48f; height -= 0.4f; }
+                if (side < 0.022f + moss * 0.03f) c = Color.Lerp(c, new Color(0.33f, 0.34f, 0.24f), 0.55f);
                 if (Noise.Random(i / 9, j / 9, 151) > 0.9965f && Vector2.Distance(new(i % 9, j % 9), new(4f, 4f)) < 3.4f) shade *= 0.55f; // old chewing gum
                 return new Spot { colour = c * shade, height = height, smooth = smooth };
             });

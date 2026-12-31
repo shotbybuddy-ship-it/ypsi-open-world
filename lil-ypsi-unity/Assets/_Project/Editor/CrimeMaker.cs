@@ -397,42 +397,27 @@ namespace LilYpsi.EditorTools
             GameObject car = PrefabUtility.LoadPrefabContents("Assets/_Project/Prefabs/TestCar.prefab");
             car.name = "PoliceCar";
             Object.DestroyImmediate(car.GetComponent<PlayerCarInput>());
-            SedanMaker.Style style = SedanMaker.Cruiser;
-            Transform body = SedanMaker.Dress(car, style, SedanMaker.Load("PolicePaint", new Color(0.010f, 0.011f, 0.014f), 0.72f, coat: 0.9f), SedanMaker.Load("PoliceRim", new Color(0.10f, 0.10f, 0.105f), 0.45f, metal: 0.6f));
+            (Transform body, CarModel model) = SedanMaker.Dress(car, SedanMaker.Cruiser);
 
-            // White doors and roof, our own lettering, a push bar, a light bar and an aerial.
-            var white = new SolidShape();
-            foreach (int side in new[] { -1, 1 }) SedanMaker.Patch(white, side, 0.712f, -0.912f, z => z < -0.80f ? 0.10f : -0.215f, z => 0.335f, 0.0035f, 14, 9);
-            SedanMaker.RoofSheet(white, 1, 4, 0.005f, style);
+            // Our own lettering, laid on the doors.
             var shape = new SolidShape { colour = LandmarkSheet.At(Paint.Navy) };
-            foreach (int side in new[] { -1, 1 })
-            {
-                SignLetters.Write(shape, "YPD", new(side * 0.916f, 0.10f, 0.02f), 0.27f, 0.052f, Quaternion.Euler(0f, side * -90f, 0f));
-                SedanMaker.Patch(shape, side, 0.712f, -0.80f, _ => -0.130f, _ => -0.085f, 0.006f, 8, 1);
-            }
-            shape.colour = LandmarkSheet.At(Paint.Black);
-            shape.Box(new(0f, 0.915f, -0.3f), new(1.10f, 0.035f, 0.24f)); // foot of the light bar
-            shape.Box(new(0f, 0.965f, -0.3f), new(0.12f, 0.075f, 0.23f));
-            foreach (float x in new[] { -0.565f, 0.565f }) shape.Box(new(x, 0.945f, -0.3f), new(0.035f, 0.11f, 0.25f));
-            foreach (float x in new[] { -0.34f, 0.34f })
-            {
-                shape.Box(new(x, -0.02f, 2.150f), new(0.065f, 0.42f, 0.05f));
-                shape.Box(new(x, -0.14f, 2.08f), new(0.05f, 0.05f, 0.14f));
-            }
-            foreach (float y in new[] { -0.16f, 0f, 0.15f }) shape.Tube(new(-0.40f, y, 2.155f), new(0.40f, y, 2.155f), 0.022f, 0.022f, 8);
-            shape.Tube(new(0.35f, 0.38f, -1.62f), new(0.35f, 0.86f, -1.72f), 0.008f, 0.004f, 5, false);
-            shape.Box(new(-0.70f, 0.47f, 0.80f), new(0.05f, 0.09f, 0.09f)); // spotlight
-            Mesh doors = white.ToMesh("Police white"), marks = shape.ToMesh("Police marks"), left = Lamp("Red light", -1), right = Lamp("Blue light", 1);
-            MapFiles.SaveMeshes(new[] { doors, marks, left, right }, CarMeshes);
-            SedanMaker.Part(body, doors, SedanMaker.Load("PoliceWhite", new Color(0.62f, 0.62f, 0.60f), 0.62f, coat: 0.7f));
+            foreach (int side in new[] { -1, 1 }) SignLetters.Write(shape, "YPD", new(side, 0.115f, 0.06f), 0.23f, 0.044f, Quaternion.Euler(0f, side * -90f, 0f));
+            Mesh marks = shape.ToMesh("Police marks");
+            marks.vertices = marks.vertices.Select(v => new Vector3(Mathf.Sign(v.x) * (model.SideAt(v.x > 0f ? 1 : -1, v.y, v.z) + (Mathf.Abs(v.x) - 1f) * 0.3f), v.y, v.z)).ToArray();
+            marks.RecalculateBounds();
+            // The light bar of the model. Red is on the driver's side.
+            Mesh bar = model.ToMesh("Light bar", "Bar0", "Bar1"), left = model.ToMesh("Red light", "Bar2"), right = model.ToMesh("Blue light", "Bar3");
+            if (left.bounds.center.x > right.bounds.center.x) (left.name, right.name, left, right) = (right.name, left.name, right, left);
+            MapFiles.SaveMeshes(new[] { marks, bar, left, right }, CarMeshes);
             SedanMaker.Part(body, marks, LandmarkSheet.Plain);
+            SedanMaker.Part(body, bar, SedanMaker.Load("PoliceBar", new Color(0.05f, 0.05f, 0.055f), 0.5f));
             Material redOn = SedanMaker.Load("PoliceRedOn", new Color(1f, 0.1f, 0.08f), 0.8f, new Color(9f, 0.25f, 0.16f)), redOff = SedanMaker.Load("PoliceRedOff", new Color(0.13f, 0.006f, 0.006f), 0.85f);
             Material blueOn = SedanMaker.Load("PoliceBlueOn", new Color(0.15f, 0.3f, 1f), 0.8f, new Color(0.35f, 1.1f, 10f)), blueOff = SedanMaker.Load("PoliceBlueOff", new Color(0.006f, 0.014f, 0.13f), 0.85f);
             Renderer red = SedanMaker.Part(body, left, redOff), blue = SedanMaker.Part(body, right, blueOff);
             CityLight redBeam = SedanMaker.Light(body, "Red glow", new(-0.45f, 1.25f, -0.3f), Quaternion.identity, new Color(1f, 0.05f, 0.03f), 24f, 0f), blueBeam = SedanMaker.Light(body, "Blue glow", new(0.45f, 1.25f, -0.3f), Quaternion.identity, new Color(0.06f, 0.16f, 1f), 24f, 0f);
 
             AudioSource siren = car.AddComponent<AudioSource>();
-            (siren.playOnAwake, siren.spatialBlend, siren.volume, siren.minDistance, siren.maxDistance, siren.rolloffMode, siren.dopplerLevel) = (false, 1f, 0.3f, 8f, 160f, AudioRolloffMode.Linear, 0.4f);
+            (siren.playOnAwake, siren.spatialBlend, siren.volume, siren.minDistance, siren.maxDistance, siren.rolloffMode, siren.dopplerLevel) = (false, 1f, 0.42f, 9f, 190f, AudioRolloffMode.Linear, 0.4f);
             var engine = new SerializedObject(car.GetComponent<CarController>());
             engine.FindProperty("topSpeed").floatValue = 33f;
             engine.FindProperty("acceleration").floatValue = 8.5f;
@@ -442,14 +427,6 @@ namespace LilYpsi.EditorTools
             fields.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(car, CarPath);
             PrefabUtility.UnloadPrefabContents(car);
-
-            // Four lenses side by side.
-            static Mesh Lamp(string name, int side)
-            {
-                var lamp = new SolidShape();
-                for (int i = 0; i < 4; i++) lamp.Box(new(side * (0.115f + i * 0.118f), 0.966f, -0.3f), new(0.108f, 0.078f, 0.225f));
-                return lamp.ToMesh(name);
-            }
         }
 
         // ---- The scene ----

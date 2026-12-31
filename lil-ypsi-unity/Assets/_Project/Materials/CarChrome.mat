@@ -33,20 +33,24 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Behind: 0
     - _Bump: 1
     - _Coat: 0
+    - _Depth: 1
     - _Fronts: 0
     - _Leaves: 0
     - _Metallic: 0.95
+    - _Mixed: 0
     - _NightGlow: 0
     - _Patchy: 0
     - _PictureGlow: 0
     - _Relief: 0
-    - _Smoothness: 0.8
+    - _Smoothness: 0.7
+    - _Solid: 1
     - _Water: 0
     - _WorldMetres: 0
     m_Colors:
-    - _BaseColor: {r: 0.79773766, g: 0.80363095, b: 0.8094681, a: 1}
+    - _BaseColor: {r: 0.694361, g: 0.694361, b: 0.68721706, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _LampUv: {r: 2, g: 3, b: 0, a: 0}
   m_BuildTextureStacks: []

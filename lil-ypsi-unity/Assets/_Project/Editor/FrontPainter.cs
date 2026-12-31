@@ -9,12 +9,13 @@ namespace LilYpsi.EditorTools
 {
     /// <summary>
     /// Menu: Lil Ypsi > Paint Building Fronts. Draws BuildingFronts.png: brick and siding walls with
-    /// windows, doors and shop fronts in muted colours. All invented, with no names.
+    /// windows, doors and shop fronts in muted colours. Brick and concrete come from real photos. All invented, with no names.
     /// </summary>
     public static class FrontPainter
     {
         public const string Picture = "Assets/_Project/Materials/BuildingFronts.png";
-        const int W = FrontTiles.Width, H = FrontTiles.Height;
+        // Twice as fine as the numbers in FrontTiles. The Performance preset loads it at half size again.
+        const int Fine = 2, W = FrontTiles.Width * Fine, H = FrontTiles.Height * Fine, Size = FrontTiles.Size * Fine;
 
         static readonly Color Cream = Hex("D8D2C2"), Glass = Hex("2C3A44"), GlassLight = Hex("7D93A0"), Dark = Hex("23262A"), Steel = Hex("7B7F80"), Stone = Hex("B9B1A0");
         static readonly Color[] ShopWalls = { Hex("78473B"), Hex("5B3A31"), Hex("8B7459"), Hex("8A8780") };
@@ -26,15 +27,17 @@ namespace LilYpsi.EditorTools
 
         static Color[] pixels;
         static ReliefPicture relief;
+        static Photo oldBrick, longBrick, cement;
         static Random random;
         static int left, bottom; // corner of the piece being drawn
 
         [MenuItem("Lil Ypsi/Paint Building Fronts")]
         public static void Paint()
         {
-            pixels = new Color[FrontTiles.Size * FrontTiles.Size];
+            pixels = new Color[Size * Size];
             random = new Random(11);
-            relief = new ReliefPicture(FrontTiles.Size, false);
+            relief = new ReliefPicture(Size, false);
+            (oldBrick, longBrick, cement) = (new Photo("Bricks074", 2, 0.75f, 0.25f), new Photo("Bricks059", 4, 0.6f, 0.3f), new Photo("Concrete042A", 2, 0.6f, 0.5f));
 
             for (int i = 0; i < FrontTiles.ShopRows; i++) ShopRow(i, ShopWalls[i]);
             for (int i = 0; i < FrontTiles.HomeRows; i++) HomeRow(FrontTiles.ShopRows + i, HomeWalls[i], DoorPaint[i]);
@@ -52,15 +55,16 @@ namespace LilYpsi.EditorTools
             Begin(FrontTiles.Cap, FrontTiles.CapRow);
             Speckle(Hex("35363A"), 0.03f);
 
-            var picture = new Texture2D(FrontTiles.Size, FrontTiles.Size, TextureFormat.RGB24, false);
+            var picture = new Texture2D(Size, Size, TextureFormat.RGB24, false);
             picture.SetPixels(pixels);
             File.WriteAllBytes(Picture, picture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(picture);
             pixels = null;
-            relief.Save(Picture.Replace(".png", "Relief.png"), 0.42f);
+            relief.Save(Picture.Replace(".png", "Relief.png"), 0.42f, Size / 2);
             relief = null;
+            (oldBrick, longBrick, cement) = (null, null, null);
 
-            ReliefPicture.Import(Picture, FrontTiles.Size, false, false);
+            ReliefPicture.Import(Picture, Size, false, false, true);
             Debug.Log("[Fronts] Painted " + Picture);
         }
 
@@ -71,7 +75,7 @@ namespace LilYpsi.EditorTools
             {
                 Begin(column, row);
                 if (row == FrontTiles.ConcreteRow) Concrete(wall);
-                else Brick(wall);
+                else Brick(wall, row);
                 Weather(column != FrontTiles.Wall);
                 switch (column)
                 {
@@ -199,7 +203,7 @@ namespace LilYpsi.EditorTools
 
         static void Relief(int x, int y, float height, float smooth, float glass)
         {
-            int i = (bottom + y) * FrontTiles.Size + left + x;
+            int i = (bottom + y) * Size + left + x;
             (relief.height[i], relief.smooth[i], relief.glass[i]) = (height, smooth, glass);
         }
 
@@ -220,7 +224,7 @@ namespace LilYpsi.EditorTools
             for (int y = Mathf.Max(0, Mathf.RoundToInt(y0 * H)); y < Mathf.Min(H, Mathf.RoundToInt(y1 * H)); y++)
                 for (int x = Mathf.Max(0, Mathf.RoundToInt(x0 * W)); x < Mathf.Min(W, Mathf.RoundToInt(x1 * W)); x++)
                 {
-                    int i = (bottom + y) * FrontTiles.Size + left + x;
+                    int i = (bottom + y) * Size + left + x;
                     Color c = paint((float)x / W, (float)y / H, pixels[i]);
                     pixels[i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b));
                 }
@@ -254,31 +258,25 @@ namespace LilYpsi.EditorTools
                 return dx * dx + dy * dy < 1f ? colour : old;
             });
 
-        static void Brick(Color colour)
-        {
-            const int perRow = 14, course = 5;
-            int courses = H / course;
-            var shade = new float[(courses + 1) * perRow];
-            for (int i = 0; i < shade.Length; i++) shade[i] = 0.84f + (float)random.NextDouble() * 0.32f;
+        // The first and the last wall of a row meet the next piece without a seam, because the photos repeat.
+        static void Brick(Color colour, int row) =>
             Each(0f, 0f, 1f, 1f, (x, y, _) =>
             {
-                int py = Mathf.RoundToInt(y * H), row = py / course;
-                float along = x * perRow + (row % 2) * 0.5f;
-                bool joint = py % course == 0 || along - Mathf.Floor(along) < 0.07f;
-                float one = shade[row * perRow + Mathf.FloorToInt(along) % perRow], rough = (float)random.NextDouble();
-                Relief(Mathf.RoundToInt(x * W), py, joint ? -0.8f : one * 0.6f + rough * 0.25f, joint ? 0.04f : 0.10f, 0f);
-                return joint ? Color.Lerp(colour, Stone, 0.30f) * 0.80f : colour * ((one < 0.90f ? one * 0.72f : one) * (0.94f + rough * 0.12f)); // some burnt darker
+                var real = row == 2 ? longBrick.At(x * 2f, y * 2f) : oldBrick.At(x + row * 0.37f, y + row * 0.5f);
+                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), real.height * 1.7f, Mathf.Clamp(real.smooth * 0.4f, 0.04f, 0.16f), 0f);
+                Color c = real.colour;
+                return new Color(colour.r * c.r, colour.g * Mathf.Min(c.g, c.r * 1.15f), colour.b * Mathf.Min(c.b, c.r * 1.2f)); // no blue left of old paint
             });
-        }
 
         // Poured panels with thin joints and small round marks from the moulds.
         static void Concrete(Color colour)
         {
             Each(0f, 0f, 1f, 1f, (x, y, _) =>
             {
-                float cloudy = Noise.Tiling(x, y, 6, 4, 5), grain = (float)random.NextDouble() - 0.5f;
-                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), cloudy * 0.8f + grain * 0.2f, 0.13f, 0f);
-                return colour * (1f + (cloudy - 0.5f) * 0.30f + grain * 0.07f);
+                float cloudy = Noise.Tiling(x, y, 6, 4, 5);
+                var real = cement.At(x, y);
+                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), cloudy * 0.8f + real.height * 0.6f, Mathf.Clamp(real.smooth * 0.4f, 0.08f, 0.2f), 0f);
+                return colour * real.colour.grayscale * (1f + (cloudy - 0.5f) * 0.26f);
             });
             Box(0f, 0.985f, 1f, 1f, colour * 0.68f);
             Box(0f, 0.49f, 1f, 0.5f, colour * 0.8f);
@@ -289,27 +287,27 @@ namespace LilYpsi.EditorTools
 
         static void Siding(Color colour)
         {
-            const int board = 10;
+            const int board = 10 * Fine;
             Each(0f, 0f, 1f, 1f, (x, y, _) =>
             {
                 int at = Mathf.RoundToInt(y * H) % board;
-                float shade = at == board - 1 ? 0.68f : at == board - 2 ? 0.86f : 0.97f + 0.05f * at / board;
+                float shade = at >= board - Fine ? 0.68f : at >= board - 2 * Fine ? 0.86f : 0.97f + 0.05f * at / board;
                 float bare = Mathf.Clamp01((Noise.Tiling(x, y, 18, 4, 83) - 0.70f) * 9f); // peeling paint
-                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), at == board - 1 ? -0.4f : 1.1f - (float)at / board - bare * 0.3f, 0.16f - bare * 0.1f, 0f);
+                Relief(Mathf.RoundToInt(x * W), Mathf.RoundToInt(y * H), at >= board - Fine ? -0.4f : 1.1f - (float)at / board - bare * 0.3f, 0.16f - bare * 0.1f, 0f);
                 return Color.Lerp(colour, new Color(0.40f, 0.36f, 0.31f), bare * 0.6f) * (shade + (float)(random.NextDouble() - 0.5) * 0.03f);
             });
         }
 
         static void Shingles(Color colour)
         {
-            const int perRow = 16, course = 10;
+            const int perRow = 16, course = 10 * Fine;
             var shade = new float[(H / course + 1) * perRow];
             for (int i = 0; i < shade.Length; i++) shade[i] = 0.84f + (float)random.NextDouble() * 0.28f;
             Each(0f, 0f, 1f, 1f, (x, y, _) =>
             {
                 int py = Mathf.RoundToInt(y * H), row = py / course;
                 float along = x * perRow + (row % 2) * 0.5f;
-                bool joint = py % course == 0 || along - Mathf.Floor(along) < 0.06f;
+                bool joint = py % course < Fine || along - Mathf.Floor(along) < 0.06f;
                 float one = shade[row * perRow + Mathf.FloorToInt(along) % perRow], rough = (float)random.NextDouble();
                 Relief(Mathf.RoundToInt(x * W), py, joint ? 0f : 0.5f + 0.5f * (1f - (float)(py % course) / course) + rough * 0.3f, 0.09f, 0f);
                 return colour * (one * (joint ? 0.60f : 0.90f + rough * 0.2f));

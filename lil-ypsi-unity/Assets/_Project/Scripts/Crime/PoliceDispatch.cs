@@ -169,7 +169,7 @@ namespace LilYpsi.Crime
             foreach (PoliceCar car in cars)
             {
                 if (ready.Count >= needed) break;
-                if (car.OnDuty || !FindRoad(chasing > 0 ? 130f : 110f, chasing > 0 ? 260f : 330f, out Vector3 spot, out Vector2 way)) continue;
+                if (car.OnDuty || !FindRoad(110f, chasing > 0 ? 230f : 330f, out Vector3 spot, out Vector2 way)) continue;
                 car.PutAt(spot, way);
                 ready.Add(car);
             }
@@ -196,7 +196,7 @@ namespace LilYpsi.Crime
         bool FindRoad(float least, float most, out Vector3 spot, out Vector2 way)
         {
             Vector2 here = Gps.Flat(Suspect.position);
-            for (int i = 0; i < 14; i++)
+            for (int i = 0; i < 18; i++)
             {
                 RoadGraph.OnRoad on = Roads.Snap(here + UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(least, most));
                 spot = default;
@@ -209,7 +209,7 @@ namespace LilYpsi.Crime
                 if (streamer.ChunkAt(new Vector3(at.x, 0f, at.y)) is not MapChunk chunk || chunk.WaterAt(at, out _) || Array.Exists(chunk.bridges, b => b.IsNear(at, 6f))) continue;
                 spot = new Vector3(at.x, chunk.Surface(at), at.y);
                 if (Watched(spot)) continue;
-                if (LastKnown is Vector3 goal && !(Roads.Find(at, Gps.Flat(goal), way)?.Length < most * 2f)) continue; // close by air, but not by road
+                if (LastKnown is Vector3 goal && !(Roads.Find(at, Gps.Flat(goal), way)?.Length < most * 1.35f)) continue; // close by air, but not by road
                 if (Physics.OverlapBoxNonAlloc(spot + Vector3.up * 1.3f, new Vector3(1.1f, 0.6f, 2.4f), near, Quaternion.LookRotation(new Vector3(way.x, 0f, way.y)), ~0, QueryTriggerInteraction.Ignore) > 0) continue;
                 return true;
             }

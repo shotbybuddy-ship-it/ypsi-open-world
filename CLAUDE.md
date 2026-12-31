@@ -24,6 +24,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Phase 2D (December 31, 2026):** full city map, GPS on real roads with turn hints, Yber ride loop made strict, touch driving rebuilt, Jump button
 - [x] **Crime and police (December 31, 2026; the owner also calls this one "Phase 2C"):** house robberies, hot goods and fences, wanted stars, computer-driven YPD cars, the YPD yard on S Huron St, bail, breakout and the ankle monitor
 - [x] **Visual Glow-Up Pass 1 (December 31, 2026):** 24-hour day and night, gritty materials, new cars and trees, film colours per preset, and sound with its own settings
+- [x] **Real Asset Upgrade and YPD fix (December 31, 2026):** free (CC0) car models, photo textures and recorded sounds, cruisers that stay on the road, and chases that get harder per star
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -36,7 +37,8 @@ The owner locked the map's edges after Step 8. **Do not extend, shrink or move t
 **"San Andreas Urban Grit x GTA 6 Lighting":** the raw street grit of GTA San Andreas with the modern light and materials of GTA 6. A real, worn Midwest city. **Not** bright, tropical or pastel, and never the plain toy-block look.
 - Every visit starts at **4:30 PM, late afternoon, overcast**.
 - New things use the shader `LilYpsi/City`, with worn pictures and relief. No flat bright colours.
-- Our own designs only: no real car model, badge or logo.
+- No real car make, badge or logo. The two cars are generic CC0 models with our own paint and YPD lettering.
+- Outside assets must be CC0 or public domain, and go in `lil-ypsi-unity/ASSET_CREDITS.md`.
 
 ## Roadmap (locked in by the owner)
 The numbers are the owner's phases. "Phase 2" means item 2.
@@ -73,6 +75,38 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 
 *Our own note, from rule 6: jobs and robberies never name a real address, resident or business. House insides and owners are made up.*
 
+## Master Roadmap & FiveM RP Design Notes (from the owner, December 31, 2026)
+Ideas for later. **Nothing here is built yet.** One at a time, when the owner asks. The frozen map stays frozen.
+
+### Names: the "Lil-" brand
+Parody names, so nothing carries a real company's name or logo. Own lettering, own colours, never a copied logo.
+
+| In the game | For |
+|---|---|
+| **Lil-Yber** | the rideshare job (called "Yber" on screen now) |
+| **Lil-YATA** or **Lil-Ride** | the city bus (called "Ypsi Bus" now) |
+| **Lil-Bomber** | the breakfast place |
+| **Lil-Squeeze** | the squeeze-in burger place (Roy's now has its real name on it) |
+| **Lil-Bill's** | the drive-in |
+| **Lil-Fill** | the gas stations |
+
+### Gas: five Lil-Fill stations
+- One each at Washtenaw, Clark Rd, Ecorse Rd / E Michigan Ave, Grove Rd, and Downtown Central. So one in every corner of town and one in the middle. Pick the exact lots with the owner.
+- A fuel gauge on screen, pumps that cost cash, and a portable gas can for whoever runs dry.
+
+### Real places and honest work
+- **220 Pearl St Transit Center:** the bus driver job starts here.
+- **Bill's Drive-In, Roy's Squeeze Inn, The Bomber:** food jobs and deliveries.
+- **Depot Town and the Auto Heritage Museum:** the car dealership.
+- **Ypsi Food Co-op**, **Frog Island and Riverside Park** (events, meeting up), **Willow Run Airport** (cargo work).
+- Rule 6 still holds: landmarks may be named because the owner asked, but never show a real person, and never let a crime happen at a named real business.
+
+### Later FiveM phases
+1. **Character creator:** male and female, with faces, hair and clothes.
+2. **House robberies you walk through:** each one its own copy of a made-up inside, so players do not meet by accident.
+3. **Fighting:** fists and melee first, firearms after that.
+4. **Hood Red Zones:** Sycamore Meadows, parts of the South Side, parts of West Willow. Higher risk, higher pay. These are real neighborhoods with real people: the danger is made up for the game, the edges are ours, and screens never claim anything about the real place.
+
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
 2. **Never break working features.** Run the tests before and after every change.
@@ -88,6 +122,9 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 ```
 lil-ypsi-unity/Assets/
   Settings/              URP quality settings, one file per graphics preset (Balanced is "Mobile_RPAsset")
+  Audio/Real/            recorded sounds (CC0), see ASSET_CREDITS.md
+  Models/Vehicles/       the two car models (CC0)
+  Textures/Real/         photos of asphalt, concrete and brick (CC0). Only the painting scripts read them, they are not in the game itself
   _Project/              everything we make
     Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash) and WalletStore (where it is saved), GameSettings (preset, touch on/off, steering style and sensitivity) and SettingsStore, TouchDevice (is this a phone?)
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground), CityMap (the whole city as one small flat map)
@@ -97,9 +134,9 @@ lil-ypsi-unity/Assets/
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
-    Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots, Noises (siren and alarm)
+    Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots, the siren itself is in PoliceCar
     Scripts/World/       DayNight (sky, sun, moon), CityLight and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
-    Scripts/Sound/       SoundBank (all sounds), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
+    Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
     Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
     Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger
@@ -193,6 +230,8 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Stars** (`WantedLevel`): 1 for an alarm, 2 for finishing with the alarm on, ramming a cruiser, evading or a breakout, 3 for more trouble after a breakout or a long chase with three offences. While a cruiser sees the player the stars flash and nothing cools down. Out of sight: 14 s for each star. Seen again: it starts over.
 - **Trouble means:** off duty from Yber, no Yber, no bus. R in the car only puts it back where it was a moment ago, or R would be the way out of every chase.
 - **Cruisers** (`PoliceDispatch`, `PoliceCar`): three cars in all, two patrol around the player, one comes per star. They drive on `RoadGraph` with the ordinary `CarController`. A cruiser sees 95 m ahead in a cone and 20 m all around, never through walls. Cars that are far away or stuck are put on another road, only where the player is not looking. So is one whose way to a call is long: a single star cools off after 28 s, so the police must be there sooner (they need 5 to 20 s).
+- **Harder per star** (`PoliceCar`): on patrol a cruiser drives like the starter car's big brother. At 1, 2 and 3 stars top speed goes 36, 40, 44 m/s, pull 10, 11.5, 13, grip 1.35, 1.5, 1.65, and it brakes later for bends (`PoliceDriver.Nerve`). The player's car has 30, 7 and 1.2, so nobody gets away on a straight road: turn, and get out of sight. A test checks that every star is harder.
+- **Staying on the road:** the old drifting came from new routes that began in the opposite direction: one wide U-turn over the lawns. Now `PoliceDriver.TurnAround` does a turn in several moves between the curbs, and a patrol picks places that lie ahead (`Wander`). A cruiser on a call is only swapped as "late" when it has stopped getting closer.
 - Cruisers stop once they have a car that stands still. If they kept pushing, they would shove it free again.
 - **Busted:** 3 s nearly still next to a cruiser, or 1.6 s on foot. Hot goods gone, $25 for towing if there is that much, then the YPD yard: 60, 90 or 120 s, or bail for $75, $125 or $175.
 - **The yard** stands on an empty lot beside S Huron St, where the owner wants it, facing the street, with room at the curb. It is **our own made-up building**. The real police station is somewhere else (W Michigan Ave); do not mark it as well. Its size is in `JailManager`, and `CrimeMaker` builds to it.
@@ -200,7 +239,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Saving:** stars, hot goods, jail, monitor and shut doors go through `ICrimeStore` into PlayerPrefs, next to the cash. Reloading the page does not get anybody out of jail. The clocks wait while the game is paused.
 - **Real officers later:** make a class that follows `IPoliceUnit` and call `PoliceDispatch.Join`. It hears every `DispatchCall` (alarms, pings), what it sees counts, it can arrest, and one computer cruiser less is sent for each. `ICrime`, `IWanted`, `IDispatch` and `IJail` are what other systems should use. The server must work out loot, stars, arrests and bail itself.
 - **Lil Ypsi > Place The Crime Spots** (`CrimeMaker`) only reads the map. It picks the places and builds the yard and the police car. **Rebuild All Of Crime** does that, then the city map and the menus.
-- The siren and the alarm are made by code (`Noises`), there are no sound files.
+- The siren is a real American one: the slow wail on the way, the quick yelp when a cruiser is close and sees the player. It fades evenly to nothing at 190 m.
 - **Rebuild The YPD Yard** and **Rebuild The Police Car** change only the looks. Use those, because **Place The Crime Spots** picks all places again.
 - Tests: `CrimeRulesTests` (no game needed), `YpsiCrimeTests`, `YpsiCrimeReloadTests`, `YpsiPoliceTests`. Other tests run without police (`PoliceDispatch.Quiet`).
 
@@ -245,7 +284,10 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 
 ### Sound
 - **Why it was silent before:** the only sounds were the siren and the house alarm, so a normal drive had none. Phones also need a kind of press Unity does not listen for.
-- `SoundBank` makes every sound once with `AudioClip.Create(..., stream: false)` and one full `SetData` at 0. **Never use `OnAudioFilterRead`, streamed clips or audio mixer effects: they do not work in WebGL.**
+- **Recorded:** engine idle and rev, road noise, tyre screech, two crashes, siren (wail and yelp) and house alarm, in `Assets/Audio/Real/`. **Lil Ypsi > Set Up The Recorded Sounds** (`SoundSetup`) gives them the right settings (whole in memory, Decompress On Load) and fills `Resources/RealSounds.asset`. Run it after changing a file.
+- **Still made with sums:** the menu click, the Test Sound chime and the Yber chimes (`SoundBank`), with `AudioClip.Create(..., stream: false)` and one full `SetData` at 0.
+- `CarSounds` blends idle into rev and changes the pitch with speed and gear; the screech fades in with sliding and the handbrake.
+- **Never use `OnAudioFilterRead`, streamed clips or audio mixer effects: they do not work in WebGL.**
 - `Plugins/WebGL/SoundUnlock.jslib` wakes the browser's sound on pointerup, touchend, mousedown, click and keydown, and pauses it in a hidden tab. In the browser console, `lilYpsiSound.state()` must say `running` after the first press.
 - Sliders: Master 80, SFX & Driving 80, Sirens & Alarms 70, plus Mute All and Test Sound. A new sound must go through `Loudness` (`Follow` for one that keeps playing, `Of` for a single one), or the sliders do not reach it.
 - Exactly one `AudioListener` must be on. `GameSounds` checks this at the start.
@@ -253,9 +295,9 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ### The look
 - **Lil Ypsi > Rebuild The Whole Look** runs every step below in the right order. It takes a minute or two and never touches the map.
 - **`LilYpsi/City`** (`Materials/City.shader`) is the one shader for everything solid. Each painted picture has a `...Relief.png` beside it: bumps, shine, and where there is glass. **Dress The Materials** (`CityLook`) connects them; run it after painting or adding a material.
-- **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**.
+- **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**. Asphalt, sidewalk, brick and concrete start from the photos in `Textures/Real` (`Photo` reads them and takes out light and dark blotches, so the repeat does not show).
 - **Lil Ypsi > Set Daylight In This Scene** (`Daylight.cs`) sets the sun, sky, fog and shadows, and the web quality file `Settings/Mobile_RPAsset`.
-- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. There are two bodies in it: the starter beater (boxy, chrome bumpers, faded dark red, a grey door and rust) and the cruiser. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
+- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) dresses the car. `CarModel` fits a model to our wheels and splits it into paint, glass, lamps, tyres and so on; `CarPainter` paints it: the faded dark red beater with a grey door and rust, and the black and white YPD cruiser. It only changes looks. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
 - Trees and streetlights are planted by the slicer (`SceneryImporter`): about 180,000 trees and 11,500 lights in all. Woods and parks are real places; where each tree stands is made up. `SceneryDrawer` draws them in batches; do not turn them into separate objects. `TreeTrunks` gives every **tree** an invisible solid trunk, so cars and people stop at it. **Streetlights are not solid yet**, that comes with the breakaway poles in Phase 5. Trunks are on layer 9, which the camera ignores.
 - Trunks stand at least 1.8 m from the edge of the asphalt and poles 0.9 m (`SceneryImporter`). `YpsiClearRoadsTests` checks every one on the whole map.
 - **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.

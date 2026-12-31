@@ -52,6 +52,9 @@ namespace LilYpsi.Vehicles
         /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
         public float ForwardSpeed => Vector3.Dot(body.linearVelocity, transform.forward);
         public int WheelsOnGround { get; private set; }
+        public float TopSpeed => topSpeed;
+        public float Acceleration => acceleration;
+        public float Grip => grip;
         /// <summary>Below this height the car starts over. The map changes it, because lakes are at different heights.</summary>
         public float FallLimit { get => fallLimit; set => fallLimit = value; }
         /// <summary>Where the car goes when it starts over.</summary>
@@ -70,6 +73,9 @@ namespace LilYpsi.Vehicles
             for (int i = 0; i < 4; i++)
                 anchors[i] = wheels[i].localPosition + Vector3.up * (suspensionTravel * 0.67f);
         }
+
+        /// <summary>A stronger or weaker engine and tyres. The police use it: the more stars, the harder they drive.</summary>
+        public void Tune(float topSpeed, float acceleration, float grip) => (this.topSpeed, this.acceleration, this.grip) = (topSpeed, acceleration, grip);
 
         /// <param name="throttle">-1 (back) to 1 (forward)</param>
         /// <param name="steer">-1 (left) to 1 (right)</param>

@@ -33,6 +33,7 @@ namespace LilYpsi.EditorTools
                 UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
             }
             QualityMaker.Build();
+            SoundSetup.Run();
             PracticeScene.Dress();
             ScreenMaker.Build();
             Debug.Log("[Look] Everything rebuilt");
@@ -60,7 +61,7 @@ namespace LilYpsi.EditorTools
             Ground("Landmarks/LotAsphalt", "Asphalt", SurfacePainter.AsphaltMetres, new Color(1.08f, 1.08f, 1.08f), 0.9f, 0.45f);
             Ground("Grass", "Grass", SurfacePainter.GrassMetres, Color.white, 1f, 0.75f);
             Ground("ParkGrass", "Grass", SurfacePainter.GrassMetres, new Color(0.90f, 1.06f, 0.80f), 1f, 0.6f);
-            Ground("Sidewalk", "SidewalkSlab", 1f, Color.white, 0.9f, 0.5f);
+            Ground("Sidewalk", "SidewalkSlab", 1f, Color.white, 0.9f, 0.5f).SetTextureScale("_BaseMap", new Vector2(1f, 1f / SurfacePainter.Slabs));
             foreach ((string name, Color colour) in new[] { ("RoadPaint", new Color(0.84f, 0.62f, 0.16f)), ("CrosswalkPaint", new Color(0.80f, 0.79f, 0.75f)) })
             {
                 Material paint = Ground(name, "WornPaint", 1f, colour, 0.7f, 0.35f);

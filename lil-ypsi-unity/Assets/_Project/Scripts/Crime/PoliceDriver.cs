@@ -6,7 +6,8 @@ namespace LilYpsi.Crime
 {
     /// <summary>
     /// The hands and feet of a computer driver. It follows a route in the right lane and slows for corners,
-    /// or steers straight at a spot close by. When it gets nowhere it backs out, and says when that did not
+    /// or steers straight at a spot close by. When the route goes the other way it turns around in a few short
+    /// moves, forwards and backwards, so it stays on the road. When it gets nowhere it backs out, and says when that did not
     /// help either (Wedged), so the car can be put somewhere else.
     /// </summary>
     public class PoliceDriver
@@ -17,13 +18,19 @@ namespace LilYpsi.Crime
         readonly CarController car;
         readonly Transform body;
         float slow, backing, backSteer = 1f;
-        int tries;
+        const float Reversed = 110f, Straight = 35f, TurnSpeed = 4.5f, HalfRoad = 2.1f;
+        const int MostMoves = 9;
+
+        int tries, gear, moves; // gear: 0 driving normally, 1 and -1 turning around, forwards or backwards
         Vector2 stuckAt;
 
         public Route Route { get; private set; }
         public float Along { get; private set; }
         public float Left => Route == null ? 0f : Route.Length - Along;
-        public bool BackingUp => backing > 0f;
+        public bool BackingUp => backing > 0f || gear < 0;
+        public bool TurningAround => gear != 0;
+        /// <summary>How hard it takes corners. 1 for a quiet patrol, more in a chase.</summary>
+        public float Nerve { get; set; } = 1f;
         /// <summary>It tried to get free a few times, and could not.</summary>
         public bool Wedged => tries >= MostTries;
 
@@ -36,7 +43,7 @@ namespace LilYpsi.Crime
         public void Forget()
         {
             Take(null);
-            (slow, backing, tries) = (0f, 0f, 0);
+            (slow, backing, tries, gear, moves) = (0f, 0f, 0, 0, 0);
         }
 
         /// <summary>Drives on along the route.</summary>
@@ -47,6 +54,7 @@ namespace LilYpsi.Crime
             if (Route == null) { Stop(); return; }
             Vector2 here = Flat(body.position);
             Along = Route.Closest(here, Along - 15f, Along + 60f).at;
+            if (backing <= 0f && TurnAround(dt, here)) return;
             float speed = Mathf.Abs(car.ForwardSpeed), look = Along + 6f + speed * 0.55f;
             Vector2 way = WayAt(look), goal = Route.PointAt(look) + new Vector2(way.y, -way.x) * Lane;
 
@@ -56,11 +64,42 @@ namespace LilYpsi.Crime
             for (float d = 8f; d < 75f && Along + d < Route.Length; d += 9f)
             {
                 float bend = Vector2.Angle(now, WayAt(Along + d));
-                float there = Mathf.Lerp(most, 6.5f, bend / 75f);
-                allowed = Mathf.Min(allowed, Mathf.Sqrt(there * there + 2f * 5.5f * Mathf.Max(d - 6f, 0f)));
+                float there = Mathf.Lerp(most, (bend > 75f ? Mathf.Lerp(6.5f, 4.5f, (bend - 75f) / 60f) : 6.5f) * Nerve, bend / 75f);
+                allowed = Mathf.Min(allowed, Mathf.Sqrt(there * there + 2f * 5.5f * Nerve * Mathf.Max(d - 6f, 0f)));
             }
             allowed = Mathf.Min(allowed, Mathf.Sqrt(2f * 6f * Mathf.Max(Left - 3f, 0f)), Mathf.Sqrt(2f * 6f * Mathf.Max(room - 2f, 0f)));
             Steer(dt, goal, allowed, room < 5f);
+        }
+
+        // Turning around on an ordinary street takes more room than there is. So: left until the edge of the
+        // road, back the other way, and again, until the nose points along the route.
+        bool TurnAround(float dt, Vector2 here)
+        {
+            Vector2 way = WayAt(Along + 2f), nose = Flat(body.forward);
+            float off = Vector2.Angle(way, nose), speed = car.ForwardSpeed;
+            if (gear == 0)
+            {
+                if (off < Reversed) return false;
+                (gear, moves, slow) = (1, 0, 0f);
+            }
+            if (off < Straight) { gear = 0; return false; }
+            if (gear > 0 && speed > TurnSpeed + 1.5f) { car.SetInput(-1f, 0f, false); return true; } // first slow down
+
+            // Metres from the middle of the road, and whether this move takes it further out.
+            Vector2 side = new(way.y, -way.x);
+            float out1 = Vector2.Dot(here - Route.PointAt(Along), side), going = Vector2.Dot(nose, side) * gear;
+            slow = Mathf.Abs(speed) < 0.5f ? slow + dt : 0f;
+            if (out1 * going > 0f && Mathf.Abs(out1) > HalfRoad && speed * gear > -0.2f || slow > 1.1f)
+            {
+                (gear, slow) = (-gear, 0f);
+                if (++moves > MostMoves) { (gear, tries) = (0, MostTries); return false; } // no room at all: help
+            }
+            // Always round the same way, whichever way the wheels roll.
+            float turn = Vector2.SignedAngle(nose, way) > 0f ? -1f : 1f;
+            if (off > 165f) turn = -1f;
+            float push = Mathf.Abs(speed) > TurnSpeed * 0.7f && speed * gear > 0f ? 0f : gear * 0.8f;
+            car.SetInput(push, turn * gear, false);
+            return true;
         }
 
         Vector2 WayAt(float at)
@@ -71,7 +110,11 @@ namespace LilYpsi.Crime
         }
 
         /// <summary>Straight to a spot, without looking at roads.</summary>
-        public void Aim(float dt, Vector3 goal, float speed) => Steer(dt, Flat(goal), speed, false);
+        public void Aim(float dt, Vector3 goal, float speed)
+        {
+            gear = 0;
+            Steer(dt, Flat(goal), speed, false);
+        }
 
         public void Stop() => car.SetInput(0f, 0f, true);
 

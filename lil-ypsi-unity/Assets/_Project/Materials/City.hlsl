@@ -12,7 +12,7 @@ CBUFFER_START(UnityPerMaterial)
 float4 _BaseMap_ST;
 half4 _BaseColor, _EmissionColor;
 float4 _LampUv;
-half _Smoothness, _Metallic, _Bump, _Patchy, _WorldMetres, _NightGlow, _PictureGlow, _Coat, _Mixed;
+half _Smoothness, _Metallic, _Bump, _Patchy, _WorldMetres, _NightGlow, _PictureGlow, _Coat, _Mixed, _Solid;
 CBUFFER_END
 
 // Set by NightLights and DayNight for the whole city.

@@ -522,6 +522,30 @@ namespace LilYpsi.Tests
             yield return Until(() => Vector3.Distance(c.Position, spot) > 15f || !c.OnDuty, 30f, "it still waits");
         }
 
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator MoreStarsMeanAHarderChase()
+        {
+            yield return Until(() => Radio.Cars.Count(c => c.OnDuty) == 2, 5f, "no patrols");
+            Assert.AreEqual(33f, Radio.Cars[0].Car.TopSpeed, "a quiet patrol");
+            (float speed, float pull, float grip) before = (30f, 7f, 1.2f); // the player's own car
+            Offence[] steps = { Offence.HouseAlarm, Offence.AlarmedBurglary, Offence.Jailbreak };
+            for (int stars = 1; stars <= 3; stars++)
+            {
+                Wanted.Offend(steps[stars - 1], car.transform.position);
+                yield return Until(() => Wanted.Stars == stars && Radio.Cars.Any(c => c.Responding && c.Car.TopSpeed > before.speed), 3f, stars + " stars");
+                CarControllerOf(out (float speed, float pull, float grip) now);
+                Assert.That(now.speed > before.speed && now.pull > before.pull && now.grip > before.grip, $"{stars} stars: {now} after {before}");
+                before = now;
+            }
+
+            void CarControllerOf(out (float, float, float) now)
+            {
+                var chasing = Radio.Cars.First(c => c.Responding).Car;
+                now = (chasing.TopSpeed, chasing.Acceleration, chasing.Grip);
+            }
+        }
+
         /// <summary>A real player in a police car, as multiplayer will have them.</summary>
         class Officer : IPoliceUnit
         {

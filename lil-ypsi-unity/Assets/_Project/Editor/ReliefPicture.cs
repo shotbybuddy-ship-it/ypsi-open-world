@@ -21,7 +21,8 @@ namespace LilYpsi.EditorTools
             (height, smooth, glass) = (new float[size * size], new float[size * size], new float[size * size]);
         }
 
-        public void Save(string path, float strength)
+        /// <param name="most">The most dots across in the game, when that is less than what was painted.</param>
+        public void Save(string path, float strength, int most = 0)
         {
             var pixels = new Color32[size * size];
             for (int j = 0; j < size; j++)
@@ -35,7 +36,7 @@ namespace LilYpsi.EditorTools
             picture.SetPixels32(pixels);
             File.WriteAllBytes(path, picture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(picture);
-            Import(path, size, repeats, true);
+            Import(path, most > 0 ? most : size, repeats, true);
 
             static float Half(float slope) => Mathf.Clamp01(0.5f + 0.5f * slope);
         }
@@ -47,8 +48,8 @@ namespace LilYpsi.EditorTools
             return height[j * size + i];
         }
 
-        /// <summary>The settings for every painted picture. Reliefs are half as sharp in the Performance preset, to save memory on phones.</summary>
-        public static void Import(string path, int size, bool repeats, bool relief)
+        /// <summary>The settings for every painted picture. Reliefs are half as sharp in the Performance preset, to save memory on phones. So is a colour picture that is very big.</summary>
+        public static void Import(string path, int size, bool repeats, bool relief, bool big = false)
         {
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -59,7 +60,7 @@ namespace LilYpsi.EditorTools
             importer.wrapMode = repeats ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.sRGBTexture = !relief;
             importer.alphaSource = relief ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
-            importer.ignoreMipmapLimit = !relief;
+            importer.ignoreMipmapLimit = !relief && !big;
             importer.SaveAndReimport();
         }
     }

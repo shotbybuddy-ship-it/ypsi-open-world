@@ -158,12 +158,23 @@ namespace LilYpsi.Tests
             yield return null;
             yield return null;
             Assert.AreEqual(0f, sounds.EngineVolume);
-            foreach (AudioClip clip in new[] { SoundBank.Idle, SoundBank.Rev, SoundBank.Road, SoundBank.Screech, SoundBank.Crash, SoundBank.Click, SoundBank.Test, SoundBank.Offer, SoundBank.Pickup, SoundBank.Payout })
+            foreach (AudioClip clip in new[] { SoundBank.Idle, SoundBank.Rev, SoundBank.Road, SoundBank.Screech, SoundBank.Crash, SoundBank.Wail, SoundBank.Yelp, SoundBank.Alarm, SoundBank.Click, SoundBank.Test, SoundBank.Offer, SoundBank.Pickup, SoundBank.Payout })
             {
                 var wave = new float[clip.samples * clip.channels];
                 Assert.IsTrue(clip.GetData(wave, 0));
                 float top = wave.Max(Mathf.Abs);
                 Assert.That(top, Is.InRange(0.1f, 1f), clip.name);
+            }
+            // The recordings: whole in memory, and no jump where a loop starts again.
+            foreach (AudioClip clip in new[] { SoundBank.Idle, SoundBank.Rev, SoundBank.Road, SoundBank.Screech, SoundBank.Wail, SoundBank.Yelp, SoundBank.Alarm })
+            {
+                StringAssert.StartsWith("Assets/Audio/Real/", UnityEditor.AssetDatabase.GetAssetPath(clip));
+                Assert.AreEqual(AudioClipLoadType.DecompressOnLoad, clip.loadType, clip.name);
+                var wave = new float[clip.samples];
+                clip.GetData(wave, 0);
+                float step = 0f;
+                for (int i = 1; i < wave.Length; i++) step = Mathf.Max(step, Mathf.Abs(wave[i] - wave[i - 1]));
+                Assert.LessOrEqual(Mathf.Abs(wave[0] - wave[^1]), step, clip.name + " clicks");
             }
         }
 

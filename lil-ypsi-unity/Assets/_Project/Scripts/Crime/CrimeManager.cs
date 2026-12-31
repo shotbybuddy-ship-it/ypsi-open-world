@@ -62,7 +62,7 @@ namespace LilYpsi.Crime
             Heist.GaveUp += () => { if (!jail.Arriving && !caught) Said?.Invoke("You left the door. Hold E until the lock opens.", false); };
             rob = new GetInAndOut.Offer { word = "Rob", order = 2, accept = Begin };
             sell = new GetInAndOut.Offer { word = "Sell", order = 2, accept = Sell };
-            alarm.clip = Noises.Alarm;
+            alarm.clip = LilYpsi.Sound.SoundBank.Alarm;
             alarm.loop = true;
             LilYpsi.Sound.Loudness.Follow(alarm, LilYpsi.Sound.Channel.Sirens);
 

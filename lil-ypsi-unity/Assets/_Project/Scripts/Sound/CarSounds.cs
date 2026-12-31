@@ -60,15 +60,15 @@ namespace LilYpsi.Sound
             load = Mathf.MoveTowards(load, Mathf.Clamp01(pull / 4f), dt * 3f);
 
             float high = Mathf.InverseLerp(0.15f, 0.55f, turns);
-            Set(idle, (1f - high) * 0.34f * loud, 0.9f + turns * 1.3f);
-            Set(rev, high * (0.20f + 0.16f * load) * loud, 0.55f + turns * 0.95f);
-            Set(road, Mathf.InverseLerp(3f, 28f, speed) * 0.26f * loud, 0.8f + speed * 0.014f);
+            Set(idle, (1f - high) * 0.42f * loud, 0.88f + turns * 0.9f);
+            Set(rev, high * (0.32f + 0.22f * load) * loud, 0.62f + turns * 0.72f);
+            Set(road, Mathf.InverseLerp(3f, 28f, speed) * 0.26f * loud, 0.85f + speed * 0.010f);
 
             Vector3 way = body.linearVelocity;
             float sideways = Mathf.Abs(Vector3.Dot(way, car.transform.right));
             float wants = car.WheelsOnGround < 2 ? 0f : Mathf.Max(Mathf.InverseLerp(1.4f, 4.5f, sideways), car.Braking && speed > 9f ? 0.45f : 0f);
             slide = Mathf.MoveTowards(slide, wants, dt * (wants > slide ? 9f : 5f));
-            Set(screech, slide * 0.30f * loud, 0.9f + slide * 0.2f);
+            Set(screech, slide * 0.20f * loud, 0.92f + slide * 0.14f);
         }
 
         // Only when it changed: every change is a message to the browser.
