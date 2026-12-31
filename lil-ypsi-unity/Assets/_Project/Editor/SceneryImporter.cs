@@ -120,7 +120,7 @@ namespace LilYpsi.EditorTools
                 float path = walk.EdgeDistance(p);
                 if (path < fromWalk || path > NearSidewalk) return false;
                 if (crossing.EdgeDistance(p) < 1.5f || door.EdgeDistance(p) < fromDoor - 1f) return false;
-                if (LandmarkImporter.Landmarks.Any(l => Vector2.Distance(l.at, p) < l.room)) return false;
+                if (DinerMaker.NeedsRoom(p) || LandmarkImporter.Landmarks.Any(l => Vector2.Distance(l.at, p) < l.room)) return false;
                 if (ground.Road(p) < GroundHeights.WaterLevel + 2f || ground.Bridges.Any(b => b.IsNear(p, 5f, out _))) return false;
                 foreach (RoadFinder.Piece w in wall.Near(p))
                 {

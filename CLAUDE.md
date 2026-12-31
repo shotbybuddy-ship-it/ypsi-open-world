@@ -15,7 +15,9 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Step 3:** all 1,556 real buildings
 - [x] **Step 4:** Water Tower and Signal Tower, hills, the Huron River, road bridges, and walking
 - [x] **Step 5:** mouse look, real sidewalks and crosswalks, and made-up building fronts and roofs
-- [ ] **Later (order not decided):** people and traffic, trees, the railroad, UI, multiplayer servers, more cities
+- [x] **Step 6:** new look (muted fronts, turf and asphalt, sedan with brake lights, trees, streetlights, softer daylight) and the first two diners
+- [ ] **Landmarks:** one at a time, from the checklist in `lil-ypsi-unity/LANDMARKS.md`
+- [ ] **Later (order not decided):** people and traffic, the railroad, UI, multiplayer servers, more cities
 
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
@@ -23,7 +25,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 3. **Never edit or delete the live web game** (`index.html`, `src/`, `data/`, `assets/`). Unity may read or copy `data/`, never write to it.
 4. **Explain in simple terms.** The owner is not a coder: plain English, exact things to click, and do the work for them where possible.
 5. Do not push to or merge into `main` without asking. That is what publishes the live site.
-6. Streets, building outlines, the river and the railroad are real. Shop names, building fronts, people and traffic are made up. Never imply anything about a real address.
+6. Streets, building outlines, the river and the railroad are real. Shop names, building fronts, people and traffic are made up. Never imply anything about a real address. **Exception:** landmarks the owner asked for by name (see `LANDMARKS.md`) may show their real name, in our own plain lettering and never a copied logo.
 
 ## Unity project (`lil-ypsi-unity/`)
 - **Unity 6.7 LTS, version 6000.7.1f1**, Universal 3D (URP 17.7), new Input System only. Open it with this exact version.
@@ -34,15 +36,15 @@ lil-ypsi-unity/Assets/
   Settings/              URP quality settings (web uses "Mobile")
   _Project/              everything we make
     Scripts/Core/        shared game code (empty so far)
-    Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders, RoofPlan, FrontTiles, AdaptiveGrid (ground)
+    Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders, RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground)
     Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
-    Scripts/Vehicles/    CarController: springs, engine, brakes, grip
+    Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint), FollowCamera (stays out of walls), MouseLook
     Scripts/UI/          (empty so far)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no
-    Prefabs/             TestCar, Person, and YpsiGround, YpsiWalks, YpsiBuildings, YpsiLandmarks (made by the importers)
+    Prefabs/             TestCar, Person, and YpsiGround, YpsiWalks, YpsiBuildings, YpsiScenery, YpsiLandmarks, YpsiDiners (made by the importers)
     Data/Ypsi/           road and building data and meshes, made by the importers. One folder per city.
-    Materials/           plain colours, BuildingFronts.png (painted by a script), sidewalk slabs
+    Materials/           pictures painted by scripts (fronts, grass, asphalt, landmark surfaces), sky, plain colours
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
     Editor/              the "Lil Ypsi" menu: map importers, web build
     Tests/PlayMode/      automatic drive tests
@@ -52,7 +54,7 @@ lil-ypsi-unity/Assets/
 - Game code is in the `LilYpsi` assembly. Add new package references to `Scripts/LilYpsi.asmdef`.
 
 ### Importing the map
-- Unity menu **Lil Ypsi > Import Whole Ypsi Map** runs all five importers (about 20 seconds). They read the web game's files and never write to them. Do not edit `Data/Ypsi/` or the Ypsi prefabs by hand.
+- Unity menu **Lil Ypsi > Import Whole Ypsi Map** runs all seven importers. They read the web game's files and never write to them. Do not edit `Data/Ypsi/` or the Ypsi prefabs by hand.
 - If you change the ground, run the whole import: roads, sidewalks, buildings and landmarks all stand on it.
 
 ### Ground, river and bridges
@@ -86,6 +88,17 @@ lil-ypsi-unity/Assets/
 - **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`.
 - Other landmarks (Depot, Freighthouse, Thompson Block and so on) look like ordinary buildings, not like the real ones.
 
+### The look
+- **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**.
+- **Lil Ypsi > Set Daylight In This Scene** (`Daylight.cs`) sets the sun, sky, fog and shadows, and the web quality file `Settings/Mobile_RPAsset`.
+- **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
+- **Lil Ypsi > Plant Trees And Streetlights** (`SceneryImporter`) puts about 2,850 trees and 730 streetlights beside streets with a sidewalk. Their places are made up. They have **no colliders**, so cars pass through them. `SceneryDrawer` draws them in batches; do not turn them into separate objects, that would be slow in the browser.
+- **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.
+
+### Diners
+- **Lil Ypsi > Build The Diners** (`DinerMaker`) makes Roy's Squeeze Inn and the Chick-Inn with their lots. `SignLetters` is our own lettering.
+- The Chick-Inn is at its real corner, at the north end of Prospect St. Roy's is a **stand-in spot**: its real address is east of our map, so it is on an open lot on E Michigan Ave.
+
 ### Controls
 - **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped).
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car), R start over in the car.
@@ -93,7 +106,7 @@ lil-ypsi-unity/Assets/
 - Arrow keys work too.
 
 ### Web build
-- Unity menu **Lil Ypsi > Build Web Version** makes `lil-ypsi-unity/Builds/Web` (not saved in Git). The first build takes about 7 minutes.
+- Unity menu **Lil Ypsi > Build Web Version** makes `lil-ypsi-unity/Builds/Web` (not saved in Git). The first build takes about 7 minutes, later ones about 4.
 - It needs a web server to run; double-clicking `index.html` will not work. It is **not published anywhere yet**.
 - Brotli compression with the **decompression fallback on**, because GitHub Pages cannot send the header Brotli needs.
 - Engine code stripping on, managed stripping Medium. If something works in the editor but not in the browser, suspect stripping first.

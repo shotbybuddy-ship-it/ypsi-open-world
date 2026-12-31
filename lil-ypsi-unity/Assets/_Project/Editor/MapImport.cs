@@ -14,6 +14,7 @@ namespace LilYpsi.EditorTools
             BuildingImporter.Import();
             SceneryImporter.Import();
             LandmarkImporter.Import();
+            DinerMaker.Import();
         }
     }
 }
