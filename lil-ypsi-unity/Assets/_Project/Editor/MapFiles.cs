@@ -27,6 +27,21 @@ namespace LilYpsi.EditorTools
             return points;
         }
 
+        /// <summary>Replaces a file of generated meshes.</summary>
+        public static void SaveMeshes(IEnumerable<Mesh> meshes, string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.DeleteAsset(path);
+            bool first = true;
+            foreach (Mesh mesh in meshes)
+            {
+                if (first) AssetDatabase.CreateAsset(mesh, path);
+                else AssetDatabase.AddObjectToAsset(mesh, path);
+                first = false;
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Saves an asset. Updating in place keeps the links from scenes.</summary>
         public static void Save(Object fresh, string path)
         {

@@ -28,9 +28,7 @@ namespace LilYpsi.EditorTools
             int count = city.buildings.Length;
 
             List<Mesh> meshes = BuildingMeshBuilder.Build(city);
-            AssetDatabase.DeleteAsset(MeshPath);
-            AssetDatabase.CreateAsset(meshes[0], MeshPath);
-            foreach (Mesh mesh in meshes.Skip(1)) AssetDatabase.AddObjectToAsset(mesh, MeshPath);
+            MapFiles.SaveMeshes(meshes, MeshPath);
             MapFiles.Save(city, DataPath);
             AssetDatabase.SaveAssets();
             SavePrefab(meshes);
