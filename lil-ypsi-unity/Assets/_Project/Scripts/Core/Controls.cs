@@ -25,6 +25,11 @@ namespace LilYpsi.Core
         /// <summary>E: get in, get out, take the bus.</summary>
         public static readonly InputAction Use = Button(play, "Use", "<Keyboard>/e", "<Gamepad>/buttonNorth");
         public static readonly InputAction StartOver = Button(play, "Start over", "<Keyboard>/r", "<Gamepad>/select");
+        /// <summary>Y: go on and off duty as a Yber driver.</summary>
+        public static readonly InputAction Yber = Button(play, "Yber", "<Keyboard>/y", "<Gamepad>/dpad/up");
+        public static readonly InputAction AcceptRide = Button(play, "Accept ride", "<Keyboard>/f", "<Gamepad>/dpad/right");
+        /// <summary>N: no to an offer, or cancel the ride. Far from the driving keys on purpose.</summary>
+        public static readonly InputAction RefuseRide = Button(play, "Refuse ride", "<Keyboard>/n", "<Gamepad>/dpad/left");
         /// <summary>Looking around with a stick. The mouse has its own rules, see MouseLook.</summary>
         public static readonly InputAction Look = play.AddAction("Look", InputActionType.Value, "<Gamepad>/rightStick");
 

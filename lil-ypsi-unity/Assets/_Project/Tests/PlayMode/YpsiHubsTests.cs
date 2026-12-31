@@ -348,11 +348,13 @@ namespace LilYpsi.Tests
             Assert.IsTrue(picker.Open);
             Assert.IsFalse(Object.FindAnyObjectByType<GetInAndOut>().Walking);
 
-            // Two steps with the arrows and Enter, as a controller would.
-            yield return Hold(0.1f, Key.RightArrow);
-            yield return Hold(0.1f);
-            yield return Hold(0.1f, Key.RightArrow);
-            yield return Hold(0.1f);
+            // To the third card with the arrows and Enter, as a controller would.
+            int columns = Object.FindAnyObjectByType<PickerLayout>().Columns;
+            for (int i = 0; i < (columns == 2 ? 1 : 2); i++)
+            {
+                yield return Hold(0.1f, columns == 3 ? Key.RightArrow : Key.DownArrow);
+                yield return Hold(0.1f);
+            }
             yield return Hold(0.1f, Key.Enter);
             Press();
             yield return MapToLoad();

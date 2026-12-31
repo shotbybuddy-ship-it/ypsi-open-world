@@ -14,6 +14,7 @@ namespace LilYpsi.EditorTools
         [MenuItem("Lil Ypsi/Build Web Version")]
         public static void Build()
         {
+            PlayerSettings.WebGL.template = "PROJECT:LilYpsi"; // our own page, Assets/WebGLTemplates: the game fills the window
             var options = new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),

@@ -15,7 +15,10 @@ namespace LilYpsi.UI
     {
         [SerializeField] ChunkStreamer streamer;
         [SerializeField] BusStops bus;
-        [Tooltip("Cash and minimap. Hidden until the game starts.")]
+        [SerializeField] Wallet wallet;
+        [Tooltip("The line under the cards.")]
+        [SerializeField] Text start;
+        [Tooltip("Cash, Yber and minimap. Hidden until the game starts.")]
         [SerializeField] CanvasGroup hud;
 
         const float FadeTime = 0.6f;
@@ -33,6 +36,7 @@ namespace LilYpsi.UI
         {
             // Nobody drives off before picking, not even while the map is still loading.
             Controls.SetMenu(this, Waiting);
+            if (wallet.Returning) start.text = $"Welcome back! You have ${wallet.Cash:N0} and your old beater car. Drive for Yber (Y) to earn more.";
             for (int i = 0; i < buttons.Length; i++)
             {
                 CityHubs.Hub hub = bus.Hubs[i];
@@ -48,6 +52,7 @@ namespace LilYpsi.UI
             if (Waiting && !Open && streamer.Manifest != null && !streamer.Covered) SetOpen(true);
             base.Update();
             float goal = Waiting || streamer.Covered ? 0f : 1f;
+            hud.interactable = hud.blocksRaycasts = goal > 0f; // the Yber buttons
             if (hud.alpha != goal) hud.alpha = Mathf.MoveTowards(hud.alpha, goal, Time.unscaledDeltaTime / FadeTime);
         }
 

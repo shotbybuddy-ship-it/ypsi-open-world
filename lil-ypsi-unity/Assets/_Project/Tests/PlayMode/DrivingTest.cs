@@ -27,6 +27,8 @@ namespace LilYpsi.Tests
         protected virtual float MapNeeded => 0f;
         /// <summary>Leave the neighborhood picker open. Other tests skip it and start on Cross St.</summary>
         protected virtual bool KeepPicker => false;
+        /// <summary>What the wallet finds when the scene opens. Empty, like a first visit.</summary>
+        protected virtual IWalletStore Savings => new MemoryWalletStore();
         protected ChunkStreamer streamer;
 
         [UnitySetUp]
@@ -39,6 +41,7 @@ namespace LilYpsi.Tests
 #endif
             keyboard = InputSystem.AddDevice<Keyboard>();
             Permissions.Grant(Role.Player);
+            Wallet.Store = Savings; // never the real savings of whoever runs the tests
             yield return SceneManager.LoadSceneAsync(SceneName);
             car = Object.FindAnyObjectByType<CarController>();
             body = car.GetComponent<Rigidbody>();
@@ -90,10 +93,13 @@ namespace LilYpsi.Tests
         }
 
         /// <summary>A picture of the game with its menus and texts on it.</summary>
-        protected static void PhotoOfScreen(string name)
+        protected static void PhotoOfScreen(string name) => InWindow(1280, 720, () => Photo(name));
+
+        /// <summary>Does something while the screen has another size.</summary>
+        protected static void InWindow(int width, int height, System.Action look)
         {
             Canvas[] screens = Object.FindObjectsByType<Canvas>().Where(c => c.isRootCanvas).ToArray();
-            var target = new RenderTexture(1280, 720, 24);
+            var target = new RenderTexture(width, height, 24);
             Camera.main.targetTexture = target; // so the menus get the size of the picture
             foreach (Canvas c in screens)
             {
@@ -102,25 +108,28 @@ namespace LilYpsi.Tests
                 c.planeDistance = 0.6f;
             }
             Canvas.ForceUpdateCanvases();
-            Photo(name);
+            // Layouts that follow the window need to hear about it.
+            foreach (PickerLayout layout in Object.FindObjectsByType<PickerLayout>()) layout.SendMessage("LateUpdate");
+            Canvas.ForceUpdateCanvases();
+            look();
             Camera.main.targetTexture = null;
             foreach (Canvas c in screens) c.renderMode = RenderMode.ScreenSpaceOverlay;
         }
 
         // Saves a picture only when LILYPSI_PHOTO_DIR is set.
-        protected static void Photo(string name, Camera cam = null)
+        protected static void Photo(string name, Camera cam = null, int width = 1280, int height = 720)
         {
             string folder = System.Environment.GetEnvironmentVariable("LILYPSI_PHOTO_DIR");
             if (string.IsNullOrEmpty(folder)) return;
-            var target = new RenderTexture(1280, 720, 24);
+            var target = new RenderTexture(width, height, 24);
             if (cam == null) cam = Camera.main;
             cam.targetTexture = target;
             if (Object.FindAnyObjectByType<SceneryDrawer>() is SceneryDrawer scenery) scenery.Draw(cam);
             cam.Render();
             cam.targetTexture = null;
             RenderTexture.active = target;
-            var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             RenderTexture.active = null;
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
         }

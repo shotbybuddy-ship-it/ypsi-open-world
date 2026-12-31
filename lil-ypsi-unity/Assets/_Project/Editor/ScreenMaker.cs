@@ -2,12 +2,14 @@ using System;
 using System.IO;
 using System.Linq;
 using LilYpsi.Core;
+using LilYpsi.Jobs;
 using LilYpsi.MapData;
 using LilYpsi.People;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.Travel;
 using LilYpsi.UI;
+using LilYpsi.Vehicles;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -24,7 +26,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "HUD", "Bus menu", "Spawn picker", "YpsiBusStops" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Spawn picker", "YpsiBusStops" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -35,7 +37,7 @@ namespace LilYpsi.EditorTools
         {
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             round = Icon("Round", 32, 10f, p => (Shapes.Box(p, Vector2.zero, Vector2.one * 0.98f, 0.6f), Color.white));
-            Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus);
+            Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin);
 
             EditorSceneManager.OpenScene(ScenePath);
             foreach (GameObject old in EditorSceneManager.GetActiveScene().GetRootGameObjects().Where(o => Mine.Contains(o.name))) Object.DestroyImmediate(old);
@@ -50,14 +52,25 @@ namespace LilYpsi.EditorTools
             BusMenu menu = MakeBusMenu(city.hubs.Length, busIcon);
             Set(bus, ("city", city), ("streamer", streamer), ("player", player), ("wallet", wallet), ("menu", menu));
 
-            CanvasGroup hud = MakeHud(streamer, player, bus, wallet, city.hubs.Length, arrow, busIcon);
-            MakePicker(streamer, bus, hud, city.hubs.Length);
+            YberJobs yber = YberMaker.AddToScene();
+            Set(yber, ("streamer", streamer), ("player", player), ("car", Object.FindAnyObjectByType<CarController>()), ("wallet", wallet));
+
+            CanvasGroup hud = MakeHud(streamer, player, bus, yber, wallet, city.hubs.Length, arrow, busIcon, pin);
+            MakePicker(streamer, bus, wallet, hud, city.hubs.Length);
+            foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
+                if (scaler.name != "Spawn picker") FitNarrow(scaler);
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
             hint.GetComponent<Text>().text = "T  Jump around the map (Admin)";
             EditorUtility.SetDirty(hint.GetComponent<Text>());
             Set(jump, ("hint", hint));
+            GameObject useHint = GameObject.Find("Hint");
+            if (useHint.GetComponent<RaiseWhenNarrow>() == null) useHint.AddComponent<RaiseWhenNarrow>();
+            // Below the Yber button, which reaches the middle in a narrow window.
+            var mouseHint = GameObject.Find("Mouse hint").GetComponent<RectTransform>();
+            mouseHint.anchoredPosition = new Vector2(0f, -72f);
+            EditorUtility.SetDirty(mouseHint);
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveOpenScenes();
@@ -66,9 +79,9 @@ namespace LilYpsi.EditorTools
 
         // ---- The three screens ----
 
-        static CanvasGroup MakeHud(ChunkStreamer streamer, GetInAndOut player, BusStops bus, Wallet wallet, int hubs, Sprite arrow, Sprite busIcon)
+        static CanvasGroup MakeHud(ChunkStreamer streamer, GetInAndOut player, BusStops bus, YberJobs yber, Wallet wallet, int hubs, Sprite arrow, Sprite busIcon, Sprite pinIcon)
         {
-            Transform screen = Screen("HUD", 4, false);
+            Transform screen = Screen("HUD", 4, true);
             var group = screen.gameObject.AddComponent<CanvasGroup>();
             group.interactable = group.blocksRaycasts = false;
 
@@ -79,6 +92,8 @@ namespace LilYpsi.EditorTools
             Put(change.rectTransform, new(1f, 0f), new(1f, 1f), new(-8f, -4f), new(132f, 30f));
             Shade(change);
             Set(purse.gameObject.AddComponent<CashHud>(), ("wallet", wallet), ("cash", cash), ("change", change));
+
+            MakeYber(screen, yber);
 
             RectTransform frame = Box(screen, "Minimap", Vector2.zero, new(22f, 22f), new(268f, 188f), new Color(0.02f, 0.03f, 0.045f, 0.92f));
             // A canvas of its own: when the map turns, only the map is worked out again and not every text.
@@ -96,6 +111,9 @@ namespace LilYpsi.EditorTools
                 icon.rectTransform.sizeDelta = Vector2.one * 23f;
                 return icon.rectTransform;
             }).ToArray();
+            Image pin = Picture(window, "Yber pin", pinIcon, Color.white);
+            pin.rectTransform.sizeDelta = Vector2.one * 30f;
+            pin.gameObject.SetActive(false);
             Image me = Picture(window, "Arrow", arrow, Color.white);
             me.rectTransform.sizeDelta = Vector2.one * 25f;
             Image north = Picture(window, "North", round, new Color(0.02f, 0.03f, 0.045f, 0.9f));
@@ -104,26 +122,66 @@ namespace LilYpsi.EditorTools
             Fill(Words(north.transform, "N", "N", 14, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
             var minimap = frame.gameObject.AddComponent<Minimap>();
-            Set(minimap, ("streamer", streamer), ("player", player), ("bus", bus), ("eye", Camera.main.transform), ("window", window), ("arrow", me.rectTransform), ("north", north.rectTransform), ("map", map));
+            Set(minimap, ("streamer", streamer), ("player", player), ("bus", bus), ("yber", yber), ("pin", pin), ("eye", Camera.main.transform), ("window", window), ("arrow", me.rectTransform), ("north", north.rectTransform), ("map", map));
             SetList(minimap, "stops", stops);
             return group;
         }
 
-        static void MakePicker(ChunkStreamer streamer, BusStops bus, CanvasGroup hud, int hubs)
+        // The duty button beside the cash, and the card under them.
+        static void MakeYber(Transform screen, YberJobs jobs)
+        {
+            Button duty = MakeButton(screen, "Yber duty", Vector2.one, new(-164f, -18f), new(192f, 46f));
+            Text dutyWords = Words(duty.transform, "Words", "Y  Yber: Off Duty", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(dutyWords.rectTransform, 0f);
+
+            const float wide = 336f;
+            RectTransform card = Box(screen, "Yber card", Vector2.one, new(-22f, -104f), new(wide, 184f), new Color(Dark.r, Dark.g, Dark.b, 0.86f));
+            Text title = Line("Title", -12f, 21, Gold, FontStyle.Bold), first = Line("First", -44f, 19, Color.white, FontStyle.Normal), second = Line("Second", -70f, 19, Color.white, FontStyle.Normal), third = Line("Third", -98f, 18, Cash, FontStyle.Normal);
+            Button accept = MakeButton(card, "Accept", Vector2.zero, new(16f, 14f), new(146f, 38f)), refuse = MakeButton(card, "Refuse", new(1f, 0f), new(-16f, 14f), new(146f, 38f));
+            accept.image.color = new Color(0.1f, 0.45f, 0.27f);
+            Fill(Words(accept.transform, "Words", "F  Accept", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+            Text refuseWords = Words(refuse.transform, "Words", "N  Decline", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Fill(refuseWords.rectTransform, 0f);
+
+            var hud = duty.gameObject.AddComponent<YberHud>();
+            Set(hud, ("jobs", jobs), ("duty", duty), ("accept", accept), ("refuse", refuse), ("dutyWords", dutyWords), ("refuseWords", refuseWords), ("title", title), ("first", first), ("second", second), ("third", third), ("card", card.gameObject));
+            card.gameObject.SetActive(false);
+
+            Text Line(string name, float top, int size, Color colour, FontStyle style)
+            {
+                Text t = Words(card, name, "", size, colour, TextAnchor.MiddleLeft, style);
+                Put(t.rectTransform, new(0f, 1f), new(0f, 1f), new(16f, top), new(wide - 32f, 26f));
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.resizeTextForBestFit = true; // a long neighborhood name gets a little smaller
+                (t.resizeTextMinSize, t.resizeTextMaxSize) = (12, size);
+                return t;
+            }
+        }
+
+        // In a window that is taller than wide everything gets smaller, so the corners do not run into each other.
+        static void FitNarrow(CanvasScaler scaler)
+        {
+            scaler.referenceResolution = new Vector2(700f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            EditorUtility.SetDirty(scaler);
+        }
+
+        static void MakePicker(ChunkStreamer streamer, BusStops bus, Wallet wallet, CanvasGroup hud, int hubs)
         {
             Transform screen = Screen("Spawn picker", 15, true);
             Image back = Picture(screen, "Panel", null, new Color(Dark.r, Dark.g, Dark.b, 0.84f));
             back.raycastTarget = true;
             Fill(back.rectTransform, 0f);
-            Transform panel = back.transform;
-            Row(panel, "Title", "LIL YPSI", 64, Color.white, -44f, 76f, FontStyle.Bold);
-            Row(panel, "Question", "Pick your starting neighborhood", 26, Gold, -122f, 36f, FontStyle.Normal);
+            // PickerLayout gives the cards and lines their places.
+            RectTransform panel = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+            panel.SetParent(back.transform, false);
+            Row(panel, "Title", "LIL YPSI", 64, Color.white, -4f, 76f, FontStyle.Bold);
+            Row(panel, "Question", "Pick your starting neighborhood", 26, Gold, -84f, 36f, FontStyle.Normal);
 
-            const float wide = 332f, high = 112f, gap = 16f;
+            const float wide = PickerLayout.Wide, high = 112f;
             Button[] cards = Enumerable.Range(0, hubs).Select(i =>
             {
-                Button card = MakeButton(panel, "Card " + (i + 1), new(0.5f, 1f), new Vector2((i % 3 - 1) * (wide + gap), -182f - i / 3 * (high + gap)), new(wide, high));
-                card.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
+                Button card = MakeButton(panel, "Card " + (i + 1), new(0f, 1f), Vector2.zero, new(wide, high));
                 Text name = Words(card.transform, "Name", "", 24, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
                 Put(name.rectTransform, new(0f, 1f), new(0f, 1f), new(20f, -20f), new(wide - 36f, 34f));
                 Text about = Words(card.transform, "About", "", 17, Soft, TextAnchor.MiddleLeft, FontStyle.Normal);
@@ -133,18 +191,27 @@ namespace LilYpsi.EditorTools
                 return card;
             }).ToArray();
 
-            Row(panel, "Start", "You start with $100 and your old beater car. Ypsi Bus stops take you across town for $5.", 18, Soft, -582f, 30f, FontStyle.Normal);
-            Text credits = Words(panel, "Credits", "Map data: SEMCOG, \u00A9 OpenStreetMap contributors (ODbL), U.S. Geological Survey", 14, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Normal);
-            credits.rectTransform.anchorMin = Vector2.zero;
-            credits.rectTransform.anchorMax = new Vector2(1f, 0f);
-            credits.rectTransform.pivot = new Vector2(0.5f, 0f);
-            credits.rectTransform.anchoredPosition = new Vector2(0f, 20f);
-            credits.rectTransform.sizeDelta = new Vector2(0f, 24f);
+            Text start = Bottom(Words(panel, "Start", "You start with $100 and your old beater car. Drive for Yber (Y) to earn more, or take the Ypsi Bus for $5.", 18, Soft, TextAnchor.MiddleCenter, FontStyle.Normal));
+            Text credits = Bottom( Words(panel, "Credits", "Map data: SEMCOG, \u00A9 OpenStreetMap contributors (ODbL), U.S. Geological Survey", 14, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Normal));
+            var layout = back.gameObject.AddComponent<PickerLayout>();
+            Set(layout, ("content", panel), ("start", start.rectTransform), ("credits", credits.rectTransform));
+            SetList(layout, "cards", cards.Select(c => (Object)c.GetComponent<RectTransform>()).ToArray());
 
             var picker = screen.gameObject.AddComponent<SpawnPicker>();
-            Set(picker, ("streamer", streamer), ("bus", bus), ("hud", hud), ("panel", back.gameObject));
+            Set(picker, ("streamer", streamer), ("bus", bus), ("wallet", wallet), ("start", start), ("hud", hud), ("panel", back.gameObject));
             SetList(picker, "buttons", cards);
             back.gameObject.SetActive(false);
+
+            // Along the bottom of the content. Long lines wrap in a narrow window.
+            static Text Bottom(Text text)
+            {
+                RectTransform r = text.rectTransform;
+                r.anchorMin = Vector2.zero;
+                r.anchorMax = new Vector2(1f, 0f);
+                r.pivot = new Vector2(0.5f, 0f);
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                return text;
+            }
         }
 
         static BusMenu MakeBusMenu(int hubs, Sprite busIcon)
@@ -357,6 +424,16 @@ namespace LilYpsi.EditorTools
                 float x = Mathf.Abs(p.x);
                 // Under the slanted side, and above the notch at the back.
                 return p.y <= 0.98f - x * 2.45f && p.y >= -0.55f - x * 0.52f;
+            }
+
+            /// <summary>A map pin: a round head with a hole and a point at the middle of the picture, so it stands on its spot.</summary>
+            public static (float, Color) Pin(Vector2 p)
+            {
+                Vector2 head = p - new Vector2(0f, 0.5f);
+                float d = head.magnitude;
+                bool outer = d < 0.48f || p.y < 0.5f && p.y > -0.02f && Mathf.Abs(p.x) < (p.y + 0.02f) * 0.8f;
+                bool inner = d < 0.38f || p.y < 0.5f && p.y > 0.13f && Mathf.Abs(p.x) < (p.y - 0.13f) * 0.85f;
+                return !outer ? (0f, Color.white) : (1f, inner && d > 0.14f ? Color.white : Ink);
             }
 
             public static (float, Color) Bus(Vector2 p)

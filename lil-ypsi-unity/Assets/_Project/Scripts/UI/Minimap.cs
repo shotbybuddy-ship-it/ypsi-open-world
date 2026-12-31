@@ -1,20 +1,25 @@
+using LilYpsi.Jobs;
 using LilYpsi.MapData;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.Travel;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace LilYpsi.UI
 {
     /// <summary>
     /// The corner GPS. The map turns with the camera, like in GTA, and the arrow shows which way the player
     /// is heading. Bus stops are blue signs; the closest one stays at the edge when it is off the map.
+    /// The Yber pickup or drop-off is a pin that never leaves the map.
     /// </summary>
     public class Minimap : MonoBehaviour
     {
         [SerializeField] ChunkStreamer streamer;
         [SerializeField] GetInAndOut player;
         [SerializeField] BusStops bus;
+        [SerializeField] YberJobs yber;
+        [SerializeField] Image pin;
         [SerializeField] Transform eye;
         [SerializeField] RectTransform window, arrow, north;
         [SerializeField] MapDrawing map;
@@ -35,6 +40,8 @@ namespace LilYpsi.UI
         /// <summary>The icons, in the same order as the bus stops.</summary>
         public RectTransform[] Stops => stops;
         public RectTransform Arrow => arrow;
+        /// <summary>Where the Yber job wants the player to go.</summary>
+        public RectTransform Pin => pin.rectTransform;
 
         void Start()
         {
@@ -68,6 +75,16 @@ namespace LilYpsi.UI
             arrow.localRotation = Quaternion.Euler(0f, 0f, turn - player.Current.eulerAngles.y);
             north.anchoredPosition = AtEdge(middle, spin * Vector2.up * 1000f, NorthGap, out _);
             PlaceStops(at, middle, spin);
+            PlacePin(at, middle, spin);
+        }
+
+        void PlacePin(Vector2 at, Vector2 middle, Quaternion spin)
+        {
+            Vector3? goal = yber.Waypoint;
+            if (pin.gameObject.activeSelf != goal.HasValue) pin.gameObject.SetActive(goal.HasValue);
+            if (goal is not Vector3 spot) return;
+            pin.rectTransform.anchoredPosition = AtEdge(middle, (Vector2)(spin * (new Vector2(spot.x, spot.z) - at)) * scale, EdgeGap, out _);
+            pin.color = yber.WaypointColour;
         }
 
         void PlaceStops(Vector2 at, Vector2 middle, Quaternion spin)

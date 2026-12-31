@@ -80,7 +80,7 @@ namespace LilYpsi.EditorTools
 
         // ---- Finding a good spot ----
 
-        class Chunks
+        internal class Chunks
         {
             readonly Dictionary<Vector2Int, MapChunk> read = new();
             public readonly MapManifest manifest = JsonUtility.FromJson<MapManifest>(File.ReadAllText(ChunkSlicer.Folder + "manifest.json"));
@@ -102,7 +102,7 @@ namespace LilYpsi.EditorTools
             }
         }
 
-        struct Piece { public Vector2 a, b; public float width; public int street, bridge; }
+        internal struct Piece { public Vector2 a, b; public float width; public int street, bridge; }
 
         static CityHubs.Hub Find(Chunks map, string name, string about, string street, Vector2 near)
         {
@@ -160,17 +160,17 @@ namespace LilYpsi.EditorTools
             return best.hub;
         }
 
-        static Vector3 OnRoad(Chunks map, Vector2 p) => new(p.x, map.At(p).Surface(p), p.y);
+        internal static Vector3 OnRoad(Chunks map, Vector2 p) => new(p.x, map.At(p).Surface(p), p.y);
 
-        static IEnumerable<Piece> Pieces(MapChunk.Strip s) => Enumerable.Range(1, s.points.Length - 1).Select(i => new Piece { a = s.points[i - 1], b = s.points[i], width = s.width, street = s.street, bridge = s.bridge });
+        internal static IEnumerable<Piece> Pieces(MapChunk.Strip s) => Enumerable.Range(1, s.points.Length - 1).Select(i => new Piece { a = s.points[i - 1], b = s.points[i], width = s.width, street = s.street, bridge = s.bridge });
 
-        static float Away(Piece s, Vector2 p)
+        internal static float Away(Piece s, Vector2 p)
         {
             Vector2 along = s.b - s.a;
             return Vector2.Distance(p, s.a + along * Mathf.Clamp01(Vector2.Dot(p - s.a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f)));
         }
 
-        static bool Inside(Vector2[] outline, Vector2 p)
+        internal static bool Inside(Vector2[] outline, Vector2 p)
         {
             bool inside = false;
             for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)

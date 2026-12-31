@@ -1,0 +1,150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 271c43a44c728ef4bbec766e017d0123, type: 3}
+  m_Name: YpsiRideSpots
+  m_EditorClassIdentifier: LilYpsi::LilYpsi.MapData.CityRideSpots
+  spots:
+  - area: Downtown
+    road: {x: -798.9166, y: 17.711754, z: -433.54956}
+    curb: {x: -798.8263, y: 17.644342, z: -437.09842}
+  - area: Downtown
+    road: {x: -680.1092, y: 14.132445, z: -432.4807}
+    curb: {x: -680.10785, y: 14.060566, z: -436.03073}
+  - area: Downtown
+    road: {x: -618.0836, y: 8.967275, z: -775.3386}
+    curb: {x: -613.6346, y: 8.854485, z: -775.2469}
+  - area: Downtown
+    road: {x: -470.93118, y: 6.253801, z: -694.88196}
+    curb: {x: -470.9783, y: 6.2495074, z: -691.3323}
+  - area: Downtown
+    road: {x: -621.46497, y: 10.062328, z: -508.2644}
+    curb: {x: -617.91547, y: 9.968298, z: -508.20636}
+  - area: Depot Town
+    road: {x: 602.29254, y: 3.4504368, z: -117.83211}
+    curb: {x: 598.7563, y: 3.485919, z: -118.14449}
+  - area: Depot Town
+    road: {x: 491.8032, y: 3.589553, z: -80.32622}
+    curb: {x: 495.35318, y: 3.59, z: -80.32015}
+  - area: Depot Town
+    road: {x: 108.34509, y: 0.01, z: -47.581604}
+    curb: {x: 104.79512, y: 0.01, z: -47.56681}
+  - area: Depot Town
+    road: {x: -112.47728, y: 0, z: 386.31955}
+    curb: {x: -113.584015, y: 0, z: 390.6039}
+  - area: Depot Town
+    road: {x: 17.909166, y: 0.01, z: 393.2279}
+    curb: {x: 17.786598, y: 0.0072246105, z: 397.67624}
+  - area: Water Tower / EMU
+    road: {x: -964.4789, y: 18.98028, z: -40.70684}
+    curb: {x: -964.3969, y: 19.049225, z: -45.156082}
+  - area: Water Tower / EMU
+    road: {x: -828.84283, y: 18.817398, z: -265.9011}
+    curb: {x: -829.0276, y: 18.87105, z: -270.34726}
+  - area: Water Tower / EMU
+    road: {x: -1340.7003, y: 21.699999, z: 241.298}
+    curb: {x: -1340.7855, y: 21.699999, z: 244.19675}
+  - area: Water Tower / EMU
+    road: {x: -869.69635, y: 20.097706, z: -355.19485}
+    curb: {x: -873.2444, y: 20.165707, z: -355.31308}
+  - area: Water Tower / EMU
+    road: {x: -995.236, y: 18.14611, z: 54.040672}
+    curb: {x: -991.68774, y: 18.053036, z: 54.150562}
+  - area: South Side
+    road: {x: -1207.0311, y: 16.037092, z: -1145.4586}
+    curb: {x: -1203.6477, y: 15.904737, z: -1144.3842}
+  - area: South Side
+    road: {x: -770.47736, y: 10.926775, z: -1591.0632}
+    curb: {x: -773.90326, y: 10.936505, z: -1591.9937}
+  - area: South Side
+    road: {x: -1090.5652, y: 21.155123, z: -1736.8485}
+    curb: {x: -1089.5044, y: 21.240068, z: -1740.2363}
+  - area: South Side
+    road: {x: -778.5929, y: 9.788056, z: -1035.2457}
+    curb: {x: -775.043, y: 9.755153, z: -1035.2192}
+  - area: South Side
+    road: {x: -755.6573, y: 18.135794, z: -1841.9626}
+    curb: {x: -754.5866, y: 18.18784, z: -1845.3473}
+  - area: West Willow
+    road: {x: 3341.079, y: 2.5730426, z: -1857.1531}
+    curb: {x: 3344.583, y: 2.675845, z: -1857.7222}
+  - area: West Willow
+    road: {x: 3581.1343, y: 4.197531, z: -1140.5947}
+    curb: {x: 3584.6838, y: 4.2972083, z: -1140.6509}
+  - area: West Willow
+    road: {x: 3187.6, y: 2.9796028, z: -1905.3033}
+    curb: {x: 3186.253, y: 3.0722518, z: -1908.5879}
+  - area: West Willow
+    road: {x: 3878.7292, y: 2.8712413, z: -1685.9918}
+    curb: {x: 3882.2773, y: 2.7387245, z: -1685.8732}
+  - area: West Willow
+    road: {x: 3590.2852, y: 1.8732116, z: -1758.0792}
+    curb: {x: 3586.7366, y: 1.9313794, z: -1758.1813}
+  - area: Sycamore Meadows
+    road: {x: 2089.6833, y: 15.118034, z: 2900.6304}
+    curb: {x: 2092.0046, y: 15.124073, z: 2897.9446}
+  - area: Sycamore Meadows
+    road: {x: 2331.4043, y: 12.408717, z: 2659.9346}
+    curb: {x: 2330.8372, y: 12.429092, z: 2656.4302}
+  - area: Sycamore Meadows
+    road: {x: 2133.859, y: 14.755114, z: 2661.4028}
+    curb: {x: 2135.2063, y: 14.785871, z: 2658.1184}
+  - area: Sycamore Meadows
+    road: {x: 1984.9574, y: 15.59704, z: 2811.3486}
+    curb: {x: 1987.2555, y: 15.612243, z: 2808.6426}
+  - area: Sycamore Meadows
+    road: {x: 2492.0764, y: 11.223266, z: 2612.4197}
+    curb: {x: 2493.5303, y: 11.153054, z: 2615.6582}
+  - area: Ford Lake
+    road: {x: 4111.0522, y: -6.02946, z: -4093.0166}
+    curb: {x: 4111.7817, y: -5.9790416, z: -4090.2097}
+  - area: Ford Lake
+    road: {x: 3983.1538, y: -6.692488, z: -4083.617}
+    curb: {x: 3983.1921, y: -7.0667334, z: -4086.5168}
+  - area: Ford Lake
+    road: {x: 4311.8193, y: -1.4383725, z: -4721.7544}
+    curb: {x: 4315.3687, y: -1.2677306, z: -4721.698}
+  - area: Ford Lake
+    road: {x: 4183.6514, y: -6.8079343, z: -4199.594}
+    curb: {x: 4180.9336, y: -6.948524, z: -4200.6074}
+  - area: Ford Lake
+    road: {x: 4578.581, y: -15.856477, z: -4438.189}
+    curb: {x: 4578.4526, y: -16.23679, z: -4435.292}
+  - area: Carpenter & Washtenaw
+    road: {x: -5346.1904, y: 36.950356, z: 747.3424}
+    curb: {x: -5347.159, y: 36.930256, z: 742.999}
+  - area: Carpenter & Washtenaw
+    road: {x: -5640.736, y: 34.1143, z: 834.18066}
+    curb: {x: -5639.524, y: 34.181953, z: 838.46246}
+  - area: Carpenter & Washtenaw
+    road: {x: -5401.749, y: 36.726955, z: 545.06104}
+    curb: {x: -5405.298, y: 36.753784, z: 544.9774}
+  - area: Carpenter & Washtenaw
+    road: {x: -5384.552, y: 26.183043, z: 1128.48}
+    curb: {x: -5388.071, y: 26.150766, z: 1128.0125}
+  - area: Carpenter & Washtenaw
+    road: {x: -5845.059, y: 25.019949, z: 1150.8892}
+    curb: {x: -5851.083, y: 24.996922, z: 1150.7871}
+  - area: Willow Run Airport
+    road: {x: 8073.591, y: -4.342324, z: -706.7424}
+    curb: {x: 8073.5244, y: -4.325119, z: -703.84314}
+  - area: Willow Run Airport
+    road: {x: 8440.494, y: -4.2805395, z: -829.16364}
+    curb: {x: 8440.427, y: -4.2909083, z: -826.2644}
+  - area: Willow Run Airport
+    road: {x: 8193.135, y: -4.4056377, z: -703.7857}
+    curb: {x: 8193.062, y: -4.419101, z: -700.8866}
+  - area: Willow Run Airport
+    road: {x: 8143.968, y: -4.0806284, z: -1197.9401}
+    curb: {x: 8143.853, y: -4.099746, z: -1195.0422}
+  - area: Willow Run Airport
+    road: {x: 8174.9277, y: -4.279934, z: -967.4688}
+    curb: {x: 8174.846, y: -4.2751374, z: -964.56995}

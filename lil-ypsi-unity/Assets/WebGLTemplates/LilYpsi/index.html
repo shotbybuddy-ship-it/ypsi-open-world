@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+    <link rel="icon" href="data:,">
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1118; }
+      /* The game fills the whole window, whatever its shape. */
+      #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: #fff; font: bold min(12vw, 60px) Arial, sans-serif; background: #0b1118; }
+      #bar { width: min(70vw, 340px); height: 8px; border-radius: 4px; background: #20303f; overflow: hidden; }
+      #done { width: 0; height: 100%; background: #fac940; }
+      #message { position: fixed; top: 0; left: 0; right: 0; padding: 12px; color: #fff; background: #a02020; font: 15px Arial, sans-serif; display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="-1"></canvas>
+    <div id="loading">LIL YPSI<div id="bar"><div id="done"></div></div></div>
+    <div id="message"></div>
+    <script>
+      const canvas = document.querySelector("#game"), message = document.querySelector("#message");
+      // Sharp, but never more than about 1920 dots across: that keeps big screens and phones fast.
+      const sharpness = () => Math.min(window.devicePixelRatio || 1, 1920 / Math.max(window.innerWidth, window.innerHeight, 1));
+      const say = words => { message.textContent = words; message.style.display = "block"; };
+      const config = {
+        arguments: [],
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        devicePixelRatio: sharpness(),
+        showBanner: (words, type) => { if (type === "error") say(words); else console.warn(words); },
+      };
+      const script = document.createElement("script");
+      script.src = "Build/{{{ LOADER_FILENAME }}}";
+      script.onerror = () => say("The game could not be loaded. Please refresh the page.");
+      script.onload = () => createUnityInstance(canvas, config, part => { document.querySelector("#done").style.width = 100 * part + "%"; })
+        .then(game => {
+          document.querySelector("#loading").remove();
+          window.addEventListener("resize", () => { game.Module.devicePixelRatio = sharpness(); });
+          canvas.focus();
+        })
+        .catch(problem => say(problem));
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

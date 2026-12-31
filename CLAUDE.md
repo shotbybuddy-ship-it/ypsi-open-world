@@ -19,6 +19,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Step 7:** the whole City of Ypsilanti and Ypsilanti Charter Township (plus the MacArthur Blvd corner of Superior Township), loaded in small chunks, and the T jump menu
 - [x] **Step 8:** final map pass (Willow Run Airport, Carpenter & Washtenaw, smooth ramps, Roy's at its real address, street and area names on screen). **The map is now FROZEN**, see below
 - [x] **Phase 2, part 1 (December 31, 2026):** neighborhood picker, corner minimap, cash, Ypsi Bus, and the T menu for admins only
+- [x] **Phase 2B (December 31, 2026):** Yber rides with AI passengers, cash saved between visits, and a picker and web page that fit any window
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -42,7 +43,7 @@ The numbers are the owner's phases. "Phase 2" means item 2.
   - **Ypsi Bus Stops:** paid fast travel between neighborhoods, alongside Yber (Phase 3). This is how normal players get around quickly. $5 a ride, $100 starting cash.
 
 **3. Solo-first RP loop.** Everything works alone first, then with real players.
-- "Yber" rideshare/taxi job: AI passengers when solo, real players later.
+- "Yber" rideshare/taxi job: AI passengers when solo, real players later. *The solo part is done, see "Yber" below. Real players plug in through `IRideSource`.*
 - House robberies with dynamic AI police. When human cops clock in, real player cops take over from the AI.
 - Jail system: holding cell, countdown timer, bail.
 
@@ -78,14 +79,15 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 lil-ypsi-unity/Assets/
   Settings/              URP quality settings (web uses "Mobile")
   _Project/              everything we make
-    Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash)
+    Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash) and WalletStore (where it is saved)
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground)
     Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads)
+    Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
-    Scripts/UI/          SpawnPicker, BusMenu (both are a MenuPanel), CashHud, Minimap and MapDrawing, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
+    Scripts/UI/          SpawnPicker, BusMenu (both are a MenuPanel), PickerLayout, CashHud, YberHud, Minimap and MapDrawing, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us
     Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
@@ -93,6 +95,7 @@ lil-ypsi-unity/Assets/
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
     Editor/              the "Lil Ypsi" menu: map importers, web build
     Tests/PlayMode/      automatic drive tests
+  WebGLTemplates/LilYpsi/ the web page around the game. The game fills the window
   StreamingAssets/Chunks/ the sliced map: 1,437 small files and manifest.json, made by the slicer
 lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ```
@@ -142,10 +145,21 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Lil Ypsi > Build The Menus And Minimap** (`ScreenMaker`) draws the icons and puts the picker, bus menu, cash and minimap in the scene. Change the script and run it; do not move those things by hand, they are replaced.
 - The picker, the bus and the order in both menus use the same list (`BusStopMaker.Places`).
 - `BusStops.Go(hub, onFoot)` moves the player for free, `Ride` takes the fare first. In the car, the car comes along. On foot you get off at the stop and the car waits 26 m down the street.
-- `Wallet` is the only thing that changes cash. **It is not saved:** every visit starts with $100. The server takes it over in Phase 4. There is no way to earn cash yet (Phase 3).
+- `Wallet` is the only thing that changes cash. A first visit starts with $100. Every change is saved at once through `Wallet.Store` (`IWalletStore`). Now that is `LocalWalletStore`: PlayerPrefs, which in a browser is that browser's storage for that address. For multiplayer, write a store that asks the server and set `Wallet.Store` before the scene opens. Saved cash in a browser can be changed by its user, so the server must keep the real number. Tests use `MemoryWalletStore` and never touch real savings.
 - To let E do something at a new place, set `GetInAndOut.Nearby`, as `BusStops` does.
 - The bus sign poles are not solid, like the streetlights, until breakaway poles in Phase 5. The shelters are.
 - The minimap draws the roads and water of the chunks in memory as one flat shape, and again only every 90 m. It has no second camera. Keep it that way.
+
+- `PickerLayout` puts the nine cards in 3, 2 or 1 columns, whichever shows them biggest. The other screens get smaller when the window is narrower than about 700 x 720. `YpsiPickerSizeTests` checks 11 window sizes. `RaiseWhenNarrow` lifts the E hint over the minimap.
+
+### Yber
+- **How it goes:** Y on duty, a request after a few seconds (20 s to answer, F yes, N no), stop inside the light, the passenger gets in, stop inside the light at the drop-off, get paid, 6 s later the next request. N also cancels a ride. Cancelling or going off duty pays nothing and costs nothing.
+- **Pay** (`RideRates`): $25 plus $8 per km in a straight line. Tip: up to 15% for a quick ride and 10% for no bumps.
+- `YberShift` holds all the rules and knows nothing about 3D, keys or screens. Change rules there and test them in `YberRulesTests`, which takes no time.
+- **Real riders later:** make a class that follows `IRideSource` (Find, Claim, Ended, GaveUp) and set `YberJobs.Shift.Source`. Card, beacon, minimap pin and pay stay the same. Set `drawPassenger` to false, because a real player has a body. The server must work out the pay itself.
+- A passenger does not come along on the bus, an admin jump or R (start over): that ends the ride without pay, or the $5 bus would be a shortcut to every fare.
+- **Lil Ypsi > Place The Yber Stops** (`YberMaker`) finds five clear curbs per neighborhood and saves `Data/Ypsi/YpsiRideSpots.asset`. It only reads the map. Run it again after slicing, then **Build The Menus And Minimap**. Riders' names and the spots are made up; the card only names the neighborhood.
+- The AI passenger is only a picture that walks: no physics, nothing to hit.
 
 ### Buttons and admin mode
 - `Controls` (Scripts/Core) holds every button, for keyboard and controller. Never read a key anywhere else; add touch buttons there too. The mouse has its own rules in `MouseLook`.
@@ -172,15 +186,17 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 
 ### Controls
 - **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
+- **Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
 - **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu.
-- **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over.
+- **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline.
 - **T (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go. While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
 - Arrow keys work too.
 
 ### Web build
 - Unity menu **Lil Ypsi > Build Web Version** makes `lil-ypsi-unity/Builds/Web` (not saved in Git). The first build takes about 7 minutes, later ones about 4.
+- The page is our own: `Assets/WebGLTemplates/LilYpsi/index.html`. It fills the window and draws at most about 1920 dots across, to stay fast.
 - It needs a web server to run; double-clicking `index.html` will not work. It is **not published anywhere yet**.
 - Brotli compression with the **decompression fallback on**, because GitHub Pages cannot send the header Brotli needs.
 - Engine code stripping on, managed stripping Medium. If something works in the editor but not in the browser, suspect stripping first.
