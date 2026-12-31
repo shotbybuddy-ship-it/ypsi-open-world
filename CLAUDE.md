@@ -25,6 +25,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Crime and police (December 31, 2026; the owner also calls this one "Phase 2C"):** house robberies, hot goods and fences, wanted stars, computer-driven YPD cars, the YPD yard on S Huron St, bail, breakout and the ankle monitor
 - [x] **Visual Glow-Up Pass 1 (December 31, 2026):** 24-hour day and night, gritty materials, new cars and trees, film colours per preset, and sound with its own settings
 - [x] **Real Asset Upgrade and YPD fix (December 31, 2026):** free (CC0) car models, photo textures and recorded sounds, cruisers that stay on the road, and chases that get harder per star
+- [x] **Driving overhaul and breakout balance (December 31, 2026):** quick launch, tight steering, strong brakes, instant reverse, a real handbrake slide, and a head start for a jailbreak
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -105,7 +106,8 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 1. **Character creator:** male and female, with faces, hair and clothes.
 2. **House robberies you walk through:** each one its own copy of a made-up inside, so players do not meet by accident.
 3. **Fighting:** fists and melee first, firearms after that.
-4. **Hood Red Zones:** Sycamore Meadows, parts of the South Side, parts of West Willow. Higher risk, higher pay. These are real neighborhoods with real people: the danger is made up for the game, the edges are ours, and screens never claim anything about the real place.
+4. **On-Foot YPD Arrests** (part of the future Character & Animation pass): replace car-to-car proximity busts with uniformed officers exiting cruisers to chase on foot and cuff the player face-to-face once rigged human character models are added.
+5. **Hood Red Zones:** Sycamore Meadows, parts of the South Side, parts of West Willow. Higher risk, higher pay. These are real neighborhoods with real people: the danger is made up for the game, the edges are ours, and screens never claim anything about the real place.
 
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
@@ -130,7 +132,7 @@ lil-ypsi-unity/Assets/
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground), CityMap (the whole city as one small flat map)
     Scripts/Wayfinding/  RoadGraph (finds the way, A*), Route (the line and its turns), Gps (where to go now, new route after a wrong turn)
     Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
-    Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights. TouchSteering: gentle steering for thumbs
+    Scripts/Vehicles/    CarController: springs, engine, brakes, grip, handbrake slide. CarLights: brake lights. TouchSteering: gentle steering for thumbs
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
@@ -151,7 +153,7 @@ lil-ypsi-unity/Assets/
 lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ```
 
-- `CarController` never reads the keyboard. Anything can drive it through `SetInput(throttle, steer, brake)`, so AI and network players can use it later. `WalkingPerson` works the same way.
+- `CarController` never reads the keyboard. Anything can drive it through `SetInput(throttle, steer, brake)`, so AI and network players can use it later. `brake` is the handbrake; gas against the way the car rolls is the foot brake. `WalkingPerson` works the same way.
 - Game code is in the `LilYpsi` assembly. Add new package references to `Scripts/LilYpsi.asmdef`.
 
 ### The big map
@@ -229,13 +231,15 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Hot goods** are worth nothing until sold at one of two Shady Fences, not while the police are watching. Busted first, and they are gone.
 - **Stars** (`WantedLevel`): 1 for an alarm, 2 for finishing with the alarm on, ramming a cruiser, evading or a breakout, 3 for more trouble after a breakout or a long chase with three offences. While a cruiser sees the player the stars flash and nothing cools down. Out of sight: 14 s for each star. Seen again: it starts over.
 - **Trouble means:** off duty from Yber, no Yber, no bus. R in the car only puts it back where it was a moment ago, or R would be the way out of every chase.
-- **Cruisers** (`PoliceDispatch`, `PoliceCar`): three cars in all, two patrol around the player, one comes per star. They drive on `RoadGraph` with the ordinary `CarController`. A cruiser sees 95 m ahead in a cone and 20 m all around, never through walls. Cars that are far away or stuck are put on another road, only where the player is not looking. So is one whose way to a call is long: a single star cools off after 28 s, so the police must be there sooner (they need 5 to 20 s).
-- **Harder per star** (`PoliceCar`): on patrol a cruiser drives like the starter car's big brother. At 1, 2 and 3 stars top speed goes 36, 40, 44 m/s, pull 10, 11.5, 13, grip 1.35, 1.5, 1.65, and it brakes later for bends (`PoliceDriver.Nerve`). The player's car has 30, 7 and 1.2, so nobody gets away on a straight road: turn, and get out of sight. A test checks that every star is harder.
+- **Cruisers** (`PoliceDispatch`, `PoliceCar`): three cars in all, two patrol around the player, one comes per star. They drive on `RoadGraph` with the ordinary `CarController`. A cruiser sees 95 m ahead in a cone and 20 m all around, never through walls. Cars that are far away or stuck are put on another road, only where the player is not looking. So is one whose way to a call is long: a single star cools off after 28 s, so the police must be there sooner (they need 5 to 20 s). The dispatch remembers the last 6 places where a cruiser got stuck, and sends the next one another way.
+- **Harder per star** (`PoliceCar`): on patrol a cruiser drives like the starter car's big brother. At 1, 2 and 3 stars top speed goes 36, 40, 44 m/s, pull 10, 11.5, 13, grip 1.68, 1.71, 1.75, and it brakes later for bends (`PoliceDriver.Nerve`). The player's car has 30, 9 and 1.65, so nobody gets away on a straight road: turn, and get out of sight. A test checks that every star is harder, and another that a scripted driver can shake them off at 1, 2 and 3 stars (about one try in five at 3 stars, hard on purpose).
+- **Out of sight** the police only know the last place (`PoliceDispatch.LastKnown`). A sighting, call or ping moves it; it never follows the player by itself, and in the hunt for a monitor new cruisers come from around that place.
 - **Staying on the road:** the old drifting came from new routes that began in the opposite direction: one wide U-turn over the lawns. Now `PoliceDriver.TurnAround` does a turn in several moves between the curbs, and a patrol picks places that lie ahead (`Wander`). A cruiser on a call is only swapped as "late" when it has stopped getting closer.
 - Cruisers stop once they have a car that stands still. If they kept pushing, they would shove it free again.
 - **Busted:** 3 s nearly still next to a cruiser, or 1.6 s on foot. Hot goods gone, $25 for towing if there is that much, then the YPD yard: 60, 90 or 120 s, or bail for $75, $125 or $175.
 - **The yard** stands on an empty lot beside S Huron St, where the owner wants it, facing the street, with room at the curb. It is **our own made-up building**. The real police station is somewhere else (W Michigan Ave); do not mark it as well. Its size is in `JailManager`, and `CrimeMaker` builds to it.
-- **Breakout:** up the crates and over the low part of the back fence. Then the **ankle monitor**: at least 2 stars, and a ping every 12 s that tells the police where the player is. Cut it off for $200 at a Back-Alley Cut-Off (one last 15 s call goes out), or last 5 minutes until the battery is empty. Caught with it on: double time and double bail, at most 10 minutes and $700.
+- **Breakout:** up the crates and over the low part of the back fence. Then the **ankle monitor**. First an **18 s head start** (`JailSentence.HeadStart`): no stars, no call. Then the first ping: at least 2 stars, and again every **22 s** (`PingEvery`) it tells the police where the player is at that moment. In between they search that area. Reloading keeps the head start as it was. Cut it off for $200 at a Back-Alley Cut-Off (one last 15 s call goes out), or last 5 minutes until the battery is empty. Caught with it on: double time and double bail, at most 10 minutes and $700.
+- **Standoff:** while the player is in the yard or has the head start, no patrol comes within 90 m of the way out (`JailManager.Standoff`). They are not put there, do not drive through, and one that is there is taken away when nobody looks. It ends with the first ping.
 - **Saving:** stars, hot goods, jail, monitor and shut doors go through `ICrimeStore` into PlayerPrefs, next to the cash. Reloading the page does not get anybody out of jail. The clocks wait while the game is paused.
 - **Real officers later:** make a class that follows `IPoliceUnit` and call `PoliceDispatch.Join`. It hears every `DispatchCall` (alarms, pings), what it sees counts, it can arrest, and one computer cruiser less is sent for each. `ICrime`, `IWanted`, `IDispatch` and `IJail` are what other systems should use. The server must work out loot, stars, arrests and bail itself.
 - **Lil Ypsi > Place The Crime Spots** (`CrimeMaker`) only reads the map. It picks the places and builds the yard and the police car. **Rebuild All Of Crime** does that, then the city map and the menus.
@@ -256,7 +260,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - The left half is in Unity quality levels with the same names, made by **Lil Ypsi > Set Up The Graphics Presets** (`QualityMaker`). Run it after **Set Daylight**, because the other two are copies of Balanced. The right half is in `GraphicsPreset.Reaches`. The map must reach at least 100 m past the haze; a test checks it. Looking further waits until the map out there is loaded.
 - **Finish of each preset** (`LookOfPreset`, `Settings/Balanced_Look` and `High_Look`): Balanced has film colours (ACES) and a light glow, High also has dark corners (ambient occlusion), a stronger glow and a vignette. Performance has none of it, no bumps, and half as sharp relief pictures, for phones. Only things brighter than 1 glow: lamps, brake lights, police lights.
 - **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them. Driving: Left and Right pads or the stick (whatever Settings says), Gas, Brake/Reverse, Handbrake. On foot: stick and Jump. E and Y always. Nothing in menus or while loading.
-- **`SteerPads`** is one area, so a thumb can slide from Left to Right. **`TouchSteering`** makes it gentle: it turns further the longer it is held (0.45 s to full), springs back in 0.14 s, and at speed never turns more than the tyres can hold, so the car does not spin. Keyboard and controller steering do not go through it.
+- **`SteerPads`** is one area, so a thumb can slide from Left to Right. **`TouchSteering`** makes it gentle: it turns further the longer it is held (0.32 s to full), springs back in 0.14 s, and at speed never turns more than the tyres can hold, so the car does not spin. While the handbrake is held it gives all the steering, for a slide. Keyboard and controller steering do not go through it.
 - The ring of an `OnScreenStick` must have its pivot in the middle. It measures from there; with the pivot in a corner the stick always pulled up and right.
 - Pushing the stick all the way runs. Dragging a finger on the right side looks around (`LookPad`).
 - With touch controls on, the mouse is never caught, so they can be tested on a computer: Settings > Show Touch Controls.
@@ -307,7 +311,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - Both are at their real spots: Roy's at 1315 E Michigan Ave (2.4 m further from the street than the public map says, because street widths are estimates), the Chick-Inn at Holmes Rd and Prospect St.
 
 ### Controls
-- **Driving:** W/S go and reverse, A/D steer, Space handbrake (in a corner at speed the tail slides a little), R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
+- **Driving:** W/S go and reverse, A/D steer, S brakes and goes straight into reverse, Space handbrake (with steering the tail slides around, see "How the car drives"), R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
 - **Map:** M opens and closes it (D-pad down on a controller), Esc closes. Click to set or clear the waypoint.
 - **Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
 - **Crime:** hold E at an amber door to rob it (Jump forces it). E also sells at a fence, pays bail and cuts off the monitor. On a phone it is the round E button.
@@ -319,6 +323,14 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Touch:** Left and Right pads (or the stick) to steer, Gas, Brake/Reverse, Handbrake; on foot the stick (all the way to run) and Jump. Drag on the right to look, tap the minimap for the map, E and Y buttons.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go (that also opens Settings). While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
 - Arrow keys work too.
+
+### How the car drives
+- All in `CarController`, the numbers are on the `TestCar` prefab. The same code drives the cruisers, but `PoliceCar.prefab` keeps its own numbers, because `PoliceDriver` is tuned to them (`CrimeMaker.MakeCar` sets them).
+- **Engine:** strongest off the line, fading away near top speed (67 mph). 0 to 40 mph takes about 2.2 s.
+- **Steering:** 40 degrees at low speed. Faster, exactly as sharp as the tyres can hold, and a bit gentler near top speed. So full steering never spins the car.
+- **Brakes:** S while rolling forward brakes hard; under 2 mph reverse takes over at once. The same the other way around. Never add a pause there.
+- **Handbrake:** straight on it just stops the car. With steering the rear tyres let go and the steering decides how fast the car turns: a corner, or hold it for a half turn (also from reverse). Letting go gives all grip back at once.
+- `CarHandlingTests` measures all of it with real key presses. Change a number, then run it, and `YpsiPoliceTests` too.
 
 ### Web build
 - Unity menu **Lil Ypsi > Build Web Version** makes `lil-ypsi-unity/Builds/Web` (not saved in Git). The first build takes about 7 minutes, later ones about 4.

@@ -10,9 +10,9 @@ namespace LilYpsi.Vehicles
     /// </summary>
     public class TouchSteering
     {
-        const float WheelBase = 2.6f;
-        const float Sideways = 6.5f; // m/s2 in the sharpest turn at 100%. The tyres hold about 11.
-        const float PadTime = 0.45f, StickTime = 0.12f, CentreTime = 0.14f; // seconds from straight to full, and back
+        const float WheelBase = 2.7f;
+        const float Sideways = 9.5f; // m/s2 in the sharpest turn at 100%. The tyres hold about 16.
+        const float PadTime = 0.32f, StickTime = 0.12f, CentreTime = 0.14f; // seconds from straight to full, and back
         const float StickCurve = 1.6f; // small pushes steer only a little
 
         float push;
@@ -30,7 +30,8 @@ namespace LilYpsi.Vehicles
         }
 
         /// <param name="want">The thumb, -1 to 1.</param>
-        public float Step(float want, float speed, float fullAngle, float seconds, SteeringStyle style, float sensitivity)
+        /// <param name="handbrake">The handbrake is on: all the steering there is, for a slide.</param>
+        public float Step(float want, float speed, float fullAngle, float seconds, SteeringStyle style, float sensitivity, bool handbrake = false)
         {
             bool stick = style == SteeringStyle.Thumbstick;
             float aim = stick ? Mathf.Sign(want) * Mathf.Pow(Mathf.Abs(want), StickCurve) : want;
@@ -42,7 +43,7 @@ namespace LilYpsi.Vehicles
                 seconds = Mathf.Max(0f, seconds - Mathf.Abs(push - before) * CentreTime);
             }
             push = Mathf.MoveTowards(push, aim, seconds / (stick ? StickTime : PadTime / Mathf.Max(sensitivity, 0.1f)));
-            return Value = push * Most(speed, fullAngle, sensitivity);
+            return Value = push * (handbrake ? 1f : Most(speed, fullAngle, sensitivity));
         }
 
         public void Centre() => push = Value = 0f;

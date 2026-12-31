@@ -8,8 +8,9 @@ namespace LilYpsi.Crime
     public class CrimeRecord
     {
         public int stars, hotGoods, custody, bail;
-        public float left, battery, lastCall;
-        public bool cut;
+        public float left, battery, lastCall, nextPing;
+        /// <summary>The monitor was cut off, and it told the police about the breakout.</summary>
+        public bool cut, alerted;
         public float[] waits = Array.Empty<float>();
 
         /// <summary>Nonsense in the browser's storage must not lock anybody up forever.</summary>
@@ -21,8 +22,9 @@ namespace LilYpsi.Crime
             left = Sane(left, JailSentence.Longest);
             battery = Sane(battery, JailSentence.BatteryTime);
             lastCall = Sane(lastCall, JailSentence.FinalPing);
+            nextPing = Sane(nextPing, JailSentence.PingEvery);
             bail = Mathf.Clamp(bail, 0, JailSentence.HighestBail);
-            if (custody == (int)Custody.Free) (left, battery, lastCall, bail, cut) = (0f, 0f, 0f, 0, false);
+            if (custody == (int)Custody.Free) (left, battery, lastCall, nextPing, bail, cut, alerted) = (0f, 0f, 0f, 0f, 0, false, false);
             else if (bail == 0) bail = JailSentence.BailFor(1);
             return this;
         }

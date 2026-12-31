@@ -37,6 +37,7 @@ namespace LilYpsi.Crime
         [Tooltip("How many drive around when nobody is wanted.")]
         [SerializeField] int patrols = 2;
 
+        const float Guess = 3.5f; // seconds they think ahead when they lose sight
         const float TooFar = 420f, PlanEvery = 0.5f, InView = 170f;
 
         /// <summary>Off in tests that are about something else.</summary>
@@ -44,6 +45,10 @@ namespace LilYpsi.Crime
 
         readonly List<IPoliceUnit> units = new();
         readonly List<PoliceCar> cars = new(), ready = new();
+        // Where cruisers got stuck lately. The next one comes another way.
+        readonly Queue<Vector2> trouble = new();
+        const int Remembered = 6;
+        const float TroubleReach = 10f;
         readonly RaycastHit[] hits = new RaycastHit[32];
         readonly Collider[] near = new Collider[4];
         Rigidbody playerBody;
@@ -56,6 +61,8 @@ namespace LilYpsi.Crime
         public int Stars => wanted.Stars;
         public bool InSight { get; private set; }
         public Vector3? LastKnown { get; private set; }
+        /// <summary>A circle that patrols stay out of, or null. See JailManager.KeepsPatrolsAway.</summary>
+        public (Vector2 middle, float reach)? Standoff { get; private set; }
         public Suspect Suspect { get; private set; }
         internal Vector3 PlayersSpeedBefore { get; private set; }
         public event Action<DispatchCall> Called;
@@ -120,16 +127,22 @@ namespace LilYpsi.Crime
             if (!run) return;
             float dt = Time.deltaTime;
             Watch(dt);
+            Standoff = jail.KeepsPatrolsAway && wanted.Stars == 0 ? (Gps.Flat(jail.WayOutSpot), JailManager.Standoff) : null;
             if (Time.time >= planAt)
             {
                 planAt = Time.time + PlanEvery;
                 Plan();
             }
+            bool saw = InSight;
             InSight = false;
             foreach (PoliceCar car in cars) if (car.OnDuty) car.Think(dt);
             foreach (IPoliceUnit unit in units) InSight |= unit.OnDuty && unit.SeesSuspect;
+            // Out of sight they only know the last place and which way the player went. It does not follow the
+            // player: only a sighting, a ping or a call moves it.
             if (wanted.Stars == 0) LastKnown = null;
             else if (InSight) LastKnown = Suspect.position;
+            else if (saw && LastKnown is Vector3 seen) LastKnown = seen + Suspect.velocity * Guess;
+            else LastKnown ??= Suspect.position;
         }
 
         void Watch(float dt)
@@ -162,7 +175,13 @@ namespace LilYpsi.Crime
                 bool stuck = car.NeedsHelp && (!Watched(car.Position) || Vector3.Distance(car.Position, here) > 40f);
                 // One that takes too long hands the call to a closer car.
                 bool late = car.Late && !InSight && !Watched(car.Position);
-                if (gone || stuck || late) car.TakeOff(); else ready.Add(car);
+                bool camping = KeepsOff(Gps.Flat(car.Position)) && !Watched(car.Position);
+                if (stuck || late)
+                {
+                    trouble.Enqueue(Gps.Flat(car.Position));
+                    if (trouble.Count > Remembered) trouble.Dequeue();
+                }
+                if (gone || stuck || late || camping) car.TakeOff(); else ready.Add(car);
             }
             Vector3 goal = LastKnown ?? here;
             ready.Sort((a, b) => Vector3.SqrMagnitude(a.Position - goal).CompareTo(Vector3.SqrMagnitude(b.Position - goal)));
@@ -186,22 +205,29 @@ namespace LilYpsi.Crime
             for (int i = 0; ; i++)
             {
                 RoadGraph.OnRoad on = Roads.Snap(middle + UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(reach * 0.35f, reach));
-                if (i > 6 || Fits(on)) return on.spot;
+                if (i > 12 || (i > 6 || Fits(on)) && !KeepsOff(on.spot)) return on.spot;
             }
         }
+
+        /// <summary>Inside the circle that patrols stay out of.</summary>
+        internal bool KeepsOff(Vector2 spot, float extra = 0f) => Standoff is (Vector2 middle, float reach) && Vector2.Distance(spot, middle) < reach + extra;
+
+        /// <summary>This way goes through that circle. One that starts in it has to leave, so that is fine.</summary>
+        internal bool KeepsOff(Route way) => Standoff is (Vector2 middle, float reach) && !KeepsOff(way.PointAt(0f)) && way.Closest(middle).away < reach + 12f;
 
         bool Fits(RoadGraph.OnRoad on) => on.road >= 0 && Roads.Map.roads[on.road].kind != CityMap.Kind.Private && Vector2.Distance(on.spot, Gps.Flat(Suspect.position)) < TooFar - 30f;
 
         // A free bit of loaded road, not on a bridge, where the player is not looking.
         bool FindRoad(float least, float most, out Vector3 spot, out Vector2 way)
         {
-            Vector2 here = Gps.Flat(Suspect.position);
+            // In the hunt for a monitor around the pinged place, not around wherever the player is now.
+            Vector2 real = Gps.Flat(Suspect.position), here = jail.State == Custody.OnTheRun && LastKnown is Vector3 known && Vector3.Distance(known, Suspect.position) < TooFar - most ? Gps.Flat(known) : real;
             for (int i = 0; i < 18; i++)
             {
                 RoadGraph.OnRoad on = Roads.Snap(here + UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(least, most));
                 spot = default;
                 way = default;
-                if (!Fits(on) || Vector2.Distance(on.spot, here) < least * 0.8f) continue;
+                if (!Fits(on) || KeepsOff(on.spot, 20f) || Mathf.Min(Vector2.Distance(on.spot, here), Vector2.Distance(on.spot, real)) < least * 0.8f) continue;
                 CityMap.Road road = Roads.Map.roads[on.road];
                 way = Roads.WayOf(on);
                 if (!road.oneWay && Vector2.Dot(way, here - on.spot) < 0f) way = -way;
@@ -209,12 +235,23 @@ namespace LilYpsi.Crime
                 if (streamer.ChunkAt(new Vector3(at.x, 0f, at.y)) is not MapChunk chunk || chunk.WaterAt(at, out _) || Array.Exists(chunk.bridges, b => b.IsNear(at, 6f))) continue;
                 spot = new Vector3(at.x, chunk.Surface(at), at.y);
                 if (Watched(spot)) continue;
-                if (LastKnown is Vector3 goal && !(Roads.Find(at, Gps.Flat(goal), way)?.Length < most * 1.35f)) continue; // close by air, but not by road
+                if (LastKnown is Vector3 goal)
+                {
+                    Route there = Roads.Find(at, Gps.Flat(goal), way);
+                    if (!(there?.Length < most * 1.35f)) continue; // close by air, but not by road
+                    if (i < 12 && PassesTrouble(there)) continue;
+                }
                 if (Physics.OverlapBoxNonAlloc(spot + Vector3.up * 1.3f, new Vector3(1.1f, 0.6f, 2.4f), near, Quaternion.LookRotation(new Vector3(way.x, 0f, way.y)), ~0, QueryTriggerInteraction.Ignore) > 0) continue;
                 return true;
             }
             spot = default;
             way = default;
+            return false;
+        }
+
+        bool PassesTrouble(Route way)
+        {
+            foreach (Vector2 spot in trouble) if (way.Closest(spot).away < TroubleReach) return true;
             return false;
         }
 

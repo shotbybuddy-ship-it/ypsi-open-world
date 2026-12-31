@@ -194,6 +194,33 @@ namespace LilYpsi.Tests
         }
 
         [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ThumbsCanSlideTheCarAround()
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = body.position + Vector3.up * 60f;
+            floor.transform.localScale = new Vector3(400f, 1f, 400f);
+            body.position = floor.transform.position + Vector3.up * 1.2f;
+            yield return new WaitForSeconds(0.8f);
+            body.linearVelocity = car.transform.forward * 16f;
+            float yaw = car.transform.eulerAngles.y;
+            ThumbDown(0.6f);
+            Down(Touch.Handbrake);
+            yield return new WaitForSeconds(0.7f);
+            Assert.IsTrue(car.Sliding);
+            float turned = Mathf.DeltaAngle(yaw, car.transform.eulerAngles.y);
+            Debug.Log($"[Touch] handbrake slide: {turned:F0} degrees in 0.7 s");
+            Assert.Greater(turned, 55f);
+            Up(Touch.Handbrake);
+            ThumbUp();
+            Down(Touch.Gas);
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsFalse(car.Sliding);
+            Assert.Greater(car.ForwardSpeed, 7f);
+            Up(Touch.Gas);
+        }
+
+        [UnityTest]
         public IEnumerator TheStickSteersWhenChosenInSettings()
         {
             Settings.Gear.onClick.Invoke();
@@ -356,6 +383,8 @@ namespace LilYpsi.Tests
             Player.WalkFrom(jail.InLot(JailManager.WayOut, 0f, -JailManager.HalfDeep - 3f), 0f);
             yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(Custody.OnTheRun, jail.State);
+            jail.Sentence.Tick(JailSentence.HeadStart); // now the police know
+            yield return null;
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () => { Apart(always.Concat(new[] { "Crime card", "Stick", "Wanted stars", "Crime banner" }).ToArray(), $"on the run at {w} x {h}"); Photo($"run_phone_{w}x{h}", null, w, h); });
         }

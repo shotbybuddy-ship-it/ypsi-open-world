@@ -33,6 +33,8 @@ namespace LilYpsi.Crime
         public const float HalfWide = 12f, HalfDeep = 11f, Building = 6.5f;
         /// <summary>Where the back fence is low, in metres right of the middle.</summary>
         public const float WayOut = 8f;
+        /// <summary>No patrol comes closer than this to the way out before the monitor calls, in metres.</summary>
+        public const float Standoff = 90f;
         const float OverlayFor = 3.4f, SaveEvery = 3f, Outside = 0.35f;
 
         GetInAndOut.Offer bail, cut;
@@ -55,13 +57,21 @@ namespace LilYpsi.Crime
         public event Action<string, bool> Said;
         /// <summary>Stars, the worth of the goods that were taken, the fee, and the seconds in jail.</summary>
         public event Action<int, int, int, int> Busted;
+        /// <summary>The player is over the fence, with a head start.</summary>
         public event Action BrokeOut;
+        /// <summary>The first ping: now the police know.</summary>
+        public event Action Alerted;
 
         Quaternion Turn => Quaternion.Euler(0f, city.jail.facing, 0f);
         /// <summary>From metres in the lot (right, up, to the street) to the world.</summary>
         public Vector3 InLot(float right, float up, float toStreet) => city.jail.middle + Turn * new Vector3(right, up, toStreet);
         public Vector3 YardSpot => InLot(-2f, 0.05f, -3f);
         public Vector3 FrontSpot => InLot(0f, 0f, HalfDeep + 1.6f);
+
+        /// <summary>Behind the low part of the back fence.</summary>
+        public Vector3 WayOutSpot => InLot(WayOut, 0f, -HalfDeep);
+        /// <summary>Patrols stay away from the way out, or a breakout would be over before it began.</summary>
+        public bool KeepsPatrolsAway => State == Custody.Jailed || Sentence.FreshBreakout;
 
         public bool InYard(Vector3 spot)
         {
@@ -88,7 +98,7 @@ namespace LilYpsi.Crime
             CrimeRecord record = Store.Load();
             crime.Heist.Restore(record.hotGoods, record.waits);
             Sentence.Restore(record);
-            if (State == Custody.OnTheRun) wanted.Level.KeepAtLeast(2);
+            if (State == Custody.OnTheRun && Sentence.Alerted) wanted.Level.KeepAtLeast(2);
             if (State != Custody.Jailed) wanted.Level.Restore(record.stars);
             crime.Heist.Changed += () => saveAt = 0f;
             wanted.Changed += () => saveAt = 0f;
@@ -186,6 +196,13 @@ namespace LilYpsi.Crime
         {
             PingSpot = Sentence.Cut ? cutAt : player.Current.position;
             PingTime = Time.time;
+            if (wanted.Level.Lowest < 2)
+            {
+                // The first one is also how the police hear about the breakout.
+                wanted.Level.KeepAtLeast(2);
+                wanted.Offend(Offence.Jailbreak, PingSpot);
+                Alerted?.Invoke();
+            }
             wanted.Level.Reveal(5f);
             dispatch.Call(CallKind.MonitorPing, PingSpot, Sentence.Cut);
         }
@@ -193,8 +210,6 @@ namespace LilYpsi.Crime
         void Escape()
         {
             Sentence.BreakOut();
-            wanted.Level.KeepAtLeast(2);
-            wanted.Offend(Offence.Jailbreak, player.Current.position);
             BrokeOut?.Invoke();
         }
 

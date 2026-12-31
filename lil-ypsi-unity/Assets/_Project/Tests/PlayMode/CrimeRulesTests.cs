@@ -263,7 +263,7 @@ namespace LilYpsi.Tests
         }
 
         [Test]
-        public void TheMonitorPingsEveryTwelveSecondsForFiveMinutes()
+        public void TheMonitorGivesAHeadStartThenPingsEvery22Seconds()
         {
             var s = new JailSentence();
             var pings = new List<float>();
@@ -275,12 +275,16 @@ namespace LilYpsi.Tests
             s.Tick(10f);
             s.BreakOut();
             Assert.AreEqual(Custody.OnTheRun, s.State);
-            Assert.AreEqual(1, pings.Count, "at once over the fence");
+            Assert.IsTrue(s.FreshBreakout);
+            Assert.IsEmpty(pings, "nobody knows yet");
+            Assert.That(JailSentence.HeadStart, Is.InRange(15f, 20f));
             for (; now < 299f; now += 0.1f) s.Tick(0.1f);
             Assert.AreEqual(Custody.OnTheRun, s.State);
             Assert.AreEqual(50f, s.Left, 0.01f, "the time in jail waits");
-            for (int i = 1; i < pings.Count; i++) Assert.AreEqual(12f, pings[i] - pings[i - 1], 0.25f);
-            Assert.That(pings.Count, Is.InRange(24, 26));
+            for (int i = 1; i < pings.Count; i++) Assert.AreEqual(22f, pings[i] - pings[i - 1], 0.25f);
+            Assert.AreEqual(18f, pings[0], 0.25f, "the head start");
+            Assert.IsFalse(s.FreshBreakout);
+            Assert.AreEqual(13, pings.Count);
             for (; now < 302f; now += 0.1f) s.Tick(0.1f);
             Assert.AreEqual((Custody.Free, false), (s.State, cut.Value));
         }
@@ -298,11 +302,11 @@ namespace LilYpsi.Tests
             s.BreakOut();
             Assert.IsTrue(s.CutOff());
             Assert.IsFalse(s.CutOff());
-            Assert.AreEqual(2, pings);
+            Assert.AreEqual(1, pings);
             s.Tick(14f);
             Assert.AreEqual(Custody.OnTheRun, s.State);
             s.Tick(1.5f);
-            Assert.AreEqual((Custody.Free, true, 2), (s.State, cut.Value, pings));
+            Assert.AreEqual((Custody.Free, true, 1), (s.State, cut.Value, pings));
             Assert.Greater(JailSentence.CutPrice, JailSentence.BailFor(3), "dearer than any first bail");
         }
 
@@ -318,6 +322,30 @@ namespace LilYpsi.Tests
             Assert.AreEqual((Custody.Jailed, 200f, 350), (s.State, s.Left, s.Bail));
             for (int i = 0; i < 10; i++) { s.BreakOut(); s.Book(3); }
             Assert.AreEqual((JailSentence.Longest, JailSentence.HighestBail), (s.Left, s.Bail), "never without an end");
+        }
+
+        [Test]
+        public void ReloadingKeepsTheHeadStartAndNoMore()
+        {
+            var s = new JailSentence();
+            s.Book(1);
+            s.BreakOut();
+            s.Tick(5f);
+            var record = new CrimeRecord();
+            s.Save(record);
+            var again = new JailSentence();
+            int pings = 0;
+            again.Pinged += () => pings++;
+            again.Restore(LocalCrimeStore.Read(JsonUtility.ToJson(record)));
+            Assert.IsTrue(again.FreshBreakout);
+            again.Tick(12.5f);
+            Assert.AreEqual(0, pings);
+            again.Tick(1f);
+            Assert.AreEqual((1, true), (pings, again.Alerted));
+            again.Save(record);
+            var third = new JailSentence();
+            third.Restore(LocalCrimeStore.Read(JsonUtility.ToJson(record)));
+            Assert.IsFalse(third.FreshBreakout, "a second head start for reloading");
         }
 
         [Test]

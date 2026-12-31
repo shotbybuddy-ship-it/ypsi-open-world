@@ -50,6 +50,8 @@ namespace LilYpsi.Tests
 #endif
             keyboard = InputSystem.AddDevice<Keyboard>();
             Permissions.Grant(Role.Player);
+            // The scene of the last test runs on while the new one loads, and must not save its stars into the new store.
+            foreach (JailManager old in Object.FindObjectsByType<JailManager>(FindObjectsInactive.Include)) old.enabled = false;
             JailManager.Store = Trouble;
             PoliceDispatch.Quiet = !Police;
             Wallet.Store = Savings; // never the real savings of whoever runs the tests

@@ -16,19 +16,27 @@ namespace LilYpsi.Vehicles
         [Header("Engine and brakes")]
         [Tooltip("Top speed in metres per second. 30 is about 67 mph.")]
         [SerializeField] float topSpeed = 30f;
-        [SerializeField] float reverseSpeed = 8f;
-        [SerializeField] float acceleration = 7f;
-        [SerializeField] float brakeStrength = 12f;
+        [SerializeField] float reverseSpeed = 13f;
+        [Tooltip("Pull in the middle of the range, in m/s2. Off the line it is a fifth more, near top speed it fades away.")]
+        [SerializeField] float acceleration = 9f;
+        [SerializeField] float reverseAcceleration = 9f;
+        [SerializeField] float brakeStrength = 16f;
+        [Tooltip("The handbrake when going straight. In a corner it makes the tail slide instead.")]
+        [SerializeField] float handbrakeStrength = 11f;
         [Tooltip("How quickly the car slows when no key is held.")]
-        [SerializeField] float coastSlowdown = 1.5f;
+        [SerializeField] float coastSlowdown = 2.5f;
 
         [Header("Steering and grip")]
-        [SerializeField] float steerAngleSlow = 32f;
-        [SerializeField] float steerAngleFast = 7f;
-        [SerializeField] float steerSpeed = 6f;
-        [SerializeField] float grip = 1.2f;
+        [Tooltip("How far the front wheels turn at low speed, in degrees. Faster, never more than the tyres can hold.")]
+        [SerializeField] float steerAngleSlow = 40f;
+        [SerializeField] float steerSpeed = 10f;
+        [SerializeField] float grip = 1.65f;
         [Tooltip("How much sideways grip the rear wheels keep with the handbrake on in a corner.")]
-        [SerializeField] float slideGrip = 0.6f;
+        [SerializeField] float slideGrip = 0.35f;
+        [Tooltip("How fast the car turns around in a handbrake slide with full steering, in radians per second.")]
+        [SerializeField] float slideTurn = 2.9f;
+        [Tooltip("How much of the engine's pull is held back with full steering, so gas in a corner does not push the car wide.")]
+        [SerializeField, Range(0f, 1f)] float cornerLift = 0.8f;
 
         [Header("Springs")]
         [SerializeField] float suspensionTravel = 0.3f;
@@ -39,6 +47,10 @@ namespace LilYpsi.Vehicles
         [Tooltip("Below this height (fell off the map, or in the river) the car starts over.")]
         [SerializeField] float fallLimit = -10f;
 
+        const float WheelBase = 2.7f, LaunchPull = 1.2f, DirectionSwitch = 0.9f; // 0.9 m/s is 2 mph
+        const float SlideFrom = 5f, SlideUntil = 2.5f, SlideSteer = 0.2f, SlideDrag = 2f, SlideFrontGrip = 0.6f, SettleTime = 0.5f;
+        const float YawHold = 10f, MostYawPush = 16f, CarryOut = 3f, MostCarry = 14f;
+
         readonly Vector3[] anchors = new Vector3[4];
         readonly float[] spin = new float[4];
         readonly RaycastHit[] hits = new RaycastHit[8];
@@ -47,6 +59,7 @@ namespace LilYpsi.Vehicles
         Quaternion startRotation;
         float throttle, steer, steerAngle;
         bool brake, parked;
+        float slideWay = 1f, settle;
         Vector3 heldVelocity, heldSpin;
 
         /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
@@ -55,6 +68,8 @@ namespace LilYpsi.Vehicles
         public float TopSpeed => topSpeed;
         public float Acceleration => acceleration;
         public float Grip => grip;
+        /// <summary>The tail is out: the handbrake is on in a corner.</summary>
+        public bool Sliding { get; private set; }
         /// <summary>Below this height the car starts over. The map changes it, because lakes are at different heights.</summary>
         public float FallLimit { get => fallLimit; set => fallLimit = value; }
         /// <summary>Where the car goes when it starts over.</summary>
@@ -96,7 +111,14 @@ namespace LilYpsi.Vehicles
 
         /// <summary>How far the front wheels can turn at the speed of this moment, in degrees.</summary>
         public float FullSteer => FullSteerAt(ForwardSpeed);
-        float FullSteerAt(float speed) => Mathf.Lerp(steerAngleSlow, steerAngleFast, Mathf.Abs(speed) / topSpeed);
+        // Slowly the wheels turn all the way. From there on it is the sharpest corner the tyres can hold, and a
+        // little less of that near top speed, so full steering never spins the car.
+        float FullSteerAt(float speed)
+        {
+            speed = Mathf.Abs(speed);
+            float sideways = grip * 9.81f * Mathf.Lerp(0.94f, 0.62f, Mathf.InverseLerp(16f, topSpeed, speed));
+            return Mathf.Min(steerAngleSlow, Mathf.Atan(sideways * WheelBase / Mathf.Max(speed * speed, 0.01f)) * Mathf.Rad2Deg);
+        }
 
         /// <summary>Freezes the car in the middle of what it does, and lets it go on with the same speed.</summary>
         public void Hold(bool still)
@@ -126,7 +148,7 @@ namespace LilYpsi.Vehicles
             body.rotation = startRotation;
             heldVelocity = heldSpin = Vector3.zero;
             if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
-            steerAngle = 0f;
+            (steerAngle, settle, Sliding) = (0f, 0f, false);
         }
 
         void FixedUpdate()
@@ -138,9 +160,35 @@ namespace LilYpsi.Vehicles
             float speed = ForwardSpeed;
             float maxAngle = FullSteerAt(speed);
             steerAngle = Mathf.Lerp(steerAngle, steer * maxAngle, 1f - Mathf.Exp(-steerSpeed * dt));
+            Slide(speed, dt);
 
             WheelsOnGround = 0;
             for (int i = 0; i < 4; i++) UpdateWheel(i, speed, dt);
+        }
+
+        // The handbrake in a corner. The rear tyres let go, and the steering decides how fast the car turns around:
+        // full steering swings it, no steering holds the angle, the other way catches it. The direction is that of
+        // the start, so it goes on past 90 degrees into a full half turn. Letting go gives all grip back at once.
+        void Slide(float speed, float dt)
+        {
+            float rolling = Vector3.ProjectOnPlane(body.linearVelocity, transform.up).magnitude;
+            bool before = Sliding;
+            if (!brake || parked || WheelsOnGround < 3 || rolling < SlideUntil) Sliding = false;
+            else if (!Sliding && rolling > SlideFrom && Mathf.Abs(steer) > SlideSteer) (Sliding, slideWay) = (true, speed < 0f ? -1f : 1f);
+            if (before && !Sliding) settle = SettleTime;
+            if (Sliding) settle = 0f;
+            else if (settle > 0f) settle -= dt;
+            if (!Sliding && settle <= 0f || WheelsOnGround < 3) return;
+
+            // Just after the slide the car turns as its front wheels point, and does not swing on.
+            float wanted = Sliding ? steer * slideWay * slideTurn : Mathf.Clamp(speed * Mathf.Tan(steerAngle * Mathf.Deg2Rad) / WheelBase, -slideTurn, slideTurn);
+            float now = Vector3.Dot(body.angularVelocity, transform.up);
+            body.AddTorque(transform.up * Mathf.Clamp((wanted - now) * YawHold, -MostYawPush, MostYawPush), ForceMode.Acceleration);
+
+            // With gas, part of the sideways speed becomes speed out of the corner, instead of all of it burning off.
+            if (Sliding || throttle <= 0f || speed < 0f) return;
+            float sideways = Mathf.Abs(Vector3.Dot(body.linearVelocity, transform.right));
+            body.AddForce(transform.forward * Mathf.Min(sideways * CarryOut, MostCarry), ForceMode.Acceleration);
         }
 
         void UpdateWheel(int i, float speed, float dt)
@@ -167,31 +215,35 @@ namespace LilYpsi.Vehicles
 
                 float sideways = -Vector3.Dot(velocity, side) * share / dt * 0.5f;
                 float push = WheelPush(Vector3.Dot(velocity, forward), speed, share, dt);
-                Vector3 tyre = Vector3.ClampMagnitude(side * sideways + forward * push, load * grip * (i >= 2 && Sliding(speed) ? slideGrip : 1f));
+                Vector3 tyre = Vector3.ClampMagnitude(side * sideways + forward * push, load * grip * (!Sliding ? 1f : i >= 2 ? slideGrip : SlideFrontGrip));
 
                 // Pushing near the car's middle height keeps it from tipping over in corners.
                 Vector3 pushPoint = hit.point + up * (Vector3.Dot(body.worldCenterOfMass - hit.point, up) * 0.8f);
                 body.AddForceAtPosition(tyre, pushPoint);
             }
 
-            spin[i] = Mathf.Repeat(spin[i] + speed / wheelRadius * Mathf.Rad2Deg * dt, 360f);
+            if (i < 2 || !brake) spin[i] = Mathf.Repeat(spin[i] + speed / wheelRadius * Mathf.Rad2Deg * dt, 360f);
             wheels[i].localPosition = anchors[i] + Vector3.down * drop;
             wheels[i].localRotation = turn * Quaternion.Euler(spin[i], 0f, 0f);
         }
 
-        // The handbrake lets the tail swing out a little when turning at speed.
-        bool Sliding(float speed) => brake && !parked && Mathf.Abs(speed) > 6f && Mathf.Abs(steer) > 0.25f;
-
         float WheelPush(float wheelSpeed, float speed, float share, float dt)
         {
-            if (brake || ChangingDirection(speed)) return SlowDown(wheelSpeed, brakeStrength, share, dt);
+            if (Sliding) return SlowDown(wheelSpeed, throttle > 0f ? 0f : SlideDrag, share, dt);
+            if (ChangingDirection(speed)) return SlowDown(wheelSpeed, brakeStrength, share, dt);
+            if (brake) return SlowDown(wheelSpeed, handbrakeStrength, share, dt);
             if (Mathf.Approximately(throttle, 0f)) return SlowDown(wheelSpeed, coastSlowdown, share, dt);
 
-            float limit = throttle > 0f ? topSpeed : reverseSpeed;
-            return throttle * acceleration * share * Mathf.Clamp01(1f - Mathf.Abs(speed) / limit);
+            (float limit, float pull) = throttle > 0f ? (topSpeed, acceleration) : (reverseSpeed, reverseAcceleration);
+            float held = 1f - cornerLift * Mathf.InverseLerp(3f, 8f, Mathf.Abs(speed)) * Mathf.Clamp01(Mathf.Abs(steerAngle) / Mathf.Max(FullSteerAt(speed), 1f));
+            return throttle * pull * held * share * Torque(Mathf.Abs(speed) / limit);
         }
 
-        bool ChangingDirection(float speed) => throttle * speed < 0f && Mathf.Abs(speed) > 1f;
+        // Strongest off the line, full for most of the way, and gone at top speed.
+        static float Torque(float part) => Mathf.Lerp(LaunchPull, 1f, part / 0.35f) * Mathf.Clamp01(1f - part * part);
+
+        // Gas against the way it rolls is the brake. Below walking pace the engine takes over at once.
+        bool ChangingDirection(float speed) => throttle * speed < 0f && Mathf.Abs(speed) > DirectionSwitch;
 
         // Never more than what is needed to stop, so a stopped car stays still.
         static float SlowDown(float wheelSpeed, float strength, float share, float dt)

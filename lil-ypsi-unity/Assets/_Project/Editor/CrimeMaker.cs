@@ -419,8 +419,9 @@ namespace LilYpsi.EditorTools
             AudioSource siren = car.AddComponent<AudioSource>();
             (siren.playOnAwake, siren.spatialBlend, siren.volume, siren.minDistance, siren.maxDistance, siren.rolloffMode, siren.dopplerLevel) = (false, 1f, 0.42f, 9f, 190f, AudioRolloffMode.Linear, 0.4f);
             var engine = new SerializedObject(car.GetComponent<CarController>());
-            engine.FindProperty("topSpeed").floatValue = 33f;
-            engine.FindProperty("acceleration").floatValue = 8.5f;
+            // Its computer driver is tuned to these. PoliceCar.tunes changes the first three with the stars.
+            foreach ((string field, float value) in new[] { ("topSpeed", 33f), ("acceleration", 8.5f), ("grip", 1.35f), ("reverseSpeed", 8f), ("reverseAcceleration", 7f), ("brakeStrength", 14f), ("handbrakeStrength", 13f), ("coastSlowdown", 1.5f), ("steerAngleSlow", 32f), ("steerSpeed", 8f), ("cornerLift", 0f) })
+                engine.FindProperty(field).floatValue = value;
             engine.ApplyModifiedPropertiesWithoutUndo();
             var fields = new SerializedObject(car.AddComponent<PoliceCar>());
             foreach ((string field, Object value) in new (string, Object)[] { ("red", red), ("blue", blue), ("redOn", redOn), ("redOff", redOff), ("blueOn", blueOn), ("blueOff", blueOff), ("siren", siren), ("redBeam", redBeam), ("blueBeam", blueBeam) }) fields.FindProperty(field).objectReferenceValue = value;

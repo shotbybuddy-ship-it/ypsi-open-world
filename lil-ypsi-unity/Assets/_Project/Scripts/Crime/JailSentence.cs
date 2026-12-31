@@ -7,12 +7,12 @@ namespace LilYpsi.Crime
 
     /// <summary>
     /// The rules of jail and the ankle monitor, without anything 3D. More stars mean a longer time and more
-    /// bail. Whoever breaks out wears a monitor that tells the police where they are every 12 seconds, until
-    /// it is cut off or its battery is empty after five minutes.
+    /// bail. Whoever breaks out has a head start. Then the monitor on their ankle tells the police where they
+    /// are, and again every 22 seconds, until it is cut off or its battery is empty after five minutes.
     /// </summary>
     public class JailSentence
     {
-        public const float PingEvery = 12f, BatteryTime = 300f, FinalPing = 15f, Longest = 600f;
+        public const float PingEvery = 22f, HeadStart = 18f, BatteryTime = 300f, FinalPing = 15f, Longest = 600f;
         public const int CutPrice = 200, HighestBail = 700;
 
         static readonly float[] time = { 60f, 90f, 120f };
@@ -28,6 +28,10 @@ namespace LilYpsi.Crime
         /// <summary>Seconds before the monitor is empty.</summary>
         public float Battery { get; private set; }
         public float NextPing { get; private set; }
+        /// <summary>The monitor told the police at least once. Before that nobody knows about the breakout.</summary>
+        public bool Alerted { get; private set; }
+        /// <summary>Over the fence, and the police do not know yet.</summary>
+        public bool FreshBreakout => State == Custody.OnTheRun && !Alerted;
         /// <summary>The monitor is off the ankle, but it still calls the police to that spot.</summary>
         public bool Cut { get; private set; }
         /// <summary>Seconds of that last call.</summary>
@@ -50,23 +54,22 @@ namespace LilYpsi.Crime
                 Bail = Mathf.Min(Mathf.Max(Bail * 2, BailFor(stars)), HighestBail);
             }
             else (Left, Bail) = (TimeFor(stars), BailFor(stars));
-            (State, Battery, Cut, LastCall) = (Custody.Jailed, 0f, false, 0f);
+            (State, Battery, Cut, LastCall, Alerted) = (Custody.Jailed, 0f, false, 0f, false);
             Changed?.Invoke();
         }
 
         public void Release()
         {
-            (State, Left, Bail, Battery, Cut, LastCall) = (Custody.Free, 0f, 0, 0f, false, 0f);
+            (State, Left, Bail, Battery, Cut, LastCall, Alerted) = (Custody.Free, 0f, 0, 0f, false, 0f, false);
             Changed?.Invoke();
         }
 
-        /// <summary>Over the fence: the monitor goes off at once.</summary>
+        /// <summary>Over the fence. The first ping comes after the head start.</summary>
         public void BreakOut()
         {
             if (State != Custody.Jailed) return;
-            (State, Battery, NextPing, Cut) = (Custody.OnTheRun, BatteryTime, PingEvery, false);
+            (State, Battery, NextPing, Cut, Alerted) = (Custody.OnTheRun, BatteryTime, HeadStart, false, false);
             Changed?.Invoke();
-            Pinged?.Invoke();
         }
 
         /// <summary>The monitor comes off and makes its last call.</summary>
@@ -75,8 +78,14 @@ namespace LilYpsi.Crime
             if (State != Custody.OnTheRun || Cut) return false;
             (Cut, LastCall, NextPing) = (true, FinalPing, 0f);
             Changed?.Invoke();
-            Pinged?.Invoke();
+            Ping();
             return true;
+        }
+
+        void Ping()
+        {
+            Alerted = true;
+            Pinged?.Invoke();
         }
 
         public void Tick(float dt)
@@ -101,7 +110,7 @@ namespace LilYpsi.Crime
                 NextPing -= dt;
                 if (NextPing > 0f) return;
                 NextPing += PingEvery;
-                Pinged?.Invoke();
+                Ping();
             }
 
             void End(bool cut)
@@ -111,12 +120,12 @@ namespace LilYpsi.Crime
             }
         }
 
-        public void Save(CrimeRecord to) => (to.custody, to.left, to.bail, to.battery, to.cut, to.lastCall) = ((int)State, Left, Bail, Battery, Cut, LastCall);
+        public void Save(CrimeRecord to) => (to.custody, to.left, to.bail, to.battery, to.cut, to.lastCall, to.nextPing, to.alerted) = ((int)State, Left, Bail, Battery, Cut, LastCall, NextPing, Alerted);
 
         public void Restore(CrimeRecord from)
         {
             State = (Custody)from.custody;
-            (Left, Bail, Battery, NextPing, Cut, LastCall) = (from.left, from.bail, from.battery, Mathf.Min(3f, PingEvery), from.cut, from.lastCall);
+            (Left, Bail, Battery, NextPing, Cut, LastCall, Alerted) = (from.left, from.bail, from.battery, Mathf.Max(from.nextPing, 3f), from.cut, from.lastCall, from.alerted || from.cut);
             Changed?.Invoke();
         }
     }

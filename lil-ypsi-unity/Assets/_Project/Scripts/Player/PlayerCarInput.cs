@@ -28,10 +28,11 @@ namespace LilYpsi.Player
             car.Hold(Controls.Paused);
             if (Controls.InMenu) { car.Park(); touch.Centre(); return; }
             float steer = Controls.Steer.ReadValue<float>();
+            bool handbrake = Controls.Brake.IsPressed();
             float thumb = Controls.ThumbSteer.ReadValue<float>();
             if (thumb != 0f) steer = thumb;
-            if (GameSettings.TouchControls) steer = touch.Step(steer, car.ForwardSpeed, car.FullSteer, Time.deltaTime, GameSettings.Steering, GameSettings.SteeringSensitivity / 100f);
-            car.SetInput(Controls.Gas.ReadValue<float>(), steer, Controls.Brake.IsPressed());
+            if (GameSettings.TouchControls) steer = touch.Step(steer, car.ForwardSpeed, car.FullSteer, Time.deltaTime, GameSettings.Steering, GameSettings.SteeringSensitivity / 100f, handbrake);
+            car.SetInput(Controls.Gas.ReadValue<float>(), steer, handbrake);
             if (Controls.StartOver.WasPressedThisFrame()) car.ResetToStart();
         }
     }

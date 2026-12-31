@@ -291,13 +291,16 @@ MonoBehaviour:
   topSpeed: 33
   reverseSpeed: 8
   acceleration: 8.5
-  brakeStrength: 12
+  reverseAcceleration: 7
+  brakeStrength: 14
+  handbrakeStrength: 13
   coastSlowdown: 1.5
   steerAngleSlow: 32
-  steerAngleFast: 7
-  steerSpeed: 6
-  grip: 1.2
-  slideGrip: 0.6
+  steerSpeed: 8
+  grip: 1.35
+  slideGrip: 0.35
+  slideTurn: 2.9
+  cornerLift: 0
   suspensionTravel: 0.3
   springForce: 30000
   springDamping: 3500

@@ -277,13 +277,24 @@ namespace LilYpsi.Tests
             }
             Press();
             Assert.AreEqual(Custody.OnTheRun, Jail.State, $"still in jail at {Quaternion.Inverse(Quaternion.Euler(0f, Jail.City.jail.facing, 0f)) * (Player.Current.position - Jail.City.jail.middle)}");
-            yield return null;
-            Assert.AreEqual(2, Wanted.Stars);
+            yield return new WaitForSeconds(0.3f);
+            // A head start: no stars, no call, and the card counts down.
+            Assert.AreEqual((0, 0, ""), (Wanted.Stars, pings, Hud.Banner));
+            StringAssert.Contains("Head start", Hud.Card);
+            Assert.IsNull(Radio.LastKnown);
+            PhotoOfScreen("crime_headstart");
+            Assert.That(Jail.Sentence.NextPing, Is.InRange(15f, 18f));
+            Jail.Sentence.Tick(Jail.Sentence.NextPing - 0.5f);
+            Assert.AreEqual(0, pings);
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual((2, 1), (Wanted.Stars, pings));
             StringAssert.Contains("ANKLE MONITOR TRIPPED", Hud.Banner);
-            Assert.AreEqual(1, pings);
             yield return new WaitForSeconds(0.4f);
             PhotoOfScreen("crime_breakout");
-            yield return new WaitForSeconds(12f);
+            Assert.That(Jail.Sentence.NextPing, Is.InRange(20.5f, 22f));
+            Jail.Sentence.Tick(Jail.Sentence.NextPing - 1f);
+            Assert.AreEqual(1, pings, "too early");
+            yield return new WaitForSeconds(1.2f);
             Assert.AreEqual(2, pings);
             Assert.Less(Vector3.Distance(Jail.PingSpot, Player.Current.position), 1f);
             for (int i = 0; i < 100; i++) Wanted.Level.Tick(1f, false, 0f);
@@ -469,6 +480,127 @@ namespace LilYpsi.Tests
             Assert.Less(closest, 25f);
         }
 
+        const int Tries = 20;
+
+        // Somebody who knows how to drive, in the player's car: many corners, around the cruisers, and into reverse
+        // when boxed in. At 3 stars about one try in five works, so it gets many; the first that works is enough. With 2 and 3 stars the police must have been close.
+        [UnityTest]
+        [Timeout(1200000)]
+        public IEnumerator AGoodDriverHasAChance([Values(1, 2, 3)] int stars)
+        {
+            var home = new MapManifest.Spot { x = car.transform.position.x, y = car.transform.position.y, z = car.transform.position.z, facing = car.transform.eulerAngles.y };
+            car.GetComponent<PlayerCarInput>().enabled = false;
+            Vector2[] stops = { new(330f, 420f), new(-420f, 330f), new(-300f, -420f), new(350f, -250f) };
+            bool away = false;
+            for (int go = 1; go <= Tries && !away; go++)
+            {
+                if (go > 1)
+                {
+                    // Caught, or nobody came close: start again at the same spot.
+                    if (Jail.State == Custody.Jailed)
+                    {
+                        yield return Until(() => !Jail.Arriving, 6f, "never got to jail");
+                        yield return MapToLoad();
+                        Wallet.Earn(1000); // this test is about driving, not about money
+                        Assert.IsTrue(Jail.PayBail());
+                    }
+                    Wanted.Clear();
+                    Radio.StandDown();
+                    if (Player.Walking) Player.GetIn();
+                    streamer.Jump(home);
+                    yield return MapToLoad();
+                    car.GetComponent<PlayerCarInput>().enabled = false;
+                }
+                car.Park();
+                yield return new WaitForSeconds(0.8f);
+                Wanted.Offend(stars == 1 ? Offence.HouseAlarm : Offence.Jailbreak, car.transform.position);
+                if (stars == 3) Wanted.Offend(Offence.RammedCruiser, car.transform.position);
+                Assert.AreEqual(stars, Wanted.Stars);
+                // Leave a few seconds after the crime, or when the first one comes around the corner.
+                float Gap() => Radio.Cars.Where(c => c.OnDuty && c.Responding).Select(c => Vector3.Distance(c.Position, car.transform.position)).DefaultIfEmpty(1000f).Min();
+                float called = Time.time;
+                while (!Wanted.Seen && Gap() > 70f && Time.time - called < 4f) yield return null;
+
+                var driver = new PoliceDriver(car) { Nerve = 1.7f };
+                int stop = 0;
+                float time = 0f, seen = 0f, hidden = 0f, closest = 1000f, driven = 0f, boxed = 0f, outUntil = 0f, outSteer = 0.6f;
+                Vector3 last = car.transform.position;
+                while (time < 75f && Jail.State == Custody.Free && Wanted.Stars > 0 && !away)
+                {
+                    float dt = Time.deltaTime, speed = car.ForwardSpeed;
+                    if (driver.Route == null || driver.Left < 25f) driver.Take(Radio.Roads.Find(Gps.Flat(car.transform.position), stops[stop++ % stops.Length], Gps.Flat(car.transform.forward).normalized));
+                    boxed = Mathf.Abs(speed) < 2f && time > 1f ? boxed + dt : 0f;
+                    if (boxed > 0.4f && time > outUntil) (outUntil, outSteer, boxed) = (time + 1.3f, -outSteer, 0f);
+                    driver.Follow(dt, 26f, 100f);
+                    if (time < outUntil) car.SetInput(-1f, outSteer, false);
+                    else
+                        foreach (PoliceCar c in Radio.Cars.Where(c => c.OnDuty))
+                        {
+                            Vector3 there = car.transform.InverseTransformPoint(c.Position);
+                            if (there.z > 0f && there.z < 6f + speed && Mathf.Abs(there.x) < 2.6f) car.SetInput(1f, there.x > 0f ? -0.6f : 0.6f, false); // around it
+                        }
+                    yield return null;
+                    time += dt;
+                    driven += Vector3.Distance(car.transform.position, last);
+                    last = car.transform.position;
+                    closest = Mathf.Min(closest, Gap());
+                    if (Wanted.Seen) (seen, hidden) = (seen + dt, 0f); else hidden += dt;
+                    away = hidden > 12f && (stars == 1 || closest < 60f && seen > 1f);
+                }
+                Debug.Log($"[Balance] {stars} stars, try {go}: {driven:F0} m in {time:F0} s, seen {seen:F0} s, closest {closest:F0} m, {(away ? "got away" : Jail.State == Custody.Jailed ? "caught" : "no real chase")}");
+            }
+            Assert.IsTrue(away, "nobody can get away");
+        }
+
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator ABreakoutGetsAHeadStart()
+        {
+            yield return GoToJail(1);
+            Vector2 back = Gps.Flat(Jail.WayOutSpot);
+            float closest = 1000f;
+            bool responding = false;
+            IEnumerator Watch(System.Func<bool> until, float most)
+            {
+                for (float end = Time.time + most; Time.time < end && !until();)
+                {
+                    yield return null;
+                    foreach (PoliceCar c in Radio.Cars.Where(c => c.OnDuty))
+                    {
+                        closest = Mathf.Min(closest, Vector2.Distance(Gps.Flat(c.Position), back));
+                        responding |= c.Responding && Wanted.Stars == 0;
+                    }
+                }
+            }
+            yield return Watch(() => false, 8f);
+            Assert.IsNotNull(Radio.Standoff, "patrols may camp behind the jail");
+            Assert.AreEqual(2, Radio.Cars.Count(c => c.OnDuty), "there are patrols, only not here");
+
+            Player.WalkFrom(Jail.InLot(JailManager.WayOut, 0.05f, -JailManager.HalfDeep - 3f), Jail.City.jail.facing + 180f);
+            yield return Until(() => Jail.State == Custody.OnTheRun, 2f, "not out");
+            float over = Time.time;
+            yield return Watch(() => Wanted.Stars > 0, 25f);
+            float took = Time.time - over;
+            Debug.Log($"[Balance] breakout: the first alert after {took:F1} s, the closest patrol was {closest:F0} m from the way out");
+            Assert.That(took, Is.InRange(15f, 20f));
+            Assert.IsFalse(responding, "sent before the alert");
+            Assert.Greater(closest, JailManager.Standoff - 10f);
+            Assert.AreEqual(2, Wanted.Stars);
+
+            // From now on they know the pinged spot, not where the player walks to in the meantime.
+            yield return null;
+            Assert.IsNull(Radio.Standoff);
+            Vector3 told = Radio.LastKnown.Value;
+            Assert.Less(Vector3.Distance(told, Jail.PingSpot), 3f);
+            Press(Key.W, Key.LeftShift);
+            for (float end = Time.time + 8f; Time.time < end && !Radio.InSight;)
+            {
+                Assert.Less(Vector3.Distance(told, Radio.LastKnown.Value), 0.01f, "tracked live without seeing anybody");
+                yield return null;
+            }
+            Press();
+        }
+
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator AStuckCruiserGetsAwayAndWallsHideThePlayer()
@@ -528,7 +660,8 @@ namespace LilYpsi.Tests
         {
             yield return Until(() => Radio.Cars.Count(c => c.OnDuty) == 2, 5f, "no patrols");
             Assert.AreEqual(33f, Radio.Cars[0].Car.TopSpeed, "a quiet patrol");
-            (float speed, float pull, float grip) before = (30f, 7f, 1.2f); // the player's own car
+            (float speed, float pull, float grip) before = (car.TopSpeed, car.Acceleration, car.Grip); // the player's own car
+            Assert.Greater(before.speed, 29f);
             Offence[] steps = { Offence.HouseAlarm, Offence.AlarmedBurglary, Offence.Jailbreak };
             for (int stars = 1; stars <= 3; stars++)
             {

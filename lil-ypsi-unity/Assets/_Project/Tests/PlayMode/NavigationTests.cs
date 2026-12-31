@@ -107,7 +107,8 @@ namespace LilYpsi.Tests
         // ---- Touch steering ----
 
         const float Frame = 1f / 60f;
-        static float FullAngle(float speed) => Mathf.Lerp(32f, 7f, speed / 30f); // like the car
+        const float Grip = 1.65f * 9.81f; // like the car
+        static float FullAngle(float speed) => Mathf.Min(40f, Mathf.Atan(Grip * Mathf.Lerp(0.94f, 0.62f, Mathf.InverseLerp(16f, 30f, speed)) * 2.7f / Mathf.Max(speed * speed, 0.01f)) * Mathf.Rad2Deg);
 
         static float Hold(TouchSteering wheel, float want, float speed, float seconds, SteeringStyle style = SteeringStyle.Buttons, float sensitivity = 1f)
         {
@@ -133,7 +134,7 @@ namespace LilYpsi.Tests
         [Test]
         public void SteeringIsGentlerAtSpeedAndNeverBeyondTheGrip()
         {
-            float before = 33f;
+            float before = 41f;
             foreach (float speed in new[] { 0f, 8f, 12f, 16f, 20f, 25f, 30f })
             {
                 float most = Hold(new TouchSteering(), 1f, speed, 2f) * FullAngle(speed); // degrees
@@ -142,11 +143,21 @@ namespace LilYpsi.Tests
                 foreach (float sensitivity in new[] { 0.5f, 1f, 1.5f })
                 {
                     float angle = TouchSteering.Most(speed, FullAngle(speed), sensitivity) * FullAngle(speed) * Mathf.Deg2Rad;
-                    Assert.Less(speed * speed * Mathf.Tan(angle) / 2.6f, 1.2f * 9.81f * 0.9f, $"too sharp for the tyres at {speed}");
+                    Assert.Less(speed * speed * Mathf.Tan(angle) / 2.7f, Grip * 0.9f, $"too sharp for the tyres at {speed}");
                 }
             }
             Assert.Greater(before, 0.8f, "no steering left at full speed");
             Assert.Greater(TouchSteering.Most(15f, FullAngle(15f), 1.5f), TouchSteering.Most(15f, FullAngle(15f), 0.5f) * 2f);
+        }
+
+        [Test]
+        public void TheHandbrakeGivesAThumbAllTheSteering()
+        {
+            var wheel = new TouchSteering();
+            float gentle = Hold(wheel, 1f, 20f, 1f);
+            Assert.Less(gentle, 0.95f);
+            Assert.AreEqual(1f, wheel.Step(1f, 20f, FullAngle(20f), Frame, SteeringStyle.Buttons, 0.5f, true), 0.001f);
+            Assert.AreEqual(gentle, wheel.Step(1f, 20f, FullAngle(20f), Frame, SteeringStyle.Buttons, 1f), 0.001f);
         }
 
         [Test]

@@ -23,8 +23,8 @@ namespace LilYpsi.Crime
 
         /// <summary>The cone in front of the car, and how close it notices anybody, in metres.</summary>
         public const float SightLong = 95f, SightHalf = 55f, SightNear = 20f;
-        // How a cruiser drives: on patrol, and with 1, 2 and 3 stars. The player's beater does 30 m/s and grips 1.2.
-        static readonly (float topSpeed, float acceleration, float grip, float nerve)[] tunes = { (33f, 8.5f, 1.2f, 1f), (36f, 10f, 1.35f, 1.12f), (40f, 11.5f, 1.5f, 1.25f), (44f, 13f, 1.65f, 1.4f) };
+        // How a cruiser drives: on patrol, and with 1, 2 and 3 stars. The player's beater does 30 m/s, pulls 9 and grips 1.65.
+        static readonly (float topSpeed, float acceleration, float grip, float nerve)[] tunes = { (33f, 8.5f, 1.35f, 1f), (36f, 10f, 1.68f, 1.15f), (40f, 11.5f, 1.71f, 1.2f), (44f, 13f, 1.75f, 1.26f) };
         // Metres per second they dare on a straight road.
         static readonly float[] chaseSpeed = { 25f, 29f, 32.5f, 36f };
         const float PatrolSpeed = 11f, LookEvery = 0.12f, AskEvery = 1.2f, Close = 45f, Searching = 150f, RamSpeed = 4f, Holding = 6.4f;
@@ -197,11 +197,11 @@ namespace LilYpsi.Crime
         void Wander(Vector2 middle, float reach)
         {
             Vector2 nose = Gps.Flat(transform.forward).normalized;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 8; i++)
             {
                 Ask(dispatch.SomewhereNear(middle, reach), true);
                 Route way = driver.Route;
-                if (way == null || way.Length < 40f) continue;
+                if (way == null || way.Length < 40f || dispatch.KeepsOff(way)) continue;
                 if (Vector2.Dot(way.PointAt(4f) - way.PointAt(0f), nose) > 0f && !way.turns.Exists(t => t.kind == TurnKind.UTurn)) return;
             }
         }

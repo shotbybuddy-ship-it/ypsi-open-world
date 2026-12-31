@@ -47,7 +47,8 @@ namespace LilYpsi.UI
             wanted.Said += news.Tell;
             jail.Said += news.Tell;
             crime.AlarmTripped += () => Warn("HOUSE ALARM!  YPD IS ON THE WAY");
-            jail.BrokeOut += () => Warn("ANKLE MONITOR TRIPPED\nYPD TRACKING YOUR LOCATION");
+            jail.BrokeOut += () => news.Tell($"You are out! {JailSentence.HeadStart:0} seconds before the monitor calls the YPD. GO!", true);
+            jail.Alerted += () => Warn("ANKLE MONITOR TRIPPED\nYPD TRACKING YOUR LOCATION");
             jail.Busted += ShowBusted;
             goodsButton.onClick.AddListener(() => { jail.RouteTo(jail.City.fences); Unlight(); });
             cardButton.onClick.AddListener(() =>
@@ -130,7 +131,7 @@ namespace LilYpsi.UI
             else if (s.Cut) Write("Monitor cut off", $"Last call to the YPD: {Mathf.CeilToInt(s.LastCall)}s", "Get away from here!");
             else
             {
-                Write($"Ankle monitor   {Clock(s.Battery)}", $"Next ping in {Mathf.CeilToInt(s.NextPing)}s", $"Cut it off for ${jail.CutPrice}, or outlast the battery");
+                Write($"Ankle monitor   {Clock(s.Battery)}", $"{(s.Alerted ? "Next ping" : "Head start: first ping")} in {Mathf.CeilToInt(s.NextPing)}s", $"Cut it off for ${jail.CutPrice}, or outlast the battery");
                 Say(buttonWords, "Route to a cut-off spot");
             }
 

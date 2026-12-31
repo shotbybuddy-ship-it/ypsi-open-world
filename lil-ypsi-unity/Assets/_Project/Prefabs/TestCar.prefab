@@ -222,15 +222,18 @@ MonoBehaviour:
   - {fileID: 7295592061008521878}
   wheelRadius: 0.35
   topSpeed: 30
-  reverseSpeed: 8
-  acceleration: 7
-  brakeStrength: 12
-  coastSlowdown: 1.5
-  steerAngleSlow: 32
-  steerAngleFast: 7
-  steerSpeed: 6
-  grip: 1.2
-  slideGrip: 0.6
+  reverseSpeed: 13
+  acceleration: 9
+  reverseAcceleration: 9
+  brakeStrength: 16
+  handbrakeStrength: 11
+  coastSlowdown: 2.5
+  steerAngleSlow: 40
+  steerSpeed: 10
+  grip: 1.65
+  slideGrip: 0.35
+  slideTurn: 2.9
+  cornerLift: 0.8
   suspensionTravel: 0.3
   springForce: 30000
   springDamping: 3500
