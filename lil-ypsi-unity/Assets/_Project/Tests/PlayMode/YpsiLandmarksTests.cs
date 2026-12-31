@@ -37,8 +37,7 @@ namespace LilYpsi.Tests
         public IEnumerator WaterTowerStopsTheCar()
         {
             Vector3 tower = GameObject.Find("Water Tower").transform.position;
-            body.position = tower + new Vector3(0f, 0.8f, 28f);
-            body.rotation = Quaternion.LookRotation(Vector3.back);
+            Place(new Vector2(tower.x, tower.z + 28f), Vector2.down);
             yield return Hold(4f, Key.W);
             float gap = Vector2.Distance(new Vector2(body.position.x, body.position.z), new Vector2(tower.x, tower.z));
             Assert.Greater(gap, 8f);

@@ -11,9 +11,10 @@ namespace LilYpsi.EditorTools
     {
         public const string Folder = "Assets/_Project/Data/Ypsi/";
 
-        /// <summary>Reads data/world.json from the web game. Never writes to it.</summary>
-        public static JObject ReadWorld() =>
-            JObject.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "../../data/world.json")));
+        /// <summary>A file of the web game. Only ever read these, never write to them.</summary>
+        public static string WebPath(string file) => Path.Combine(Application.dataPath, "../..", file);
+
+        public static JObject ReadWorld() => JObject.Parse(File.ReadAllText(WebPath("data/world.json")));
 
         /// <summary>Reads points and drops repeats. The web map's z points south; ours points north.</summary>
         public static List<Vector2> Points(JToken json)

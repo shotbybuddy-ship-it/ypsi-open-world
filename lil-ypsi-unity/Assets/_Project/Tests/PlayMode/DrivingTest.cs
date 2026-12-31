@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using LilYpsi.Vehicles;
 using NUnit.Framework;
 using UnityEngine;
@@ -47,6 +48,19 @@ namespace LilYpsi.Tests
         {
             Press(keys);
             yield return new WaitForSeconds(seconds);
+        }
+
+        // The road, grass or bridge at a spot, looking through buildings, landmarks and the car.
+        protected static RaycastHit SurfaceAt(Vector2 p) =>
+            Physics.RaycastAll(new Vector3(p.x, 200f, p.y), Vector3.down, 300f)
+                .Where(h => h.rigidbody == null && !h.collider.name.StartsWith("Buildings") && !h.collider.name.EndsWith("Tower"))
+                .OrderBy(h => h.distance).FirstOrDefault();
+
+        protected void Place(Vector2 at, Vector2 facing)
+        {
+            body.position = new Vector3(at.x, SurfaceAt(at).point.y + 0.7f, at.y);
+            body.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.y));
+            body.linearVelocity = body.angularVelocity = Vector3.zero;
         }
 
         // Saves a picture only when LILYPSI_PHOTO_DIR is set.

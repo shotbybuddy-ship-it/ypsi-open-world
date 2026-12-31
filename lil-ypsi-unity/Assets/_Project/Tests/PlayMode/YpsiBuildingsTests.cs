@@ -29,15 +29,15 @@ namespace LilYpsi.Tests
                 foreach (Vector2 p in SpotsInside(b))
                 {
                     // Another building may stand taller on the same spot, but never lower.
-                    bool hit = Physics.Raycast(new Vector3(p.x, 100f, p.y), Vector3.down, out RaycastHit roof, 99.9f);
-                    if (!hit || roof.point.y < b.height - 0.1f) { badRoofs.Add($"{b.address} at {p}"); break; }
+                    bool hit = Physics.Raycast(new Vector3(p.x, 100f, p.y), Vector3.down, out RaycastHit roof, 200f);
+                    if (!hit || roof.point.y < b.groundHeight + b.height - 0.1f) { badRoofs.Add($"{b.address} at {p}"); break; }
                 }
                 for (int i = 0; i < b.outline.Length; i++)
                 {
                     Vector2 from = b.outline[i], to = b.outline[(i + 1) % b.outline.Length];
                     if (Vector2.Distance(from, to) < 1f) continue;
                     Vector2 along = (to - from).normalized, middle = (from + to) / 2f, start = middle + new Vector2(-along.y, along.x) * 0.3f;
-                    if (!Physics.Raycast(new Vector3(start.x, 1f, start.y), new Vector3(along.y, 0f, -along.x), 0.4f)) badWalls++;
+                    if (!Physics.Raycast(new Vector3(start.x, b.groundHeight + b.height - 0.5f, start.y), new Vector3(along.y, 0f, -along.x), 0.4f)) badWalls++;
                 }
             }
             Assert.IsEmpty(badRoofs);
@@ -106,13 +106,6 @@ namespace LilYpsi.Tests
             yield return null;
         }
 
-        void Place(Vector2 at, Vector2 facing)
-        {
-            body.position = new Vector3(at.x, 0.7f, at.y);
-            body.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.y));
-            body.linearVelocity = body.angularVelocity = Vector3.zero;
-        }
-
         // The first long wall with open ground in front of it.
         static (Vector2, Vector2, CityBuildings.Building) OpenWall(float room)
         {
@@ -123,7 +116,9 @@ namespace LilYpsi.Tests
                     if (Vector2.Distance(from, to) < 12f) continue;
                     Vector2 along = (to - from).normalized, outward = new Vector2(-along.y, along.x), wall = (from + to) / 2f;
                     Vector2 centre = wall + outward * (room / 2f + 0.5f);
-                    if (!Physics.CheckBox(new Vector3(centre.x, 2f, centre.y), new Vector3(3f, 1.5f, room / 2f),
+                    float ground = SurfaceAt(wall + outward).point.y;
+                    if (Mathf.Abs(SurfaceAt(wall + outward * room).point.y - ground) > 0.4f) continue; // keep it level
+                    if (!Physics.CheckBox(new Vector3(centre.x, ground + 2.2f, centre.y), new Vector3(3f, 1.5f, room / 2f),
                             Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.y))))
                         return (wall, outward, b);
                 }

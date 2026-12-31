@@ -14,8 +14,10 @@ namespace LilYpsi.MapData
         {
             [Tooltip("Street address from public records, used to find landmarks.")]
             public string address;
-            [Tooltip("Metres. Estimated from the floors when the map has no height.")]
+            [Tooltip("Metres above groundHeight. Estimated from the floors when the map has no height.")]
             public float height;
+            [Tooltip("Lowest ground at the outline.")]
+            public float groundHeight;
             public int floors;
             [Tooltip("0 when unknown.")]
             public int yearBuilt;

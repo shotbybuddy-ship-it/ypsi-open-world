@@ -46,6 +46,7 @@ namespace LilYpsi.MapData
             public void Add(CityBuildings.Building b)
             {
                 Vector2[] outline = b.outline;
+                float bottom = b.groundHeight - 1f, roofHeight = b.groundHeight + b.height;
                 // The same building always gets the same colours.
                 int pick = Mathf.Abs(Mathf.RoundToInt(outline[0].x * 7f) + Mathf.RoundToInt(outline[0].y * 13f));
                 Vector2 wall = Colour(b.isHome ? HomeWalls : ShopWalls, pick);
@@ -57,15 +58,15 @@ namespace LilYpsi.MapData
                     Vector2 along = (to - from).normalized;
                     var outward = new Vector3(-along.y, 0f, along.x);
                     int v = vertices.Count;
-                    Point(to, 0f, outward, wall);
-                    Point(to, b.height, outward, wall);
-                    Point(from, b.height, outward, wall);
-                    Point(from, 0f, outward, wall);
+                    Point(to, bottom, outward, wall);
+                    Point(to, roofHeight, outward, wall);
+                    Point(from, roofHeight, outward, wall);
+                    Point(from, bottom, outward, wall);
                     triangles.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
                 }
 
                 int first = vertices.Count;
-                foreach (Vector2 p in outline) Point(p, b.height, Vector3.up, top);
+                foreach (Vector2 p in outline) Point(p, roofHeight, Vector3.up, top);
                 roof.Clear();
                 if (!Polygon.Fill(outline, roof)) Debug.LogWarning($"[Buildings] Odd outline near {outline[0]}, roof may be wrong");
                 foreach (int i in roof) triangles.Add(first + i);

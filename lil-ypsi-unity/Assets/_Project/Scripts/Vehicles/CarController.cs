@@ -33,7 +33,9 @@ namespace LilYpsi.Vehicles
         [SerializeField] float springForce = 30000f;
         [SerializeField] float springDamping = 3500f;
 
-        const float FallLimit = -10f;
+        [Header("Starting over")]
+        [Tooltip("Below this height (fell off the map, or in the river) the car starts over.")]
+        [SerializeField] float fallLimit = -10f;
 
         readonly Vector3[] anchors = new Vector3[4];
         readonly float[] spin = new float[4];
@@ -80,7 +82,7 @@ namespace LilYpsi.Vehicles
 
         void FixedUpdate()
         {
-            if (body.position.y < FallLimit) { ResetToStart(); return; }
+            if (body.position.y < fallLimit) { ResetToStart(); return; }
 
             float dt = Time.fixedDeltaTime;
             float speed = ForwardSpeed;

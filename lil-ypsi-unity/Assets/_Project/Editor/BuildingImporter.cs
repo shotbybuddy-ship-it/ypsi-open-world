@@ -17,14 +17,16 @@ namespace LilYpsi.EditorTools
         const string MeshPath = MapFiles.Folder + "YpsiBuildingMeshes.asset";
         const string PrefabPath = "Assets/_Project/Prefabs/YpsiBuildings.prefab";
         const string MaterialPath = "Assets/_Project/Materials/Buildings.mat";
+        const float LeastAboveHill = 2.5f;
         const float LowestMeasured = 2.5f, FloorHeight = 3.2f, RoofExtra = 0.8f;
 
         [MenuItem("Lil Ypsi/Import Ypsi Buildings")]
         public static void Import()
         {
+            var ground = new GroundHeights();
             var city = ScriptableObject.CreateInstance<CityBuildings>();
             city.cityName = "Ypsi";
-            city.buildings = MapFiles.ReadWorld()["buildings"].Select(Read).Where(b => b.outline.Length > 2).ToArray();
+            city.buildings = MapFiles.ReadWorld()["buildings"].Select(b => Read(b, ground)).Where(b => b.outline.Length > 2).ToArray();
             int count = city.buildings.Length;
 
             List<Mesh> meshes = BuildingMeshBuilder.Build(city);
@@ -51,7 +53,7 @@ namespace LilYpsi.EditorTools
             Object.DestroyImmediate(root);
         }
 
-        static CityBuildings.Building Read(JToken json)
+        static CityBuildings.Building Read(JToken json, GroundHeights ground)
         {
             List<Vector2> outline = MapFiles.Points(json["p"]);
             if (outline.Count > 1 && Vector2.Distance(outline[0], outline[^1]) < 0.05f) outline.RemoveAt(outline.Count - 1);
@@ -59,10 +61,14 @@ namespace LilYpsi.EditorTools
 
             int floors = Mathf.Max(1, (int?)json["st"] ?? 1);
             float height = (float?)json["h"] ?? 0f;
+            if (height < LowestMeasured) height = floors * FloorHeight + RoofExtra;
+            float lowest = outline.Min(ground.Ground), highest = outline.Max(ground.Ground);
             return new CityBuildings.Building
             {
                 address = (string)json["a"] ?? "",
-                height = height >= LowestMeasured ? height : floors * FloorHeight + RoofExtra,
+                groundHeight = lowest,
+                // On a steep bank, keep the roof clear of the uphill side.
+                height = Mathf.Max(height, highest - lowest + LeastAboveHill),
                 floors = floors,
                 yearBuilt = (int?)json["yr"] ?? 0,
                 useCode = (int?)json["t"] ?? 0,

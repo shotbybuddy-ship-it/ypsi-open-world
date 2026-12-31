@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -27,15 +26,16 @@ namespace LilYpsi.EditorTools
         public static void Import()
         {
             Dictionary<string, GlbReader.Model> models =
-                GlbReader.Read(Path.Combine(Application.dataPath, "../../assets/landmarks.glb"));
+                GlbReader.Read(MapFiles.WebPath("assets/landmarks.glb"));
             MapFiles.SaveMeshes(models.Values.Select(m => m.mesh), MeshPath);
 
             var root = new GameObject("YpsiLandmarks") { isStatic = true };
+            var ground = new GroundHeights();
             foreach ((string model, string name, Vector2 at) in Landmarks)
             {
                 var landmark = new GameObject(name) { isStatic = true };
                 landmark.transform.SetParent(root.transform);
-                landmark.transform.position = new Vector3(at.x, 0f, at.y);
+                landmark.transform.position = new Vector3(at.x, ground.Ground(at), at.y);
 
                 // The simple version takes over when the landmark looks small on screen.
                 GlbReader.Model simple = models[model + "L"];
