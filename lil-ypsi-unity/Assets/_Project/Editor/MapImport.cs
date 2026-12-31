@@ -10,6 +10,7 @@ namespace LilYpsi.EditorTools
         {
             GroundImporter.Import();
             RoadImporter.Import();
+            WalkImporter.Import();
             BuildingImporter.Import();
             LandmarkImporter.Import();
         }

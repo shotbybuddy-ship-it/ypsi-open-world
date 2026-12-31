@@ -33,13 +33,9 @@ namespace LilYpsi.EditorTools
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AssetDatabase.DeleteAsset(path);
-            bool first = true;
-            foreach (Mesh mesh in meshes)
-            {
-                if (first) AssetDatabase.CreateAsset(mesh, path);
-                else AssetDatabase.AddObjectToAsset(mesh, path);
-                first = false;
-            }
+            // Unity names the first thing in a file after the file, so start with an empty one.
+            AssetDatabase.CreateAsset(new Mesh(), path);
+            foreach (Mesh mesh in meshes) AssetDatabase.AddObjectToAsset(mesh, path);
             AssetDatabase.SaveAssets();
         }
 

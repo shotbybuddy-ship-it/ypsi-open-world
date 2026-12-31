@@ -20,15 +20,19 @@ namespace LilYpsi.EditorTools
         {
             public string name;
             public Vector2 from, to;
-            public float width, fromHeight, toHeight;
+            public float width, roadWidth, fromHeight, toHeight;
 
-            public bool Covers(Vector2 p, out float height)
+            public bool Covers(Vector2 p, out float height) => IsNear(p, 0f, out height);
+
+            /// <summary>On the bridge, or less than this many metres beside it.</summary>
+            public bool IsNear(Vector2 p, float beside, out float height)
             {
                 Vector2 along = to - from;
                 float length = along.magnitude, t = Vector2.Dot(p - from, along) / (length * length);
                 float side = Mathf.Abs((p.x - from.x) * along.y - (p.y - from.y) * along.x) / length;
                 height = Mathf.Lerp(fromHeight, toHeight, t);
-                return t >= 0f && t <= 1f && side <= width / 2f;
+                const float end = 0.3f; // a little extra, so nothing drops away right at the ends
+                return t * length >= -end && t * length <= length + end && side <= width / 2f + beside;
             }
         }
 
@@ -152,6 +156,7 @@ namespace LilYpsi.EditorTools
                     from = Point(fix["a"]),
                     to = Point(fix["b"]),
                     width = (float)fix["w"],
+                    roadWidth = (float)fix["road"],
                     fromHeight = (float)fix["ya"],
                     toHeight = (float)fix["yb"],
                 };
@@ -159,7 +164,7 @@ namespace LilYpsi.EditorTools
                 {
                     Bridges.Add(new Bridge
                     {
-                        name = bridge.name, width = bridge.width,
+                        name = bridge.name, width = bridge.width, roadWidth = bridge.roadWidth,
                         from = bridge.from, fromHeight = bridge.fromHeight,
                         to = Point(mid), toHeight = (float)mid[2],
                     });

@@ -336,6 +336,68 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!1001 &386203139
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1265201091}
+    m_Modifications:
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9152508427847982790, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+      propertyPath: m_Name
+      value: YpsiWalks
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+--- !u!4 &386203140 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 604286534606655757, guid: b24fb1f1b4155dc4eaaa87570f11544a, type: 3}
+  m_PrefabInstance: {fileID: 386203139}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &462940743
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -836,6 +898,7 @@ Transform:
   - {fileID: 674577}
   - {fileID: 1254165514}
   - {fileID: 1913296323}
+  - {fileID: 386203140}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1294858174
