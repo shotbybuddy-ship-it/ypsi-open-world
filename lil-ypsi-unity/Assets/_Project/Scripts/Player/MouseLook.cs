@@ -20,7 +20,17 @@ namespace LilYpsi.Player
         [Tooltip("Ignore bigger jumps than this many pixels. Browsers send one when the mouse is caught.")]
         [SerializeField] float largestJump = 400f;
 
+        const float GiveUpAfter = 0.5f;
+
         GetInAndOut player;
+        float waiting;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern int MouseIsCaught();
+        static bool Caught => MouseIsCaught() == 1;
+#else
+        static bool Caught => Cursor.lockState == CursorLockMode.Locked;
+#endif
 
         /// <summary>Off means the mouse always looks around, without catching it first. Used by the tests.</summary>
         public bool NeedsClick { get; set; } = true;
@@ -34,7 +44,8 @@ namespace LilYpsi.Player
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
 
-            bool looking = !NeedsClick || Cursor.lockState == CursorLockMode.Locked;
+            bool looking = !NeedsClick || Caught;
+            LetGoIfRefused(looking, mouse);
             if (!looking && mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
             if (hint.enabled == looking) hint.enabled = !looking;
@@ -50,6 +61,14 @@ namespace LilYpsi.Player
                 followCamera.Look(0f, move.y);
             }
             else followCamera.Look(move.x, move.y);
+        }
+
+        // A browser can say no, such as on a click right after Esc. Stop asking, so the next click tries again.
+        void LetGoIfRefused(bool looking, Mouse mouse)
+        {
+            bool asking = !looking && Cursor.lockState == CursorLockMode.Locked && !mouse.leftButton.isPressed;
+            waiting = asking ? waiting + Time.unscaledDeltaTime : 0f;
+            if (waiting > GiveUpAfter) Cursor.lockState = CursorLockMode.None;
         }
     }
 }

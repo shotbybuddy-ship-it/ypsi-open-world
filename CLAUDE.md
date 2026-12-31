@@ -39,6 +39,7 @@ lil-ypsi-unity/Assets/
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint), FollowCamera (stays out of walls), MouseLook
     Scripts/UI/          (empty so far)
+    Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no
     Prefabs/             TestCar, Person, and YpsiGround, YpsiWalks, YpsiBuildings, YpsiLandmarks (made by the importers)
     Data/Ypsi/           road and building data and meshes, made by the importers. One folder per city.
     Materials/           plain colours, BuildingFronts.png (painted by a script), sidewalk slabs
@@ -88,7 +89,7 @@ lil-ypsi-unity/Assets/
 ### Controls
 - **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped).
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car), R start over in the car.
-- **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go. While driving, the camera swings back behind the car by itself.
+- **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go. While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
 - Arrow keys work too.
 
 ### Web build
