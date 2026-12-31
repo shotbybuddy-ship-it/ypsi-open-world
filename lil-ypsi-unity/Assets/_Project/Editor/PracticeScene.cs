@@ -30,9 +30,12 @@ namespace LilYpsi.EditorTools
             BoxCollider[] blocks = Object.FindObjectsByType<BoxCollider>().Where(b => b.name.StartsWith("Block_")).OrderBy(b => b.name).ToArray();
             town.buildings = blocks.Select(AsBuilding).ToArray();
             List<BuildingMeshBuilder.Square> squares = BuildingMeshBuilder.Build(town);
-            var walks = ScriptableObject.CreateInstance<CityWalks>();
-            walks.sidewalks = new[] { -1, 1 }.Select(side => new CityWalks.Walk { width = 1.9f, points = new[] { new Vector2(side * (RoadEdge + 1.05f), -Length), new Vector2(side * (RoadEdge + 1.05f), Length) } }).ToArray();
-            List<Mesh> paths = WalkMeshBuilder.Sidewalks(walks, _ => 0.08f);
+            List<Mesh> paths = new[] { -1, 1 }.Select(side =>
+            {
+                var walk = new WalkMeshBuilder();
+                walk.Sidewalk(new[] { new Vector2(side * (RoadEdge + 1.05f), -Length), new Vector2(side * (RoadEdge + 1.05f), Length) }, 1.9f, _ => 0.08f);
+                return walk.ToMesh($"Sidewalks {side},0");
+            }).ToList();
             Mesh grass = Sheet("Practice grass", 200f, 200f), road = Sheet("Practice road", RoadEdge, Length);
             MapFiles.SaveMeshes(squares.Select(s => s.visible).Concat(paths).Append(grass).Append(road), Folder + "TestDriveMeshes.asset");
 

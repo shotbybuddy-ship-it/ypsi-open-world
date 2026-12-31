@@ -15,3 +15,6 @@
 .vscode/
 .idea/
 *.log
+
+# Raw map downloads. "Lil Ypsi > Big Map > 1 Download The Map" gets them again
+/MapDownloads/

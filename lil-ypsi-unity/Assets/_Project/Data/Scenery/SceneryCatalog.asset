@@ -15,44 +15,44 @@ MonoBehaviour:
   material: {fileID: 2100000, guid: 7be37372de412cc478a676b1127cf945, type: 2}
   kinds:
   - name: Maple
-    near: {fileID: -7105717488621181537, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: 3280285415486258241, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: 3397545029336663628, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: 3927531593625116455, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 2.875
     hideHeight: 5.05
   - name: Oak
-    near: {fileID: 6392344675900726511, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: 3180982753823264225, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: -2722535944340612757, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: -5742318932623623847, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 3.335
     hideHeight: 5.55
   - name: Linden
-    near: {fileID: 6516290477249582757, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: 5492047585081331530, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: -5809166318783300699, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: 1249153151701304726, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 2.3
     hideHeight: 5.3
   - name: Crabapple
-    near: {fileID: 2848954170619631706, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: -3500557373715901140, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: -4404110294725001587, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: 955523852669576968, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 1.7824999
     hideHeight: 3.5
   - name: Spruce
-    near: {fileID: -3946915498978314900, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: -7243696265974331297, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: 3154148971971226682, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: -3070994319631366639, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 900
     hideRadius: 1.7
     hideHeight: 3.5
   - name: Street lamp
-    near: {fileID: -7324138719528090991, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: -1820839471991576825, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: 8826146546232217468, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: -2903098544839385893, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 420
     hideRadius: 0
     hideHeight: 0
   - name: Town lamp
-    near: {fileID: 8370418475371133280, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
-    far: {fileID: 4334406877809521469, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    near: {fileID: -3012770141127900725, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
+    far: {fileID: -1546483156588756876, guid: 4246e36102da93e44b5b44f97ff4bde4, type: 2}
     farthest: 320
     hideRadius: 0
     hideHeight: 0

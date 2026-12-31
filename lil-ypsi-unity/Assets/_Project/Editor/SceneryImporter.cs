@@ -7,27 +7,13 @@ using UnityEngine;
 namespace LilYpsi.EditorTools
 {
     /// <summary>
-    /// Menu: Lil Ypsi > Plant Trees And Streetlights. Puts them beside the streets that have a sidewalk,
-    /// clear of roads, sidewalks, crosswalks, buildings, front doors, bridges and the river, and rebuilds
-    /// the YpsiScenery prefab. Run it after the roads, sidewalks and buildings.
+    /// Plants trees and streetlights beside the streets, clear of roads, sidewalks, crosswalks, buildings,
+    /// front doors, bridges and water. Outside the web game's map there are also trees in woods, parks and
+    /// back yards. Woods and parks are real places; where each tree stands is made up.
     /// </summary>
     public static class SceneryImporter
     {
-        const string DataPath = MapFiles.Folder + "YpsiScenery.asset", PrefabPath = "Assets/_Project/Prefabs/YpsiScenery.prefab";
         const float TreeGap = 13f, LampGap = 34f, FromRoad = 0.9f, Farthest = 7f, NearSidewalk = 5f;
-
-        [MenuItem("Lil Ypsi/Plant Trees And Streetlights")]
-        public static void Import()
-        {
-            var city = ScriptableObject.CreateInstance<CityScenery>();
-            city.cityName = "Ypsi";
-            city.spots = Places();
-            int trees = city.spots.Count(s => s.kind < SceneryModels.Trees), count = city.spots.Length;
-            MapFiles.Save(city, DataPath);
-            AssetDatabase.SaveAssets();
-            SavePrefab(AssetDatabase.LoadAssetAtPath<CityScenery>(DataPath), "YpsiScenery", PrefabPath);
-            Debug.Log($"[Scenery] {trees} trees, {count - trees} streetlights");
-        }
 
         public static void SavePrefab(CityScenery scenery, string name, string path)
         {
@@ -40,15 +26,13 @@ namespace LilYpsi.EditorTools
             Object.DestroyImmediate(root);
         }
 
-        static CityScenery.Spot[] Places()
+        internal static List<CityScenery.Spot> Places(BigMap map, WalkImporter walks, CityBuildings.Building[] buildings, HashSet<Vector2Int> cells)
         {
-            var ground = new GroundHeights();
-            CityRoads.Road[] roads = RoadImporter.ReadRoads();
-            var walks = AssetDatabase.LoadAssetAtPath<CityWalks>(MapFiles.Folder + "YpsiWalks.asset");
-            CityBuildings.Building[] buildings = AssetDatabase.LoadAssetAtPath<CityBuildings>(MapFiles.Folder + "YpsiBuildings.asset").buildings;
-            var road = new RoadFinder(roads);
-            var walk = new RoadFinder(walks.sidewalks.Select(w => new CityRoads.Road { points = w.points, width = w.width }));
-            var crossing = new RoadFinder(walks.crosswalks.Select(w => new CityRoads.Road { points = w.points, width = w.width }));
+            GroundHeights ground = map.ground;
+            CityRoads.Road[] roads = map.roads;
+            RoadFinder road = map.finder;
+            var walk = new RoadFinder(walks.sidewalks.Select(w => new CityRoads.Road { points = w.walk.points, width = w.walk.width }));
+            var crossing = new RoadFinder(walks.crosswalks.Select(w => new CityRoads.Road { points = w.walk.points, width = w.walk.width }));
             var owner = new Dictionary<CityRoads.Road, CityBuildings.Building>();
             foreach (CityBuildings.Building b in buildings) owner[new CityRoads.Road { points = b.outline.Append(b.outline[0]).ToArray() }] = b;
             var wall = new RoadFinder(owner.Keys);
@@ -59,11 +43,16 @@ namespace LilYpsi.EditorTools
             // Lamps first, trees fill in between.
             for (int r = 0; r < roads.Length; r++) Along(r, LampGap, true);
             for (int r = 0; r < roads.Length; r++) Along(r, TreeGap, false);
-            return spots.ToArray();
+            Woods();
+            Parks();
+            Yards();
+            return spots;
 
             void Along(int index, float gap, bool lamps)
             {
                 CityRoads.Road line = roads[index];
+                if (map.IsFreeway(line)) return;
+                bool old = index < map.oldRoads;
                 float next = gap * 0.4f, travelled = 0f;
                 int number = 0;
                 for (int i = 1; i < line.points.Length; i++)
@@ -78,7 +67,7 @@ namespace LilYpsi.EditorTools
                             float shift = lamps ? 0f : (Noise.Random(index, number, side + 5) - 0.5f) * 4f;
                             Vector2 middle = a + along * (next - travelled + shift), outward = new Vector2(along.y, -along.x) * side;
                             if (lamps) PlaceLamp(middle, outward, line.width / 2f);
-                            else PlaceTree(middle, outward, line.width / 2f, index * 977 + number * 2 + (side + 1) / 2);
+                            else PlaceTree(middle, outward, line.width / 2f, index * 977 + number * 2 + (side + 1) / 2, old);
                         }
                     travelled += length;
                 }
@@ -96,10 +85,19 @@ namespace LilYpsi.EditorTools
                 }
             }
 
-            void PlaceTree(Vector2 middle, Vector2 outward, float half, int seed)
+            void PlaceTree(Vector2 middle, Vector2 outward, float half, int seed, bool old)
             {
                 float roll = Noise.Random(seed, 1, 77);
                 if (roll < 0.12f) return; // a few gaps look more natural
+                // Out in the township many streets have no sidewalk. Trees stand further back there, and fewer.
+                Vector2 nearby = middle + outward * (half + 4f);
+                if (!old && walk.EdgeDistance(nearby) > NearSidewalk)
+                {
+                    if (roll > 0.5f) return;
+                    Vector2 back = middle + outward * (half + 5f + 6f * Noise.Random(seed, 4, 77));
+                    if (Clear(back, 3f, 0.35f, 3.1f, 2.5f, false)) Tree(back, seed, 5f);
+                    return;
+                }
                 for (float d = half + FromRoad; d < half + Farthest; d += 0.4f)
                 {
                     Vector2 p = middle + outward * d;
@@ -114,14 +112,57 @@ namespace LilYpsi.EditorTools
                 }
             }
 
-            bool Clear(Vector2 p, float fromRoad, float fromWalk, float fromWall, float fromDoor)
+            void Tree(Vector2 p, int seed, float room)
+            {
+                float roll = Noise.Random(seed, 5, 77);
+                Add(roll < 0.35f ? 0 : roll < 0.62f ? 1 : roll < 0.9f ? 2 : 4, p, Noise.Random(seed, 2, 77) * 360f, 0.85f + 0.4f * Noise.Random(seed, 3, 77), room);
+            }
+
+            void Scatter(RawMap.Area area, float gap, float share)
+            {
+                Rect box = area.Bounds;
+                for (int x = Mathf.CeilToInt(box.xMin / gap); x <= box.xMax / gap; x++)
+                    for (int y = Mathf.CeilToInt(box.yMin / gap); y <= box.yMax / gap; y++)
+                    {
+                        if (Noise.Random(x, y, 31) > share) continue;
+                        Vector2 p = new Vector2(x + Noise.Random(x, y, 32) * 0.8f - 0.4f, y + Noise.Random(x, y, 33) * 0.8f - 0.4f) * gap;
+                        if (GroundHeights.Away(p) < 60f || !cells.Contains(LilYpsi.Streaming.MapChunk.CellAt(p)) || !area.Contains(p) || !Clear(p, 3f, 1.2f, 3.1f, 2.5f, false)) continue;
+                        Tree(p, x * 7919 + y, 6f);
+                    }
+            }
+
+            void Woods()
+            {
+                foreach (RawMap.Area wood in map.raw.woods) Scatter(wood, 14f, 0.92f);
+            }
+
+            void Parks()
+            {
+                foreach (RawMap.Area park in map.raw.parks) Scatter(park, 27f, 0.45f);
+            }
+
+            // Some homes have a tree behind them.
+            void Yards()
+            {
+                foreach (CityBuildings.Building b in buildings)
+                {
+                    int seed = Mathf.RoundToInt(b.outline[0].x * 3f) * 131 + Mathf.RoundToInt(b.outline[0].y * 5f);
+                    if (!b.isHome || GroundHeights.Away(b.outline[0]) < 60f || Noise.Random(seed, 6, 77) > 0.5f) continue;
+                    Vector2 a = b.outline[b.frontWall], c = b.outline[(b.frontWall + 1) % b.outline.Length], along = (c - a).normalized, inward = new(along.y, -along.x);
+                    Vector2 p = (a + c) / 2f + inward * (17f + 8f * Noise.Random(seed, 7, 77)) + along * (12f * (Noise.Random(seed, 8, 77) - 0.5f));
+                    if (Clear(p, 4f, 1f, 3.1f, 2.5f, false)) Tree(p, seed, 5f);
+                }
+            }
+
+            bool Clear(Vector2 p, float fromRoad, float fromWalk, float fromWall, float fromDoor, bool besideWalk = true)
             {
                 if (road.EdgeDistance(p) < fromRoad) return false;
                 float path = walk.EdgeDistance(p);
-                if (path < fromWalk || path > NearSidewalk) return false;
+                if (path < fromWalk || besideWalk && path > NearSidewalk) return false;
                 if (crossing.EdgeDistance(p) < 1.5f || door.EdgeDistance(p) < fromDoor - 1f) return false;
                 if (DinerMaker.NeedsRoom(p) || LandmarkImporter.Landmarks.Any(l => Vector2.Distance(l.at, p) < l.room)) return false;
-                if (ground.Road(p) < GroundHeights.WaterLevel + 2f || ground.Bridges.Any(b => b.IsNear(p, 5f, out _))) return false;
+                if (map.bridges.Any(b => b.IsNear(p, 5f)) || ground.InWater(p)) return false;
+                if (GroundHeights.Away(p) <= 0f ? ground.Ground(p) < GroundHeights.WaterLevel + 2f : ground.NearWater(p)) return false;
                 foreach (RoadFinder.Piece w in wall.Near(p))
                 {
                     CityBuildings.Building b = owner[w.road];

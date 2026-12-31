@@ -24,9 +24,9 @@ namespace LilYpsi.EditorTools
         static readonly Rect RoysLot = Rect.MinMaxRect(420f, -536.6f, 476f, -505f);
         static readonly Vector2 Roys = new(446f, -516.5f);
 
-        // The Chick-Inn: its real corner, where Prospect St leaves our map.
-        static readonly Rect ChickLot = Rect.MinMaxRect(573.5f, 821.8f, 625f, 864f);
-        static readonly Vector2 Chick = new(604f, 848f);
+        // The Chick-Inn: its real corner, Holmes Rd and Prospect St, just clear of both roads.
+        static readonly Rect ChickLot = Rect.MinMaxRect(583.2f, 827.4f, 634.7f, 869.6f);
+        static readonly Vector2 Chick = new(613.7f, 853.6f);
 
         static readonly Quaternion South = Quaternion.identity, North = Quaternion.Euler(0f, 180f, 0f), West = Quaternion.Euler(0f, 90f, 0f), East = Quaternion.Euler(0f, -90f, 0f);
 
@@ -37,7 +37,7 @@ namespace LilYpsi.EditorTools
         public static void Import()
         {
             LandmarkSheet.Draw();
-            var ground = new GroundHeights();
+            var ground = BigMap.Load().ground;
             var meshes = new List<Mesh>();
             var root = new GameObject("YpsiDiners") { isStatic = true };
             Place("Roys Squeeze Inn", Roys, RoysLot, BuildRoys, RoysGround);
@@ -307,24 +307,26 @@ namespace LilYpsi.EditorTools
 
         static void ChickGround(Lot lot)
         {
-            lot.Surface(y => y > 833.8f && y < 841.8f);
-            lot.Curb(new Vector2(573.5f, 823f), new Vector2(573.5f, 864f), new Vector2(625f, 864f), new Vector2(625f, 821.8f), new Vector2(584f, 821.8f));
+            static Vector2 Spot(float x, float y) => new(x + 9.7f, y + 5.6f);
+
+            lot.Surface(y => y > 839.4f && y < 847.4f);
+            lot.Curb(Spot(573.5f, 823f), Spot(573.5f, 864f), Spot(625f, 864f), Spot(625f, 821.8f), Spot(584f, 821.8f));
             for (int i = 0; i <= 8; i++)
             {
                 float y = 826f + i * 2.9f + (i > 0 ? 6f : 0f);
                 if (i == 0) continue; // room to drive in
-                lot.Line(new Vector2(574.2f, y), new Vector2(579.2f, y), 0.11f);
+                lot.Line(Spot(574.2f, y), Spot(579.2f, y), 0.11f);
                 if (i == 8) continue;
-                lot.Bumper(new Vector2(574.9f, y + 1.45f));
-                lot.Oil(new Vector2(576.9f, y + 1.45f), i * 3);
+                lot.Bumper(Spot(574.9f, y + 1.45f));
+                lot.Oil(Spot(576.9f, y + 1.45f), i * 3);
             }
             for (int i = 0; i <= 10; i++)
             {
                 float y = 826f + i * 2.9f;
-                lot.Line(new Vector2(624.3f, y), new Vector2(619.3f, y), 0.11f);
+                lot.Line(Spot(624.3f, y), Spot(619.3f, y), 0.11f);
                 if (i == 10) continue;
-                lot.Bumper(new Vector2(623.6f, y + 1.45f));
-                lot.Oil(new Vector2(621.6f, y + 1.45f), i * 3 + 1);
+                lot.Bumper(Spot(623.6f, y + 1.45f));
+                lot.Oil(Spot(621.6f, y + 1.45f), i * 3 + 1);
             }
         }
 

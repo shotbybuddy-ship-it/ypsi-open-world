@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LilYpsi.MapData
@@ -9,17 +10,28 @@ namespace LilYpsi.MapData
     /// </summary>
     public class AdaptiveGrid
     {
+        // Which points belong to each possible triangle, smallest triangles last. The same for every grid of this size.
+        class Table
+        {
+            public int[] a, b, middle, left, right;
+        }
+
+        static readonly Dictionary<int, Table> tables = new();
+
         readonly int tile, size;
         readonly float[] heights, errors;
 
         /// <param name="tile">Squares along one side. Must be a power of two.</param>
         /// <param name="heights">(tile + 1) x (tile + 1) heights, row by row.</param>
-        public AdaptiveGrid(int tile, float[] heights)
+        /// <param name="keep">Points that must stay corners of a triangle, such as along the edge of a chunk. Can be null.</param>
+        public AdaptiveGrid(int tile, float[] heights, bool[] keep = null)
         {
             this.tile = tile;
             this.heights = heights;
             size = tile + 1;
             errors = new float[size * size];
+            if (keep != null)
+                for (int k = 0; k < keep.Length; k++) if (keep[k]) errors[k] = float.MaxValue;
             MeasureErrors();
         }
 
@@ -45,8 +57,26 @@ namespace LilYpsi.MapData
         // For every possible triangle, smallest first: how wrong would it be to leave out its middle point?
         void MeasureErrors()
         {
-            int triangles = tile * tile * 2 - 2, parents = triangles - tile * tile;
-            for (int i = triangles - 1; i >= 0; i--)
+            if (!tables.TryGetValue(tile, out Table t)) tables[tile] = t = MakeTable(tile);
+            for (int i = t.middle.Length - 1; i >= 0; i--)
+            {
+                int middle = t.middle[i];
+                float error = Math.Abs((heights[t.a[i]] + heights[t.b[i]]) * 0.5f - heights[middle]);
+                if (i < t.left.Length)
+                {
+                    float left = errors[t.left[i]], right = errors[t.right[i]];
+                    if (left > error) error = left;
+                    if (right > error) error = right;
+                }
+                if (error > errors[middle]) errors[middle] = error;
+            }
+        }
+
+        static Table MakeTable(int tile)
+        {
+            int size = tile + 1, triangles = tile * tile * 2 - 2, parents = triangles - tile * tile;
+            var t = new Table { a = new int[triangles], b = new int[triangles], middle = new int[triangles], left = new int[parents], right = new int[parents] };
+            for (int i = 0; i < triangles; i++)
             {
                 int id = i + 2, ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0;
                 if ((id & 1) != 0) bx = by = cx = tile;
@@ -59,16 +89,14 @@ namespace LilYpsi.MapData
                     cx = x;
                     cy = y;
                 }
-
-                int middle = ((ay + by) >> 1) * size + ((ax + bx) >> 1);
-                float error = Mathf.Abs((heights[ay * size + ax] + heights[by * size + bx]) / 2f - heights[middle]);
-                if (i < parents)
-                {
-                    int left = ((ay + cy) >> 1) * size + ((ax + cx) >> 1), right = ((by + cy) >> 1) * size + ((bx + cx) >> 1);
-                    error = Mathf.Max(error, errors[left], errors[right]);
-                }
-                errors[middle] = Mathf.Max(errors[middle], error);
+                t.a[i] = ay * size + ax;
+                t.b[i] = by * size + bx;
+                t.middle[i] = ((ay + by) >> 1) * size + ((ax + bx) >> 1);
+                if (i >= parents) continue;
+                t.left[i] = ((ay + cy) >> 1) * size + ((ax + cx) >> 1);
+                t.right[i] = ((by + cy) >> 1) * size + ((bx + cx) >> 1);
             }
+            return t;
         }
     }
 }

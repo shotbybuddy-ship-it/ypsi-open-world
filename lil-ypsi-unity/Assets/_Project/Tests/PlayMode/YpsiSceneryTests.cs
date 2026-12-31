@@ -13,6 +13,7 @@ namespace LilYpsi.Tests
     public class YpsiSceneryTests : DrivingTest
     {
         protected override string SceneName => "YpsiStreets";
+        protected override float MapNeeded => 2300f;
 
         [UnityTest]
         public IEnumerator TreesAndLampsStandOnGrassClearOfEverything()

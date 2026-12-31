@@ -16,6 +16,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Step 4:** Water Tower and Signal Tower, hills, the Huron River, road bridges, and walking
 - [x] **Step 5:** mouse look, real sidewalks and crosswalks, and made-up building fronts and roofs
 - [x] **Step 6:** new look (muted fronts, turf and asphalt, sedan with brake lights, trees, streetlights, softer daylight) and the first two diners
+- [x] **Step 7:** the whole City of Ypsilanti and Ypsilanti Charter Township (plus the MacArthur Blvd corner of Superior Township), loaded in small chunks, and the T jump menu
 - [ ] **Landmarks:** one at a time, from the checklist in `lil-ypsi-unity/LANDMARKS.md`
 - [ ] **Later (order not decided):** people and traffic, the railroad, UI, multiplayer servers, more cities
 
@@ -40,68 +41,72 @@ lil-ypsi-unity/Assets/
     Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip. CarLights: brake lights
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint), FollowCamera (stays out of walls), MouseLook
-    Scripts/UI/          (empty so far)
-    Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no
-    Prefabs/             TestCar, Person, and YpsiGround, YpsiWalks, YpsiBuildings, YpsiScenery, YpsiLandmarks, YpsiDiners (made by the importers)
-    Data/Ypsi/           road and building data and meshes, made by the importers. One folder per city.
+    Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads)
+    Scripts/UI/          JumpMenu (T key)
+    Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us
+    Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners (made by the importers)
+    Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
     Materials/           pictures painted by scripts (fronts, grass, asphalt, landmark surfaces), sky, plain colours
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
     Editor/              the "Lil Ypsi" menu: map importers, web build
     Tests/PlayMode/      automatic drive tests
+  StreamingAssets/Chunks/ the sliced map: 1,261 small files and manifest.json, made by the slicer
+lil-ypsi-unity/MapDownloads/  raw map downloads, 223 MB, not saved in Git
 ```
 
 - `CarController` never reads the keyboard. Anything can drive it through `SetInput(throttle, steer, brake)`, so AI and network players can use it later. `WalkingPerson` works the same way.
 - Game code is in the `LilYpsi` assembly. Add new package references to `Scripts/LilYpsi.asmdef`.
 
-### Importing the map
-- Unity menu **Lil Ypsi > Import Whole Ypsi Map** runs all seven importers. They read the web game's files and never write to them. Do not edit `Data/Ypsi/` or the Ypsi prefabs by hand.
-- If you change the ground, run the whole import: roads, sidewalks, buildings and landmarks all stand on it.
+### The big map
+- Two menu items, in this order: **Lil Ypsi > Big Map > 1 Download The Map** (about 10 seconds, needs internet) and **2 Slice The Map Into Chunks** (about 2 minutes; a minute longer the first time). Then run **Import Ypsi Landmarks** and **Build The Diners** if the ground changed.
+- Never edit `StreamingAssets/Chunks/` or `Data/Ypsi/` by hand. Change the code and slice again.
+- **Sources:** the web game's own map in the middle, unchanged (read, never written). Around it: SEMCOG roads, sidewalks, buildings and parks; OpenStreetMap water, bridges and woods (ODbL, must be credited); U.S. Geological Survey ground heights. The credit line is on the loading screen and in the T menu. Keep it there.
+- `BigMap` puts it all together, `ChunkSlicer` cuts it up. The area is every chunk touching the city, the township or the `MacArthur` box in `ChunkSlicer`, plus one ring. To reach further, move the box in `MapDownload`, and the grid in `GroundHeights` if needed.
+- Coordinates are as before: metres, x east, z north, 0,0 at 29 E Cross St.
+- Road widths outside the middle use the same rule as `tools/prep_map.py`. Building fronts, roofs, trees and lines are made up there too.
 
-### Ground, river and bridges
-- `Editor/GroundHeights.cs` answers "how high is it here?" from `data/height.png`. Past the edge of that picture it uses the same formula as `tools/prep_map.py`.
-- The river's path is real. **Hill heights are estimates**, from the web game: level in Depot Town, about 20 m up at the Water Tower.
-- The grass dips 0.1 m under roads so it never shows through. Tests check every road for grass, gaps and steps.
-- Bridges: Michigan Ave, Cross St and Forest Ave. The railroad and its bridge are **not in yet**.
-- Water is at -6 m. A car in the river starts over (`fallLimit` on the scene's car). A person goes back to the last safe spot on land.
+### Chunk streaming
+- A chunk is 300 x 300 m. The game loads every chunk within 750 m of the player (about 30) and throws it away past 930 m. Numbers are on the `Map` object in the scene (`ChunkStreamer`).
+- Files come through `UnityWebRequest`, so it needs a web server or GitHub Pages. The version in `manifest.json` stops browsers from mixing old and new files.
+- Building is cut into small steps, about 4 ms per frame. The car and person are held still until there is ground under them. Behind the loading screen it works faster.
+- A test counts meshes after jumping around, to prove memory does not grow. Anything a chunk makes must be destroyed in `ChunkBuilder.Destroy`.
+- `FallLimit` (car) and `WaterHeight` (person) follow the water nearby, because Ford Lake and the river are at different heights.
+- Everything in a chunk is on layer 8, which the camera stops drawing where the haze is solid. Haze runs from 150 to 560 m.
 
-### Real roads
-- Unity menu **Lil Ypsi > Import Ypsi Roads** reads `data/world.json` (never writes to it) and refreshes `Data/Ypsi/`. Do not edit those files by hand.
-- Road names and positions are real. Widths are estimates (`tools/prep_map.py` works them out mostly from lane counts), and the dashed yellow lines are made up.
-- Start point: E Cross St in Depot Town, facing east.
+### Ground, water and bridges
+- `GroundHeights` answers "how high is it here?". The middle is `data/height.png` (hills there are **estimates**). Everywhere else heights are real, bent a little to meet the middle.
+- The answer is kept in `MapDownloads/ground.saved` and worked out again when the code or the downloads change.
+- The grass dips 0.1 m under roads so it never shows through. Tests check roads for grass, gaps and steps, around every jump spot too.
+- Bridges in the middle come from the web game. Others are found where a road follows a real bridge or crosses water. The slicer lists leftovers as `[Slice] check:` lines: a few low bridges over I-94 (about 3 m) and small lips. Known and left as is.
+- The railroad is **not in yet**. Road bridges over it are.
 
-### Sidewalks and crosswalks
-- **Lil Ypsi > Import Ypsi Sidewalks** makes `YpsiWalks`: 64 km of real sidewalks as raised concrete strips with curbs, and the 241 crosswalks painted in real life.
-- The map draws some sidewalks partly on a road because road widths are estimates. The importer (`WalkImporter`, `RoadFinder`) moves those aside, or leaves them out if they are too far onto the road.
-- Bridges get their own sidewalks beside the railings, where there is room.
-- A little grass can poke through on the steepest riverbanks. A test allows at most 3 such spots out of those it checks.
-
-### Real buildings
-- Unity menu **Lil Ypsi > Import Ypsi Buildings** refreshes `Data/Ypsi/` and the `YpsiBuildings` prefab. Do not edit those by hand.
-- Outlines and heights are real. Nine buildings have no height in the map, so theirs is estimated from the number of floors. **Colours, windows, doors, shop fronts and roof shapes are made up**, with no shop names.
-- `BuildingMeshBuilder` splits each wall into panels about 3 m wide and one floor high. Each panel shows one piece of `Materials/BuildingFronts.png` (`FrontTiles` says where each piece is). To change the look, edit `Editor/FrontPainter.cs` and run **Lil Ypsi > Paint Building Fronts**; do not paint the PNG by hand.
-- `RoofPlan` gives homes with a roughly rectangular outline a pitched roof (1,045 of 1,230). It stays flat where it would hang over a road. `FrontFinder` picks the wall for the front door, preferring the street in the address.
-- One mesh per 200 m square to look at, plus a simpler one to bump into. All buildings share one material.
-- **Known map problem:** parts of Babbitt St, Driscoll Ct, Ferrier St, Maple St, Ninde St and Prospect Ct run under a building. The map data overlaps there. A test lists them and fails if any other road gets blocked.
-- `groundHeight` is the lowest ground at the outline. On steep banks a roof is raised if needed so it clears the uphill side by 2.5 m.
+### Roads, sidewalks and buildings
+- Road names and positions are real. Widths are estimates, painted lines are made up. Start point: E Cross St in Depot Town, facing east.
+- The map draws some sidewalks partly on a road, because widths are estimates. `WalkImporter` moves those aside or leaves them out. A test allows 3 spots of grass poking through on steep riverbanks.
+- Building outlines and heights are real; a missing height is estimated from the floors. **Colours, windows, doors, shop fronts and roof shapes are made up**, with no shop names.
+- `BuildingMeshBuilder` splits each wall into panels about 3 m wide and one floor high. Each shows one piece of `Materials/BuildingFronts.png` (`FrontTiles` says where). To change the look, edit `Editor/FrontPainter.cs` and run **Paint Building Fronts**.
+- `RoofPlan` gives roughly rectangular homes a pitched roof, unless it would hang over a road. `FrontFinder` picks the wall for the front door.
+- **Known map problem:** parts of Babbitt St, Driscoll Ct, Ferrier St, Maple St, Ninde St and Prospect Ct run under a building in the public data. A few buildings elsewhere touch the edge of a road.
 
 ### Landmarks
-- **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`.
+- **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
 - Other landmarks (Depot, Freighthouse, Thompson Block and so on) look like ordinary buildings, not like the real ones.
 
 ### The look
 - **All pictures are painted by scripts** in `Editor/`. Change the script and run its menu item; do not paint the PNG by hand: **Paint Building Fronts**, **Paint Grass And Asphalt**, **Paint Landmark Surfaces**.
 - **Lil Ypsi > Set Daylight In This Scene** (`Daylight.cs`) sets the sun, sky, fog and shadows, and the web quality file `Settings/Mobile_RPAsset`.
 - **Lil Ypsi > Rebuild The Sedan** (`SedanMaker`) redraws the car. It only changes looks. The wheel positions, springs, weight and collision box are checked by `SedanTests`.
-- **Lil Ypsi > Plant Trees And Streetlights** (`SceneryImporter`) puts about 2,850 trees and 730 streetlights beside streets with a sidewalk. Their places are made up. They have **no colliders**, so cars pass through them. `SceneryDrawer` draws them in batches; do not turn them into separate objects, that would be slow in the browser.
+- Trees and streetlights are planted by the slicer (`SceneryImporter`): about 156,000 trees and 9,500 lights in all. Woods and parks are real places; where each tree stands is made up. They have **no colliders**, so cars pass through them. `SceneryDrawer` draws them in batches; do not turn them into separate objects.
 - **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.
 
 ### Diners
 - **Lil Ypsi > Build The Diners** (`DinerMaker`) makes Roy's Squeeze Inn and the Chick-Inn with their lots. `SignLetters` is our own lettering.
-- The Chick-Inn is at its real corner, at the north end of Prospect St. Roy's is a **stand-in spot**: its real address is east of our map, so it is on an open lot on E Michigan Ave.
+- The Chick-Inn is at its real corner, Holmes Rd and Prospect St. Roy's is still at a **stand-in spot** on E Michigan Ave. Its real address (1315 E Michigan Ave) is on the map now, so it can move there.
 
 ### Controls
 - **Driving:** W/S go and reverse, A/D steer, Space brake, R start over, E get out (when nearly stopped).
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car), R start over in the car.
+- **T:** jump menu, for testing. Click a place or press 1 to 9: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go. While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
 - Arrow keys work too.
 

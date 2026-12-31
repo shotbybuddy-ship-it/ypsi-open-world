@@ -31,6 +31,8 @@ namespace LilYpsi.People
         /// <summary>Metres per second. Negative when walking backwards.</summary>
         public float Speed { get; private set; }
         public bool OnGround => controller.isGrounded;
+        /// <summary>Feet below this height means in the water. The map changes it, because lakes are at different heights.</summary>
+        public float WaterHeight { get => waterHeight; set => waterHeight = value; }
 
         void Awake()
         {

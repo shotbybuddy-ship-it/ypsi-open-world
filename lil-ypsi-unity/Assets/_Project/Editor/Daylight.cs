@@ -39,8 +39,8 @@ namespace LilYpsi.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = Horizon;
-            RenderSettings.fogStartDistance = 180f;
-            RenderSettings.fogEndDistance = 1100f;
+            RenderSettings.fogStartDistance = 150f;
+            RenderSettings.fogEndDistance = 560f;
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             WebShadows();
         }
@@ -52,6 +52,7 @@ namespace LilYpsi.EditorTools
             sky.SetColor("_Horizon", Horizon);
             sky.SetColor("_Middle", Middle);
             sky.SetColor("_Top", Top);
+            sky.SetColor("_Ground", Horizon); // past the haze there is nothing to see
             EditorUtility.SetDirty(sky);
             return sky;
         }

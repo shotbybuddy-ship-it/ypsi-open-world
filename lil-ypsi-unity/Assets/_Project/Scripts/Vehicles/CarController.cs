@@ -49,6 +49,10 @@ namespace LilYpsi.Vehicles
         /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
         public float ForwardSpeed => Vector3.Dot(body.linearVelocity, transform.forward);
         public int WheelsOnGround { get; private set; }
+        /// <summary>Below this height the car starts over. The map changes it, because lakes are at different heights.</summary>
+        public float FallLimit { get => fallLimit; set => fallLimit = value; }
+        /// <summary>Where the car goes when it starts over.</summary>
+        public Vector3 StartPosition => startPosition;
         /// <summary>True while the driver is slowing the car with the brakes. Not when parked.</summary>
         public bool Braking => !parked && (brake || ChangingDirection(ForwardSpeed));
 
@@ -78,6 +82,13 @@ namespace LilYpsi.Vehicles
         {
             SetInput(0f, 0f, true);
             parked = true;
+        }
+
+        /// <summary>Changes where the car goes when it starts over.</summary>
+        public void SetStart(Vector3 position, Quaternion rotation)
+        {
+            startPosition = position;
+            startRotation = rotation;
         }
 
         /// <summary>Puts the car back where it started, the right way up.</summary>

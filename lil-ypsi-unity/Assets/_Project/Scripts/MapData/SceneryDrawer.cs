@@ -14,16 +14,17 @@ namespace LilYpsi.MapData
         const float SquareSize = 80f;
         const int MostAtOnce = 500;
 
+        [Tooltip("Can be empty when chunks bring their own.")]
         [SerializeField] CityScenery scenery;
         [SerializeField] SceneryCatalog catalog;
         [Tooltip("Metres. Closer than this is detailed and casts shadows.")]
         [SerializeField] float detailed = 110f;
 
-        class Group
+        public class Group
         {
-            public SceneryCatalog.Kind kind;
-            public Bounds bounds;
-            public readonly List<Matrix4x4> places = new();
+            internal SceneryCatalog.Kind kind;
+            internal Bounds bounds;
+            internal readonly List<Matrix4x4> places = new();
         }
 
         readonly List<Group> groups = new();
@@ -34,8 +35,15 @@ namespace LilYpsi.MapData
 
         void Awake()
         {
+            if (scenery != null) Add(scenery.spots);
+        }
+
+        /// <summary>Starts drawing these. Keep the answer to take them away again.</summary>
+        public List<Group> Add(CityScenery.Spot[] spots)
+        {
+            var added = new List<Group>();
             var found = new Dictionary<(int, int, int), Group>();
-            foreach (CityScenery.Spot spot in scenery.spots)
+            foreach (CityScenery.Spot spot in spots)
             {
                 SceneryCatalog.Kind kind = catalog.kinds[spot.kind];
                 var key = (Mathf.FloorToInt(spot.position.x / SquareSize), Mathf.FloorToInt(spot.position.z / SquareSize), spot.kind);
@@ -46,11 +54,19 @@ namespace LilYpsi.MapData
                 if (!found.TryGetValue(key, out Group group))
                 {
                     found[key] = group = new Group { kind = kind, bounds = around };
-                    groups.Add(group);
+                    added.Add(group);
                 }
                 group.bounds.Encapsulate(around);
                 group.places.Add(place);
             }
+            groups.AddRange(added);
+            return added;
+        }
+
+        public void Remove(List<Group> old)
+        {
+            var gone = new HashSet<Group>(old);
+            groups.RemoveAll(gone.Contains);
         }
 
         // After the camera has moved.

@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using LilYpsi.MapData;
+using LilYpsi.Streaming;
 using LilYpsi.Vehicles;
 using NUnit.Framework;
 using UnityEngine;
@@ -20,6 +21,9 @@ namespace LilYpsi.Tests
         Keyboard keyboard;
 
         protected abstract string SceneName { get; }
+        /// <summary>Metres of map to load around the start. 0 = what the game normally loads.</summary>
+        protected virtual float MapNeeded => 0f;
+        protected ChunkStreamer streamer;
 
         [UnitySetUp]
         public IEnumerator OpenScene()
@@ -33,7 +37,22 @@ namespace LilYpsi.Tests
             yield return SceneManager.LoadSceneAsync(SceneName);
             car = Object.FindAnyObjectByType<CarController>();
             body = car.GetComponent<Rigidbody>();
+            streamer = Object.FindAnyObjectByType<ChunkStreamer>();
+            if (streamer != null)
+            {
+                streamer.Hurry = true;
+                if (MapNeeded > 0f) streamer.LoadDistance = MapNeeded;
+                yield return MapToLoad();
+            }
             yield return new WaitForSeconds(1f);
+        }
+
+        protected IEnumerator MapToLoad()
+        {
+            float until = Time.realtimeSinceStartup + 60f;
+            yield return null;
+            while ((!streamer.Complete || streamer.Covered) && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(streamer.Complete, "the map did not load");
         }
 
         [TearDown]

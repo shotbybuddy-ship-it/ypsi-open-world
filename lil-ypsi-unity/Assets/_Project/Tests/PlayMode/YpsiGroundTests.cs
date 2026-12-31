@@ -13,6 +13,7 @@ namespace LilYpsi.Tests
     public class YpsiGroundTests : DrivingTest
     {
         protected override string SceneName => "YpsiStreets";
+        protected override float MapNeeded => 2300f;
 
         static CityRoads Roads => AssetDatabase.LoadAssetAtPath<CityRoads>("Assets/_Project/Data/Ypsi/YpsiRoads.asset");
 

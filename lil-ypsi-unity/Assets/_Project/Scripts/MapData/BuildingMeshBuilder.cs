@@ -25,7 +25,7 @@ namespace LilYpsi.MapData
 
         public static List<Square> Build(CityBuildings city)
         {
-            var neighbours = new Neighbours(city);
+            var neighbours = new Neighbours(city.buildings);
             var squares = new SortedDictionary<(int, int), Builder>();
             foreach (CityBuildings.Building b in city.buildings)
             {
@@ -39,7 +39,7 @@ namespace LilYpsi.MapData
             foreach (KeyValuePair<(int x, int y), Builder> s in squares)
             {
                 string name = $"Buildings {s.Key.x},{s.Key.y}";
-                result.Add(new Square { visible = s.Value.visible.ToMesh(name, true), solid = s.Value.solid.ToMesh(name + " solid", false) });
+                result.Add(s.Value.ToMeshes(name));
             }
             return result;
         }
@@ -64,13 +64,16 @@ namespace LilYpsi.MapData
             }
         }
 
-        class Builder
+        /// <summary>Makes one mesh to look at and one to bump into, a building at a time.</summary>
+        public class Builder
         {
-            public readonly Shape visible = new(), solid = new();
+            readonly Shape visible = new(), solid = new();
             readonly Neighbours neighbours;
             readonly List<int> fill = new();
 
             public Builder(Neighbours neighbours) => this.neighbours = neighbours;
+
+            public Square ToMeshes(string name) => new() { visible = visible.ToMesh(name, true), solid = solid.ToMesh(name + " solid", false) };
 
             public void Add(CityBuildings.Building b)
             {
@@ -275,14 +278,14 @@ namespace LilYpsi.MapData
         }
 
         /// <summary>Finds walls hidden behind the building next door.</summary>
-        class Neighbours
+        public class Neighbours
         {
             const float Size = 50f;
             readonly Dictionary<(int, int), List<CityBuildings.Building>> squares = new();
 
-            public Neighbours(CityBuildings city)
+            public Neighbours(CityBuildings.Building[] buildings)
             {
-                foreach (CityBuildings.Building b in city.buildings)
+                foreach (CityBuildings.Building b in buildings)
                 {
                     Vector2 min = b.outline[0], max = min;
                     foreach (Vector2 p in b.outline) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }

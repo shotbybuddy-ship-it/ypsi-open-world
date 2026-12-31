@@ -58,6 +58,15 @@ namespace LilYpsi.Player
             lastPosition = target.position;
         }
 
+        /// <summary>Jumps right behind the target. Use after the target was moved far away.</summary>
+        public void SnapBehind()
+        {
+            Follow(target, view);
+            yaw = target.eulerAngles.y;
+            yawSpeed = 0f;
+            Place();
+        }
+
         /// <summary>Swings the camera around the target, in degrees.</summary>
         public void Look(float right, float up)
         {

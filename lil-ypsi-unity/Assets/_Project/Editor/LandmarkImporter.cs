@@ -30,7 +30,7 @@ namespace LilYpsi.EditorTools
             MapFiles.SaveMeshes(models.Values.Select(m => m.mesh), MeshPath);
 
             var root = new GameObject("YpsiLandmarks") { isStatic = true };
-            var ground = new GroundHeights();
+            var ground = BigMap.Load().ground;
             foreach ((string model, string name, Vector2 at, _) in Landmarks)
             {
                 var landmark = new GameObject(name) { isStatic = true };
@@ -43,7 +43,9 @@ namespace LilYpsi.EditorTools
                 levels.SetLODs(new[]
                 {
                     new LOD(0.25f, new[] { Part("Detailed", landmark, models[model]) }),
-                    new LOD(0f, new[] { Part("Simple", landmark, simple) }),
+                    new LOD(0.1f, new[] { Part("Simple", landmark, simple) }),
+                    // Never disappears. Shows faintly through the haze from across the city.
+                    new LOD(0f, new[] { Part("Far", landmark, simple, true) }),
                 });
                 levels.RecalculateBounds();
                 landmark.AddComponent<MeshCollider>().sharedMesh = simple.mesh;
@@ -53,14 +55,26 @@ namespace LilYpsi.EditorTools
             Debug.Log($"[Landmarks] {string.Join(", ", models.Select(m => $"{m.Key} {m.Value.mesh.vertexCount} points, {m.Value.mesh.bounds.size.y:F1} m tall"))}");
         }
 
-        static Renderer Part(string name, GameObject parent, GlbReader.Model model)
+        static Renderer Part(string name, GameObject parent, GlbReader.Model model, bool far = false)
         {
             var part = new GameObject(name) { isStatic = true };
             part.transform.SetParent(parent.transform, false);
             part.AddComponent<MeshFilter>().sharedMesh = model.mesh;
             var renderer = part.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = model.materials.Select(m => AssetDatabase.LoadAssetAtPath<Material>($"{Materials}{m}.mat")).ToArray();
+            renderer.sharedMaterials = model.materials.Select(m => far ? Hazy(m) : AssetDatabase.LoadAssetAtPath<Material>($"{Materials}{m}.mat")).ToArray();
+            if (far) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return renderer;
+        }
+
+        // The same colour, but it shows through the haze.
+        static Material Hazy(string name)
+        {
+            string path = $"{Materials}{name}Far.mat";
+            var hazy = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (hazy == null) AssetDatabase.CreateAsset(hazy = new Material(Shader.Find("LilYpsi/Far Landmark")), path);
+            hazy.SetColor("_BaseColor", AssetDatabase.LoadAssetAtPath<Material>($"{Materials}{name}.mat").GetColor("_BaseColor"));
+            EditorUtility.SetDirty(hazy);
+            return hazy;
         }
     }
 }

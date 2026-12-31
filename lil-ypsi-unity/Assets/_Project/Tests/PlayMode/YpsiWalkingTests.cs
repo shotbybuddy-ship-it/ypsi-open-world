@@ -13,6 +13,7 @@ namespace LilYpsi.Tests
     public class YpsiWalkingTests : DrivingTest
     {
         protected override string SceneName => "YpsiStreets";
+        protected override float MapNeeded => 1300f;
 
         WalkingPerson person;
         static string Hint => GameObject.Find("Hint").GetComponent<Text>().text;

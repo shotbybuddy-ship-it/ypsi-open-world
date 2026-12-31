@@ -32,6 +32,8 @@ namespace LilYpsi.Player
         readonly Collider[] touching = new Collider[8];
 
         public bool Walking { get; private set; }
+        /// <summary>The car, or the person when on foot.</summary>
+        public Transform Current => Walking ? person.transform : car.transform;
 
         void Start()
         {
@@ -65,7 +67,8 @@ namespace LilYpsi.Player
             return Vector3.Distance(carBody.ClosestPoint(chest), chest) < reach;
         }
 
-        void GetIn()
+        /// <summary>Back in the car at once, wherever it is.</summary>
+        public void GetIn()
         {
             Walking = false;
             person.gameObject.SetActive(false);
