@@ -32,6 +32,7 @@ namespace LilYpsi.EditorTools
         public readonly List<Bridge> bridges = new();
         /// <summary>Roads cut where a bridge starts or ends.</summary>
         public readonly List<Part> parts = new();
+        public readonly Airfield airfield;
         readonly HashSet<CityRoads.Road> ramps = new();
 
         public class Bridge : MapChunk.Bridge
@@ -85,6 +86,7 @@ namespace LilYpsi.EditorTools
                 FindBridges(next);
             }
             Debug.Log($"[Slice] bridges after {clock.Elapsed.TotalSeconds:F0} s");
+            JoinDecks();
             MeetAtTheSameHeight();
             foreach (Bridge b in bridges)
             {
@@ -94,7 +96,9 @@ namespace LilYpsi.EditorTools
                 AddWalls(b);
                 KeepGroundBelow(b);
             }
+            RoomUnderBridges();
             foreach (Bridge b in bridges) if (!b.old) LevelTheEnds(b);
+            airfield = new Airfield(this);
         }
 
         public bool IsOld(RawMap.Building b) => b.outline.Any(p => GroundHeights.OldMap.Contains(p));
@@ -174,11 +178,13 @@ namespace LilYpsi.EditorTools
         };
 
         // Follows a road and finds where it is on a bridge or crosses water. Cuts the road there.
-        void FindBridges(CityRoads.Road road)
+        void FindBridges(CityRoads.Road road, float deckAtStart = 0f, float deckAtEnd = 0f)
         {
             const float gap = 2f;
             List<(Vector2 at, Vector2 direction, float distance)> spots = Along(road.points, gap);
             var on = spots.Select(s => GroundHeights.Away(s.at) > 0f && !bridges.Any(b => b.old && b.IsNear(s.at, 2f)) && (OnRealBridge(s.at, s.direction, road.width) || ground.InWater(s.at))).ToArray();
+            for (int i = 0; i < on.Length; i++)
+                if (spots[i].distance < deckAtStart || spots[^1].distance - spots[i].distance < deckAtEnd) on[i] = true;
             var runs = new List<(int from, int to)>();
             for (int i = 0; i < on.Length; i++)
             {
@@ -219,9 +225,11 @@ namespace LilYpsi.EditorTools
                 }
             foreach (Vector2Int key in ends.Keys.ToArray())
             {
+                Vector2 Away(CityRoads.Road r) => Key(r.points[0]) == key ? (r.points[1] - r.points[0]).normalized : (r.points[^2] - r.points[^1]).normalized;
                 foreach (CityRoads.Road a in ends[key].ToArray())
                 {
-                    CityRoads.Road b = ends[key].FirstOrDefault(r => r != a && r.name == a.name && ramps.Contains(r) == ramps.Contains(a));
+                    // Where more than two meet, such as at a crossing, take the one that goes straight on.
+                    CityRoads.Road b = ends[key].Where(r => r != a && r.name == a.name && ramps.Contains(r) == ramps.Contains(a)).OrderBy(r => Vector2.Dot(Away(a), Away(r))).FirstOrDefault();
                     if (b == null || !ends[key].Contains(a)) continue;
                     Vector2[] first = Key(a.points[^1]) == key ? a.points : a.points.Reverse().ToArray(), second = Key(b.points[0]) == key ? b.points : b.points.Reverse().ToArray();
                     Vector2 along = (first[^1] - first[^2]).normalized;
@@ -263,13 +271,13 @@ namespace LilYpsi.EditorTools
         bool OnABridge(Vector2 p, CityRoads.Road road) => bridges.Any(b => b.road == road && b.IsNear(p, 0f));
 
         /// <summary>Looks along every road for grass on it, a bridge in its way, or a step where two pieces meet.</summary>
-        public List<string> Problems()
+        public List<string> Problems(Func<Vector2, bool> onTheMap)
         {
             var found = new List<string>();
             var ends = new Dictionary<Vector2Int, List<(float height, string name)>>();
             foreach (Part part in parts)
             {
-                if (part.road.points.All(GroundHeights.OldMap.Contains)) continue;
+                if (part.road.points.All(GroundHeights.OldMap.Contains) || !part.points.Any(onTheMap)) continue;
                 float HeightAt(Vector2 p) => part.bridge?.HeightAt(p) ?? Surface(p);
                 foreach (Vector2 p in new[] { part.points[0], part.points[^1] })
                 {
@@ -296,7 +304,12 @@ namespace LilYpsi.EditorTools
                 if (count > 0) found.Add($"{part.road.name}{(part.bridge != null ? " bridge" : "")}: {worst} ({count} spots)");
             }
             foreach (var end in ends)
-                if (end.Value.Max(e => e.height) - end.Value.Min(e => e.height) > 0.12f) found.Add($"step {end.Value.Max(e => e.height) - end.Value.Min(e => e.height):F2} m at {(Vector2)end.Key / 5f}: {string.Join(", ", end.Value.Select(e => e.name))}");
+            {
+                // Roads that cross over each other can share a corner on the map. Then each level has a way in and a way out.
+                float low = end.Value.Min(e => e.height), high = end.Value.Max(e => e.height);
+                if (high - low < 0.12f || high - low > 4f && end.Value.All(e => end.Value.Count(o => Mathf.Abs(o.height - e.height) < 0.12f) > 1)) continue;
+                found.Add($"step {high - low:F2} m at {(Vector2)end.Key / 5f}: {string.Join(", ", end.Value.Select(e => $"{e.name} {e.height:F1}"))}");
+            }
             return found;
         }
 
@@ -429,6 +442,78 @@ namespace LilYpsi.EditorTools
                     if (first) b.fromHeight = other.HeightAt(end);
                     else b.toHeight = other.HeightAt(end);
                 }
+
+            // Two decks that start side by side at a corner. The lower one comes up to the other.
+            foreach (Bridge b in bridges.Where(b => !b.old))
+                foreach (bool first in new[] { true, false })
+                {
+                    if (!(first ? b.openFrom : b.openTo)) continue;
+                    Vector2 end = first ? b.from : b.to, inward = ((first ? b.to : b.from) - end).normalized, right = new(inward.y, -inward.x);
+                    float lip = 0f;
+                    foreach (int along in Enumerable.Range(0, 13))
+                        foreach (float side in new[] { -0.42f, 0f, 0.42f })
+                        {
+                            Vector2 p = end + inward * along + right * (side * b.roadWidth);
+                            foreach (Bridge o in bridges) if (o.road != b.road && !o.old && o.IsNear(p, 0f) && o.HeightAt(p) - b.HeightAt(p) is > 0.05f and < 0.4f) lip = Mathf.Max(lip, o.HeightAt(p) - b.HeightAt(p));
+                        }
+                    if (first) b.fromHeight += lip * 0.8f;
+                    else b.toHeight += lip * 0.8f;
+                }
+        }
+
+        // A road that ends on the deck of another one, but was not on a bridge itself, came in too low.
+        // It gets a short deck of its own. A road that only passes underneath goes on at the other side.
+        void JoinDecks()
+        {
+            foreach (CityRoads.Road road in roads.Skip(oldRoads).ToArray())
+            {
+                bool start = Joins(road.points[0], road.points[1]), end = Joins(road.points[^1], road.points[^2]);
+                if (!start && !end) continue;
+                Debug.Log($"[Slice] {road.name} joins a deck near {(start ? road.points[0] : road.points[^1])}");
+                parts.RemoveAll(p => p.road == road);
+                bridges.RemoveAll(b => b.road == road);
+                FindBridges(road, start ? Reaches(road.points) : 0f, end ? Reaches(road.points.Reverse().ToArray()) : 0f);
+
+                // How far back until the ground is as high as the deck.
+                float Reaches(Vector2[] line)
+                {
+                    float height = bridges.Where(b => b.IsNear(line[0], 0f)).Max(b => b.HeightAt(line[0]));
+                    return Along(line, 2f).TakeWhile(s => s.distance < 40f && height - ground.Ground(s.at) > 0.35f).Last().distance + 1f;
+                }
+
+                bool Joins(Vector2 p, Vector2 next)
+                {
+                    if (GroundHeights.Away(p) <= 0f || parts.Any(x => x.road == road && x.bridge != null && x.bridge.IsNear(p, 0.5f))) return false;
+                    if (!bridges.Any(b => b.road != road && !b.old && b.IsNear(p, 0f) && b.HeightAt(p) - ground.Ground(p) is > 0.3f and < 4f)) return false;
+                    return !roads.Any(r => r != road && !bridges.Any(b => b.road == r && b.IsNear(p, 0.5f)) &&
+                                           (Vector2.Distance(r.points[0], p) < 0.5f && Vector2.Dot((r.points[1] - r.points[0]).normalized, (next - p).normalized) < -0.5f ||
+                                            Vector2.Distance(r.points[^1], p) < 0.5f && Vector2.Dot((r.points[^2] - r.points[^1]).normalized, (next - p).normalized) < -0.5f));
+                }
+            }
+        }
+
+        // The measured ground has a hump under some bridges. Digs it away where a road passes through.
+        void RoomUnderBridges()
+        {
+            const float room = 4.6f, slope = 0.15f, bank = 0.7f, reach = 20f;
+            foreach (Part part in parts.Where(p => p.bridge == null).ToArray())
+            {
+                Rect box = RawMap.Around(part.points);
+                Bridge[] over = bridges.Where(b => !b.old && b.name != part.road.name && box.Overlaps(new Rect(Vector2.Min(b.from, b.to) - Vector2.one * b.width, new Vector2(Mathf.Abs(b.to.x - b.from.x), Mathf.Abs(b.to.y - b.from.y)) + Vector2.one * (b.width * 2f)))).ToArray();
+                if (over.Length == 0) continue;
+                foreach (var s in Along(part.points, 2f))
+                    foreach (Bridge b in over)
+                    {
+                        if (!b.IsNear(s.at, 1f) || b.HeightAt(s.at) - ground.Ground(s.at) is < 2.5f or > room) continue;
+                        float most = b.HeightAt(s.at) - room, flat = part.road.width / 2f + 2f;
+                        ground.KeepBelow(new Rect(s.at - Vector2.one * reach, Vector2.one * (reach * 2f)), p =>
+                        {
+                            Vector2 off = p - s.at;
+                            float along = Mathf.Abs(Vector2.Dot(off, s.direction)), across = Mathf.Abs(off.x * s.direction.y - off.y * s.direction.x);
+                            return most + along * slope + Mathf.Max(0f, across - flat) * bank;
+                        });
+                    }
+            }
         }
 
         bool StartsOnBridge(CityRoads.Road road) =>

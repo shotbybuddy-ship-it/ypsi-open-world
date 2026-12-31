@@ -25,6 +25,8 @@ namespace LilYpsi.Streaming
         public string origin;
         public double originLatitude, originLongitude;
         public string credits;
+        [Tooltip("Street and area names. The chunks only hold numbers. Number 0 is empty.")]
+        public string[] streets = Array.Empty<string>(), zones = Array.Empty<string>();
         public Spot[] spots = Array.Empty<Spot>();
         [Tooltip("x, y, x, y and so on.")]
         public int[] cells = Array.Empty<int>();

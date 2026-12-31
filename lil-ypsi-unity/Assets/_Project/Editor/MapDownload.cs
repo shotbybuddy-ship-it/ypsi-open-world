@@ -20,17 +20,18 @@ namespace LilYpsi.EditorTools
     {
         public const string Folder = "MapDownloads/";
 
-        /// <summary>The box to download, in degrees. It reaches past the township on every side, and into Superior Township as far as MacArthur Blvd.</summary>
-        public const double West = -83.6720, South = 42.1700, East = -83.5350, North = 42.2830;
+        /// <summary>The box to download, in degrees. It reaches past the township on every side: north to MacArthur Blvd,
+        /// east to the far side of Willow Run Airport, west to Carpenter Rd. The map is finished; see CLAUDE.md before changing it.</summary>
+        public const double West = -83.6910, South = 42.1700, East = -83.4960, North = 42.2830;
 
         /// <summary>The ground height grid is bigger, so the edges of the map have ground too.</summary>
-        public const double HeightWest = -83.69, HeightSouth = 42.155, HeightEast = -83.525, HeightNorth = 42.285;
-        public const int HeightColumns = 2720, HeightRows = 2880, HeightTiles = 2;
+        public const double HeightWest = -83.700, HeightSouth = 42.155, HeightEast = -83.487, HeightNorth = 42.285;
+        public const int HeightColumns = 3512, HeightRows = 2880, HeightTiles = 4;
 
         const string Semcog = "https://gis.semcog.org/server/rest/services/Hosted/";
         const string Heights = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";
         static readonly string[] Overpass = { "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter" };
-        const int PageSize = 2000, Tries = 4;
+        const int PageSize = 2000, Tries = 7;
 
         static readonly (string file, string layer)[] Layers =
         {
@@ -80,6 +81,7 @@ namespace LilYpsi.EditorTools
             string ask = $"[out:json][timeout:60][bbox:{South - 0.012},{West - 0.015},{North + 0.012},{East + 0.015}];(" +
                          "way[\"natural\"~\"^(water|wood)$\"];relation[\"natural\"~\"^(water|wood)$\"];way[\"landuse\"=\"forest\"];relation[\"landuse\"=\"forest\"];" +
                          "way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service)$\"][\"bridge\"];" +
+                         "way[\"aeroway\"~\"^(runway|taxiway|apron)$\"];node[\"place\"=\"neighbourhood\"];way[\"place\"=\"neighbourhood\"];" +
                          ");out geom;";
             Exception last = null;
             foreach (string server in Overpass)

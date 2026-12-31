@@ -157,6 +157,7 @@ namespace LilYpsi.EditorTools
             bool Clear(Vector2 p, float fromRoad, float fromWalk, float fromWall, float fromDoor, bool besideWalk = true)
             {
                 if (road.EdgeDistance(p) < fromRoad) return false;
+                if (map.airfield.IsNear(p, 12f)) return false;
                 float path = walk.EdgeDistance(p);
                 if (path < fromWalk || besideWalk && path > NearSidewalk) return false;
                 if (crossing.EdgeDistance(p) < 1.5f || door.EdgeDistance(p) < fromDoor - 1f) return false;

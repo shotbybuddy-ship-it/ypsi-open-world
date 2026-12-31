@@ -30,7 +30,7 @@ namespace LilYpsi.EditorTools
         const int Step = MapChunk.Squares / MapChunk.WaterSquares; // small squares in one water square
 
         // The grid in chunks. One chunk bigger than the download on every side.
-        static readonly Vector2Int First = new(-19, -30), Across = new(41, 43);
+        static readonly Vector2Int First = new(-23, -30), Across = new(55, 43);
         readonly int columns = Across.x * MapChunk.Squares + 1, rows = Across.y * MapChunk.Squares + 1;
         readonly int waterColumns = Across.x * MapChunk.WaterSquares + 1, waterRows = Across.y * MapChunk.WaterSquares + 1;
         readonly Vector2 corner = (Vector2)First * MapChunk.Size;

@@ -53,6 +53,11 @@ namespace LilYpsi.EditorTools
         public readonly List<Walk> walks = new();
         public readonly List<Area> parks = new(), water = new(), woods = new(), towns = new();
         public readonly List<(List<Vector2> line, string name)> bridges = new();
+        /// <summary>Every community in the download, not just the two towns the game covers.</summary>
+        public readonly List<Area> communities = new();
+        /// <summary>Airport runways and taxiways. Without a width in the map: 0.</summary>
+        public readonly List<(List<Vector2> line, string name, bool runway, float width)> airstrips = new();
+        public readonly List<Area> aprons = new();
 
         public static Vector2 Place(double longitude, double latitude) =>
             new((float)Math.Round((longitude - OriginLongitude) * MetresEast, 2), (float)Math.Round((latitude - OriginLatitude) * MetresNorth, 2));
@@ -64,8 +69,11 @@ namespace LilYpsi.EditorTools
         {
             if (!File.Exists(MapDownload.Folder + "osm.json")) MapDownload.Download();
             foreach (JToken f in Features("bounds"))
-                if (((string)f["properties"]["name"]).StartsWith("Ypsilanti"))
-                    towns.Add(new Area { name = (string)f["properties"]["name"], rings = Rings(f).Select(r => Tidy(r, 1f)).ToList() });
+            {
+                var town = new Area { name = (string)f["properties"]["name"], rings = Rings(f).Select(r => Tidy(r, 1f)).ToList() };
+                communities.Add(town);
+                if (town.name.StartsWith("Ypsilanti")) towns.Add(town);
+            }
             foreach (JToken f in Features("parks"))
                 foreach (List<Vector2> ring in Outlines(f)) parks.Add(new Area { name = (string)f["properties"]["name"], rings = { Tidy(ring, 0.5f) } });
             foreach (JToken f in Features("walks"))
@@ -126,6 +134,13 @@ namespace LilYpsi.EditorTools
                 JToken tags = e["tags"];
                 string name = (string)tags["name"] ?? "";
                 if (tags["bridge"] != null && tags["highway"] != null) { bridges.Add((Geometry(e["geometry"]), name)); continue; }
+                if (tags["place"] != null) continue; // neighborhoods: see AreaNames
+                if ((string)tags["aeroway"] is "runway" or "taxiway")
+                {
+                    float.TryParse((string)tags["width"] ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float wide);
+                    airstrips.Add((Geometry(e["geometry"]), (string)tags["ref"] ?? name, (string)tags["aeroway"] == "runway", wide));
+                    continue;
+                }
                 var area = new Area { name = name, kind = (string)tags["water"] ?? "" };
                 if ((string)e["type"] == "way") area.rings.Add(Geometry(e["geometry"]));
                 else
@@ -133,7 +148,7 @@ namespace LilYpsi.EditorTools
                         area.rings.AddRange(Join(e["members"].Where(m => (string)m["type"] == "way" && (string)m["role"] == role).Select(m => Geometry(m["geometry"]))));
                 area.rings.RemoveAll(r => r.Count < 4);
                 if (area.rings.Count == 0) continue;
-                ((string)tags["natural"] == "water" ? water : woods).Add(area);
+                ((string)tags["aeroway"] == "apron" ? aprons : (string)tags["natural"] == "water" ? water : woods).Add(area);
             }
         }
 

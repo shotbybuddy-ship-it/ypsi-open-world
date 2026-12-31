@@ -20,9 +20,12 @@ namespace LilYpsi.EditorTools
         const string MeshPath = MapFiles.Folder + "YpsiDinerMeshes.asset", PrefabPath = "Assets/_Project/Prefabs/YpsiDiners.prefab";
         const float LotLift = 0.08f, CurbHeight = 0.15f;
 
-        // Roy's: an open lot on its own street, because the real address is east of our map.
-        static readonly Rect RoysLot = Rect.MinMaxRect(420f, -536.6f, 476f, -505f);
-        static readonly Vector2 Roys = new(446f, -516.5f);
+        // Roy's: 1315 E Michigan Ave, where the public map has its rounded building. It stands 2.4 m further from
+        // the street, because the street's width is an estimate. Drawn on a plan of its own with the street to the
+        // south, then turned to face the real one.
+        static readonly Rect RoysLot = Rect.MinMaxRect(426f, -536.6f, 476f, -505f);
+        static readonly Vector2 Roys = new(446f, -516.5f), RoysReal = new(2033.9f, -84.9f);
+        const float RoysTurn = 17.9f;
 
         // The Chick-Inn: its real corner, Holmes Rd and Prospect St, just clear of both roads.
         static readonly Rect ChickLot = Rect.MinMaxRect(583.2f, 827.4f, 634.7f, 869.6f);
@@ -31,7 +34,11 @@ namespace LilYpsi.EditorTools
         static readonly Quaternion South = Quaternion.identity, North = Quaternion.Euler(0f, 180f, 0f), West = Quaternion.Euler(0f, 90f, 0f), East = Quaternion.Euler(0f, -90f, 0f);
 
         /// <summary>True on or close to a diner's lot, where no trees or lamps should go.</summary>
-        public static bool NeedsRoom(Vector2 p) => new[] { RoysLot, ChickLot }.Any(lot => new Rect(lot.min - Vector2.one * 4.5f, lot.size + Vector2.one * 9f).Contains(p));
+        public static bool NeedsRoom(Vector2 p) => Close(RoysLot, Roys + Turn(p - RoysReal, -RoysTurn)) || Close(ChickLot, p);
+
+        static bool Close(Rect lot, Vector2 p) => new Rect(lot.min - Vector2.one * 4.5f, lot.size + Vector2.one * 9f).Contains(p);
+
+        static Vector2 Turn(Vector2 p, float degrees) => Quaternion.Euler(0f, 0f, degrees) * p;
 
         [MenuItem("Lil Ypsi/Build The Diners")]
         public static void Import()
@@ -40,36 +47,40 @@ namespace LilYpsi.EditorTools
             var ground = BigMap.Load().ground;
             var meshes = new List<Mesh>();
             var root = new GameObject("YpsiDiners") { isStatic = true };
-            Place("Roys Squeeze Inn", Roys, RoysLot, BuildRoys, RoysGround);
-            Place("Chick Inn", Chick, ChickLot, BuildChick, ChickGround);
+            Place("Roys Squeeze Inn", Roys, RoysLot, BuildRoys, RoysGround, RoysReal, RoysTurn);
+            Place("Chick Inn", Chick, ChickLot, BuildChick, ChickGround, Chick, 0f);
             MapFiles.SaveMeshes(meshes, MeshPath);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
             Debug.Log($"[Landmarks] Diners: {string.Join(", ", meshes.Select(m => $"{m.name} {m.vertexCount}"))} points");
 
-            void Place(string name, Vector2 at, Rect lot, Action<SolidShape, SolidShape> build, Action<Lot> paint)
+            void Place(string name, Vector2 at, Rect lot, Action<SolidShape, SolidShape> build, Action<Lot> paint, Vector2 real, float turn)
             {
+                Vector2 OnMap(Vector2 plan) => real + Turn(plan - at, turn);
                 float highest = float.MinValue, lowest = float.MaxValue;
                 for (float x = -9f; x <= 9f; x += 1.5f)
                     for (float y = -9f; y <= 6f; y += 1.5f)
                     {
-                        float h = ground.Ground(at + new Vector2(x, y));
+                        float h = ground.Ground(OnMap(at + new Vector2(x, y)));
                         highest = Mathf.Max(highest, h);
                         lowest = Mathf.Min(lowest, h);
                     }
                 var diner = new GameObject(name) { isStatic = true };
                 diner.transform.SetParent(root.transform);
-                diner.transform.position = new Vector3(at.x, highest + LotLift, at.y);
+                diner.transform.position = new Vector3(real.x, highest + LotLift, real.y);
+                diner.transform.rotation = Quaternion.Euler(0f, -turn, 0f);
+                Vector2 zero = OnMap(Vector2.zero);
+                var lotAt = new Vector3(zero.x, 0f, zero.y);
                 SolidShape body = new(), signs = new();
                 build(body, signs);
                 Part("Building", body, LandmarkSheet.Plain, true);
                 Part("Signs", signs, LandmarkSheet.Glowing, false);
 
-                var parking = new Lot(ground, lot);
+                var parking = new Lot(p => ground.Ground(OnMap(p)), lot);
                 paint(parking);
-                Part("Lot", parking.asphalt, LandmarkSheet.LotAsphalt, true).transform.position = Vector3.zero;
-                Part("Lot Concrete", parking.concrete, LandmarkSheet.LotConcrete, true).transform.position = Vector3.zero;
-                Part("Lot Paint", parking.paint, LandmarkSheet.Plain, false).transform.position = Vector3.zero;
+                Part("Lot", parking.asphalt, LandmarkSheet.LotAsphalt, true).transform.position = lotAt;
+                Part("Lot Concrete", parking.concrete, LandmarkSheet.LotConcrete, true).transform.position = lotAt;
+                Part("Lot Paint", parking.paint, LandmarkSheet.Plain, false).transform.position = lotAt;
                 Debug.Log($"[Landmarks] {name}: ground slopes {highest - lowest:F2} m under it");
 
                 GameObject Part(string part, SolidShape shape, Material material, bool solid)
@@ -173,10 +184,10 @@ namespace LilYpsi.EditorTools
         static void RoysGround(Lot lot)
         {
             lot.Surface(_ => false);
-            lot.Curb(new Vector2(420f, -536.6f), new Vector2(420f, -505f), new Vector2(476f, -505f), new Vector2(476f, -536.6f));
+            lot.Curb(new Vector2(426f, -536.6f), new Vector2(426f, -505f), new Vector2(476f, -505f), new Vector2(476f, -536.6f));
             foreach (int side in new[] { -1, 1 })
             {
-                float wall = side < 0 ? 420.6f : 475.4f;
+                float wall = side < 0 ? 426.6f : 475.4f;
                 for (int i = 0; i <= 9; i++)
                 {
                     float y = -532f + i * 2.9f;
@@ -187,9 +198,10 @@ namespace LilYpsi.EditorTools
                 }
             }
             // Ramps over the curb from Michigan Ave.
-            foreach (float x in new[] { 430f, 465f })
+            foreach (float x in new[] { 436f, 465f })
             {
-                lot.Ramp(x - 3.8f, x + 3.8f, -541.6f, 0.02f, -538.97f, 0.17f);
+                lot.Ramp(x - 3.8f, x + 3.8f, -541.6f, 0.02f, -539f, 0.17f);
+                lot.Ramp(x - 3.8f, x + 3.8f, -539f, 0.17f, -536.7f, 0.17f);
                 lot.Ramp(x - 3.8f, x + 3.8f, -536.7f, 0.17f, -535f, LotLift + 0.01f);
             }
         }
@@ -466,16 +478,16 @@ namespace LilYpsi.EditorTools
         {
             const float Cell = 2f;
             public readonly SolidShape asphalt = new(), concrete = new(), paint = new();
-            readonly GroundHeights ground;
+            readonly Func<Vector2, float> ground;
             readonly Rect area;
 
-            public Lot(GroundHeights ground, Rect area)
+            public Lot(Func<Vector2, float> ground, Rect area)
             {
                 this.ground = ground;
                 this.area = area;
             }
 
-            Vector3 On(float x, float y, float up) => new(x, ground.Ground(new Vector2(x, y)) + up, y);
+            Vector3 On(float x, float y, float up) => new(x, ground(new Vector2(x, y)) + up, y);
 
             public void Surface(Func<float, bool> isConcrete)
             {

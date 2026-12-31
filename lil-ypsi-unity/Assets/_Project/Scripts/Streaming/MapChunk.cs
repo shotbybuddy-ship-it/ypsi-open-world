@@ -23,7 +23,9 @@ namespace LilYpsi.Streaming
         public const float WaterSpacing = Size / WaterSquares;
         /// <summary>A deck less than this many metres above the ground counts as the same road surface.</summary>
         public const float SameLevel = 1.2f;
-        const int Magic = 0x3159494C; // "LIY1"
+        const int Magic = 0x3259494C; // "LIY2"
+        /// <summary>Area names are kept for squares of 50 m.</summary>
+        public const int ZoneSquares = 6;
 
         public class Bridge
         {
@@ -61,6 +63,8 @@ namespace LilYpsi.Streaming
             public bool roundStart, roundEnd;
             /// <summary>Which bridge it lies on, or -1 for the ground.</summary>
             public int bridge;
+            /// <summary>Which street it is, in the manifest's list. 0 has no name.</summary>
+            public short street;
             public Vector2[] points;
         }
 
@@ -85,6 +89,12 @@ namespace LilYpsi.Streaming
         public Bridge[] bridges = Array.Empty<Bridge>();
         public Strip[] roads = Array.Empty<Strip>(), sidewalks = Array.Empty<Strip>(), crosswalks = Array.Empty<Strip>();
         public Dash[] dashes = Array.Empty<Dash>();
+        /// <summary>The airport: runways and taxiways, and the lines painted on them.</summary>
+        public Strip[] runways = Array.Empty<Strip>(), whiteLines = Array.Empty<Strip>(), yellowLines = Array.Empty<Strip>();
+        /// <summary>Concrete, three corners at a time, clockwise.</summary>
+        public Vector2[] concrete = Array.Empty<Vector2>();
+        /// <summary>ZoneSquares x ZoneSquares: which area name, in the manifest's list.</summary>
+        public byte[] zones = new byte[ZoneSquares * ZoneSquares];
         public CityBuildings.Building[] buildings = Array.Empty<CityBuildings.Building>();
         public CityScenery.Spot[] scenery = Array.Empty<CityScenery.Spot>();
 
@@ -132,11 +142,12 @@ namespace LilYpsi.Streaming
             return Ground(p) < height;
         }
 
-        /// <summary>Frees the lists that are only needed for building. Ground, water and bridges stay.</summary>
+        /// <summary>Frees the lists that are only needed for building. Ground, water, bridges, roads and names stay.</summary>
         public void LeaveOutWhatIsBuilt()
         {
             underRoad = park = null;
-            roads = sidewalks = crosswalks = null;
+            sidewalks = crosswalks = whiteLines = yellowLines = null;
+            concrete = null;
             dashes = null;
             buildings = null;
             scenery = null;
@@ -170,15 +181,18 @@ namespace LilYpsi.Streaming
                     foreach (bool flag in new[] { b.leftWall, b.rightWall, b.openFrom, b.openTo, b.nothingBelow, b.mine }) w.Write(flag);
                     WriteList(w, b.piers, p => w.Write(p));
                 });
-                foreach (Strip[] list in new[] { roads, sidewalks, crosswalks })
+                foreach (Strip[] list in new[] { roads, sidewalks, crosswalks, runways, whiteLines, yellowLines })
                     WriteList(w, list, s =>
                     {
                         w.Write(s.width);
                         w.Write(s.roundStart);
                         w.Write(s.roundEnd);
                         w.Write((short)s.bridge);
+                        w.Write(s.street);
                         WriteList(w, s.points, p => Write(w, p));
                     });
+                WriteList(w, concrete, p => Write(w, p));
+                w.Write(zones);
                 WriteList(w, dashes, d =>
                 {
                     Write(w, d.from);
@@ -235,11 +249,16 @@ namespace LilYpsi.Streaming
             });
             Strip[] Strips() => ReadList(r, () => new Strip
             {
-                width = r.ReadSingle(), roundStart = r.ReadBoolean(), roundEnd = r.ReadBoolean(), bridge = r.ReadInt16(), points = ReadList(r, () => ReadPoint(r)),
+                width = r.ReadSingle(), roundStart = r.ReadBoolean(), roundEnd = r.ReadBoolean(), bridge = r.ReadInt16(), street = r.ReadInt16(), points = ReadList(r, () => ReadPoint(r)),
             });
             chunk.roads = Strips();
             chunk.sidewalks = Strips();
             chunk.crosswalks = Strips();
+            chunk.runways = Strips();
+            chunk.whiteLines = Strips();
+            chunk.yellowLines = Strips();
+            chunk.concrete = ReadList(r, () => ReadPoint(r));
+            chunk.zones = r.ReadBytes(ZoneSquares * ZoneSquares);
             chunk.dashes = ReadList(r, () => new Dash { from = ReadPoint(r), to = ReadPoint(r), white = r.ReadBoolean(), bridge = r.ReadInt16() });
             chunk.buildings = ReadList(r, () => new CityBuildings.Building
             {

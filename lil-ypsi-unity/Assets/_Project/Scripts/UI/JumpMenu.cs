@@ -20,6 +20,8 @@ namespace LilYpsi.UI
         [SerializeField] Text numbers;
 
         const float RefreshEvery = 0.5f;
+        /// <summary>1 to 9, then 0 and the key beside it.</summary>
+        static readonly (Key key, string label)[] Keys = { (Key.Digit1, "1"), (Key.Digit2, "2"), (Key.Digit3, "3"), (Key.Digit4, "4"), (Key.Digit5, "5"), (Key.Digit6, "6"), (Key.Digit7, "7"), (Key.Digit8, "8"), (Key.Digit9, "9"), (Key.Digit0, "0"), (Key.Minus, "-") };
         float refreshAt;
         int frames;
         float since;
@@ -50,8 +52,8 @@ namespace LilYpsi.UI
             if (!Open) return;
             CountFrames();
             if (keys == null) return;
-            for (int i = 0; i < buttons.Length; i++)
-                if (keys[Key.Digit1 + i].wasPressedThisFrame) { Go(i); return; }
+            for (int i = 0; i < buttons.Length && i < Keys.Length; i++)
+                if (keys[Keys[i].key].wasPressedThisFrame) { Go(i); return; }
         }
 
         /// <summary>Opening it gives the mouse back, so the buttons can be clicked.</summary>
@@ -65,7 +67,7 @@ namespace LilYpsi.UI
             {
                 bool there = map != null && i < map.spots.Length;
                 buttons[i].gameObject.SetActive(there);
-                if (there) buttons[i].GetComponentInChildren<Text>().text = $"{i + 1}   {map.spots[i].name}";
+                if (there) buttons[i].GetComponentInChildren<Text>().text = $"{(i < Keys.Length ? Keys[i].label : " ")}   {map.spots[i].name}";
             }
             frames = 0;
             since = 0f;

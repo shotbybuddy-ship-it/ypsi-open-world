@@ -57,13 +57,13 @@ MonoBehaviour:
     - {x: -996.73, y: 520.28}
   - address: 3 N NORMAL ST
     height: 7
-    groundHeight: 22.059404
+    groundHeight: 22.0594
     floors: 2
     yearBuilt: 1918
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4736515
+    floorHeight: 0.47365722
     frontWall: 3
     streetWalls: 04000000i
     outline:
@@ -383,7 +383,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4932743
+    floorHeight: 0.4932762
     frontWall: 1
     streetWalls: 
     outline:
@@ -737,7 +737,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.49691924
+    floorHeight: 0.49691543
     frontWall: 6
     streetWalls: 
     outline:
@@ -897,13 +897,13 @@ MonoBehaviour:
     - {x: 380.41, y: -584.9}
   - address: 608 W MICHIGAN AVE
     height: 6.7
-    groundHeight: 17.52912
+    groundHeight: 17.529112
     floors: 2
     yearBuilt: 1893
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.81520617
+    floorHeight: 0.81522334
     frontWall: 1
     streetWalls: 
     outline:
@@ -1463,13 +1463,13 @@ MonoBehaviour:
     - {x: -891.11, y: -541.19}
   - address: 705 PEARL ST
     height: 5.5
-    groundHeight: 21.731155
+    groundHeight: 21.731157
     floors: 2
     yearBuilt: 1880
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.45267066
+    floorHeight: 0.45266876
     frontWall: 5
     streetWalls: 05000000i
     outline:
@@ -2036,7 +2036,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.43971023
+    floorHeight: 0.44000968
     frontWall: 4
     streetWalls: 04000000i
     outline:
@@ -2589,7 +2589,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.61449206
+    floorHeight: 0.6144959
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -2635,13 +2635,13 @@ MonoBehaviour:
     - {x: -618.84, y: 173.75}
   - address: 702 N CONGRESS ST
     height: 3.4
-    groundHeight: 19.940441
+    groundHeight: 19.940435
     floors: 1
     yearBuilt: 1904
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 1.0432354
+    floorHeight: 1.0432411
     frontWall: 4
     streetWalls: 04000000i
     outline:
@@ -3110,13 +3110,13 @@ MonoBehaviour:
     - {x: 127.14, y: -477.7}
   - address: 704 PEARL ST
     height: 7.6
-    groundHeight: 21.680046
+    groundHeight: 21.680048
     floors: 2
     yearBuilt: 1870
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.42603835
+    floorHeight: 0.42603645
     frontWall: 10
     streetWalls: 0a000000i
     outline:
@@ -3402,13 +3402,13 @@ MonoBehaviour:
     - {x: -686.52, y: -280.33}
   - address: 131 COLLEGE PL
     height: 7.6
-    groundHeight: 21.523357
+    groundHeight: 21.523355
     floors: 2
     yearBuilt: 1900
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.46723518
+    floorHeight: 0.4672371
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -3440,13 +3440,13 @@ MonoBehaviour:
     - {x: 527.02, y: -254.23}
   - address: 603 WASHTENAW AVE
     height: 7
-    groundHeight: 20.600853
+    groundHeight: 20.600859
     floors: 2
     yearBuilt: 1948
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.56078494
+    floorHeight: 0.5607754
     frontWall: 0
     streetWalls: 
     outline:
@@ -3907,7 +3907,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.87335837
+    floorHeight: 0.87336695
     frontWall: 0
     streetWalls: 000000000300000005000000i
     outline:
@@ -4164,8 +4164,8 @@ MonoBehaviour:
     - {x: 483.65, y: 594.1}
     - {x: 483.54, y: 599.08}
   - address: 812 ANN ST
-    height: 4.2385063
-    groundHeight: 11.296635
+    height: 4.238364
+    groundHeight: 11.29663
     floors: 1
     yearBuilt: 0
     useCode: 13
@@ -4300,7 +4300,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6144215
+    floorHeight: 0.6138674
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -4364,13 +4364,13 @@ MonoBehaviour:
     - {x: 323.94, y: -677.85}
   - address: 616 W MICHIGAN AVE
     height: 4.3
-    groundHeight: 18.228909
+    groundHeight: 18.2289
     floors: 1
     yearBuilt: 0
     useCode: 23
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.7446354
+    floorHeight: 0.74464303
     frontWall: 0
     streetWalls: 
     outline:
@@ -4584,13 +4584,13 @@ MonoBehaviour:
     - {x: -1183.71, y: -128.65}
   - address: 706 EMMET ST
     height: 6.1
-    groundHeight: 21.141878
+    groundHeight: 21.141874
     floors: 2
     yearBuilt: 1904
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.54443896
+    floorHeight: 0.54444087
     frontWall: 4
     streetWalls: 04000000i
     outline:
@@ -4696,7 +4696,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.36065826
+    floorHeight: 0.36057457
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -4778,13 +4778,13 @@ MonoBehaviour:
     - {x: -893.37, y: -643.54}
   - address: 807 N CONGRESS ST
     height: 7
-    groundHeight: 22.38146
+    groundHeight: 22.381458
     floors: 2
     yearBuilt: 1916
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.40770492
+    floorHeight: 0.40770683
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -4972,13 +4972,13 @@ MonoBehaviour:
     - {x: -420.05, y: -91.05}
   - address: 900 OAKWOOD ST
     height: 11.9
-    groundHeight: 19.991896
+    groundHeight: 19.991901
     floors: 4
     yearBuilt: 1939
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 1.1431129
+    floorHeight: 1.1431034
     frontWall: 9
     streetWalls: 
     outline:
@@ -5264,13 +5264,13 @@ MonoBehaviour:
     - {x: -413.14, y: -741.88}
   - address: 704 FERRIS ST
     height: 3.7
-    groundHeight: 18.170435
+    groundHeight: 18.170425
     floors: 1
     yearBuilt: 1950
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.7051712
+    floorHeight: 0.70518076
     frontWall: 0
     streetWalls: 
     outline:
@@ -5310,7 +5310,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5868412
+    floorHeight: 0.5868355
     frontWall: 3
     streetWalls: 
     outline:
@@ -5376,7 +5376,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.67161524
+    floorHeight: 0.6716114
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -5809,7 +5809,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.38064918
+    floorHeight: 0.38048515
     frontWall: 2
     streetWalls: 
     outline:
@@ -6282,7 +6282,7 @@ MonoBehaviour:
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 1.1521766
+    floorHeight: 1.1521728
     frontWall: 2
     streetWalls: 
     outline:
@@ -6348,13 +6348,13 @@ MonoBehaviour:
     - {x: -220.19, y: -134.11}
   - address: 729 W CROSS ST
     height: 6.4
-    groundHeight: 21.167881
+    groundHeight: 21.167883
     floors: 2
     yearBuilt: 1927
     useCode: 21
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.27169114
+    floorHeight: 0.27168733
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -6408,7 +6408,7 @@ MonoBehaviour:
     useCode: 21
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.31611902
+    floorHeight: 0.31612092
     frontWall: 2
     streetWalls: 0100000002000000i
     outline:
@@ -6659,7 +6659,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5549313
+    floorHeight: 0.55492556
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -6981,13 +6981,13 @@ MonoBehaviour:
     - {x: 488.17, y: 488.24}
   - address: 202 COLLEGE PL
     height: 6.7
-    groundHeight: 20.622887
+    groundHeight: 20.62289
     floors: 2
     yearBuilt: 1914
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6709629
+    floorHeight: 0.6709591
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -7227,13 +7227,13 @@ MonoBehaviour:
     - {x: -1011.86, y: -353.77}
   - address: 614 EMMET ST
     height: 4
-    groundHeight: 19.309351
+    groundHeight: 19.309359
     floors: 1
     yearBuilt: 1952
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.7227074
+    floorHeight: 0.7227055
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -7323,7 +7323,7 @@ MonoBehaviour:
     - {x: 242.64, y: -383.39}
   - address: 603 W CROSS ST
     height: 9.1
-    groundHeight: 17.589655
+    groundHeight: 17.589663
     floors: 3
     yearBuilt: 1900
     useCode: 83
@@ -7429,13 +7429,13 @@ MonoBehaviour:
     - {x: -1243.11, y: -195.75}
   - address: 32 S NORMAL ST
     height: 7
-    groundHeight: 22.069168
+    groundHeight: 22.069164
     floors: 2
     yearBuilt: 1893
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5593201
+    floorHeight: 0.5593239
     frontWall: 3
     streetWalls: 04000000i
     outline:
@@ -7483,7 +7483,7 @@ MonoBehaviour:
     - {x: -547.04, y: 207.66}
   - address: 703 WASHTENAW AVE
     height: 4
-    groundHeight: 21.477497
+    groundHeight: 21.477499
     floors: 2
     yearBuilt: 1870
     useCode: 81
@@ -7807,7 +7807,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.77728426
+    floorHeight: 0.7772919
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -7919,7 +7919,7 @@ MonoBehaviour:
     - {x: 273.99, y: 573.7}
   - address: 617 EMMET ST
     height: 4
-    groundHeight: 20.11363
+    groundHeight: 20.113636
     floors: 1
     yearBuilt: 1954
     useCode: 81
@@ -7938,8 +7938,8 @@ MonoBehaviour:
     - {x: -949.37, y: -163.44}
     - {x: -949.43, y: -165.38}
   - address: 800 LOWELL ST
-    height: 5.7104206
-    groundHeight: 5.7849503
+    height: 5.710273
+    groundHeight: 5.785098
     floors: 1
     yearBuilt: 0
     useCode: 31
@@ -8177,13 +8177,13 @@ MonoBehaviour:
     - {x: -249.39, y: -265.28}
   - address: 11 W AINSWORTH BLVD
     height: 4
-    groundHeight: 19.20333
+    groundHeight: 19.203415
     floors: 1
     yearBuilt: 1970
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 1.0182244
+    floorHeight: 1.0181099
     frontWall: 2
     streetWalls: 0200000005000000i
     outline:
@@ -8307,7 +8307,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6074463
+    floorHeight: 0.6074406
     frontWall: 8
     streetWalls: 08000000i
     outline:
@@ -8788,7 +8788,7 @@ MonoBehaviour:
     - {x: 555.62, y: 521.64}
   - address: 900 OAKWOOD ST
     height: 25.3
-    groundHeight: 17.950256
+    groundHeight: 17.950264
     floors: 6
     yearBuilt: 1969
     useCode: 11
@@ -8918,13 +8918,13 @@ MonoBehaviour:
     - {x: -412.37, y: -652.12}
   - address: 118 COLLEGE PL
     height: 6.7
-    groundHeight: 21.39889
+    groundHeight: 21.398891
     floors: 2
     yearBuilt: 1860
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.47458038
+    floorHeight: 0.47457847
     frontWall: 8
     streetWalls: 0000000008000000i
     outline:
@@ -8940,13 +8940,13 @@ MonoBehaviour:
     - {x: -972.18, y: -346.71}
   - address: 616 WASHTENAW AVE
     height: 6.7
-    groundHeight: 20.469795
+    groundHeight: 20.46979
     floors: 2
     yearBuilt: 1898
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6713978
+    floorHeight: 0.6714035
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -8978,13 +8978,13 @@ MonoBehaviour:
     - {x: -824.37, y: -306.63}
   - address: 203 COLLEGE PL
     height: 6.1
-    groundHeight: 21.19504
+    groundHeight: 21.195044
     floors: 2
     yearBuilt: 1901
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5506474
+    floorHeight: 0.55063975
     frontWall: 5
     streetWalls: 0300000005000000080000000a0000000c000000i
     outline:
@@ -9058,13 +9058,13 @@ MonoBehaviour:
     - {x: -612.57, y: -110.4}
   - address: 317 N PROSPECT ST
     height: 6.7
-    groundHeight: 3.598778
+    groundHeight: 3.5987754
     floors: 2
     yearBuilt: 1923
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.35058102
+    floorHeight: 0.35058364
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -9112,7 +9112,7 @@ MonoBehaviour:
     - {x: 179.19, y: 111.64}
   - address: 900 OAKWOOD ST
     height: 14.6
-    groundHeight: 18.367159
+    groundHeight: 18.367151
     floors: 3
     yearBuilt: 1948
     useCode: 11
@@ -9320,13 +9320,13 @@ MonoBehaviour:
     - {x: -830.09, y: -248.61}
   - address: 122 COLLEGE PL
     height: 7.6
-    groundHeight: 21.44604
+    groundHeight: 21.446041
     floors: 2
     yearBuilt: 1918
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.44065818
+    floorHeight: 0.44065437
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -9806,7 +9806,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5876938
+    floorHeight: 0.5876862
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -10092,7 +10092,7 @@ MonoBehaviour:
     - {x: -847.13, y: -235.12}
   - address: 900 OAKWOOD ST
     height: 8.2
-    groundHeight: 14.8445
+    groundHeight: 14.844491
     floors: 5
     yearBuilt: 1963
     useCode: 93
@@ -10114,7 +10114,7 @@ MonoBehaviour:
     - {x: -1022.91, y: 582.92}
   - address: 900 OAKWOOD ST
     height: 13.1
-    groundHeight: 17.838339
+    groundHeight: 17.838331
     floors: 5
     yearBuilt: 1957
     useCode: 93
@@ -10303,7 +10303,7 @@ MonoBehaviour:
     - {x: 250.78, y: -491.5}
   - address: 419 E MICHIGAN AVE
     height: 5.8
-    groundHeight: 1.9198413
+    groundHeight: 1.9198499
     floors: 1
     yearBuilt: 2009
     useCode: 21
@@ -10380,13 +10380,13 @@ MonoBehaviour:
     - {x: 55.72, y: -324.21}
   - address: 219 N PROSPECT ST
     height: 4.3
-    groundHeight: 3.4772775
+    groundHeight: 3.477277
     floors: 2
     yearBuilt: 1900
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4591559
+    floorHeight: 0.45919022
     frontWall: 2
     streetWalls: 0300000007000000i
     outline:
@@ -11519,7 +11519,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.48329505
+    floorHeight: 0.48329124
     frontWall: 4
     streetWalls: 040000000600000007000000090000000b000000i
     outline:
@@ -11607,7 +11607,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.540197
+    floorHeight: 0.5401989
     frontWall: 10
     streetWalls: 080000000a000000i
     outline:
@@ -11808,7 +11808,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.71174586
+    floorHeight: 0.7117497
     frontWall: 7
     streetWalls: 07000000i
     outline:
@@ -12132,13 +12132,13 @@ MonoBehaviour:
     - {x: -674.57, y: -220.45}
   - address: 715 WASHTENAW AVE
     height: 7
-    groundHeight: 21.621845
+    groundHeight: 21.621843
     floors: 2
     yearBuilt: 1962
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4159027
+    floorHeight: 0.4159046
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -12309,7 +12309,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.506744
+    floorHeight: 0.5067421
     frontWall: 10
     streetWalls: 0a000000i
     outline:
@@ -12477,7 +12477,7 @@ MonoBehaviour:
     - {x: -803.32, y: 25.61}
   - address: 494 COLLEGE PL
     height: 16.5
-    groundHeight: 16.23443
+    groundHeight: 16.23444
     floors: 2
     yearBuilt: 1914
     useCode: 61
@@ -12711,13 +12711,13 @@ MonoBehaviour:
     - {x: -804.31, y: 89.35}
   - address: 900 OAKWOOD ST
     height: 16.5
-    groundHeight: 21.518297
+    groundHeight: 21.518295
     floors: 3
     yearBuilt: 1903
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.2223671
+    floorHeight: 0.222369
     frontWall: 10
     streetWalls: 
     outline:
@@ -12871,13 +12871,13 @@ MonoBehaviour:
     - {x: -1306.88, y: 275.8}
   - address: 721 W CROSS ST
     height: 8.2
-    groundHeight: 20.893484
+    groundHeight: 20.89348
     floors: 2
     yearBuilt: 1927
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6370102
+    floorHeight: 0.6370121
     frontWall: 7
     streetWalls: 0700000009000000i
     outline:
@@ -13117,7 +13117,7 @@ MonoBehaviour:
     - {x: -834.27, y: 593.68}
   - address: 900 OAKWOOD ST
     height: 13.1
-    groundHeight: 17.450499
+    groundHeight: 17.450508
     floors: 5
     yearBuilt: 1957
     useCode: 93
@@ -13139,13 +13139,13 @@ MonoBehaviour:
     - {x: -1081.48, y: 568.52}
   - address: 900 OAKWOOD ST
     height: 12.5
-    groundHeight: 21.251305
+    groundHeight: 21.2513
     floors: 3
     yearBuilt: 1982
     useCode: 61
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.49867326
+    floorHeight: 0.49867707
     frontWall: 8
     streetWalls: 
     outline:
@@ -13237,7 +13237,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.59417117
+    floorHeight: 0.594175
     frontWall: 7
     streetWalls: 040000000600000007000000i
     outline:
@@ -13309,7 +13309,7 @@ MonoBehaviour:
     - {x: -478.74, y: 423.72}
   - address: 604 EMMET ST
     height: 7.9
-    groundHeight: 18.589163
+    groundHeight: 18.58917
     floors: 2
     yearBuilt: 1914
     useCode: 83
@@ -13331,7 +13331,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6789738
+    floorHeight: 0.6789795
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -13833,13 +13833,13 @@ MonoBehaviour:
     - {x: -1259.18, y: -86.99}
   - address: 913 WOODS RD
     height: 6.4
-    groundHeight: 22.538568
+    groundHeight: 22.539593
     floors: 2
     yearBuilt: 1992
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4108368
+    floorHeight: 0.40981254
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -14095,13 +14095,13 @@ MonoBehaviour:
     - {x: -1355.61, y: -281.57}
   - address: 225 N PROSPECT ST
     height: 5.5
-    groundHeight: 3.547201
+    groundHeight: 3.5480633
     floors: 2
     yearBuilt: 1850
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.3946794
+    floorHeight: 0.3938218
     frontWall: 4
     streetWalls: 
     outline:
@@ -14137,13 +14137,13 @@ MonoBehaviour:
     - {x: 242.21, y: 533.22}
   - address: 606 W MICHIGAN AVE
     height: 6.7
-    groundHeight: 17.222687
+    groundHeight: 17.222677
     floors: 2
     yearBuilt: 1893
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.8584305
+    floorHeight: 0.8584496
     frontWall: 3
     streetWalls: 
     outline:
@@ -14205,13 +14205,13 @@ MonoBehaviour:
     - {x: -490.25, y: 278.73}
   - address: 608 PEARL ST
     height: 6.4
-    groundHeight: 20.73352
+    groundHeight: 20.733526
     floors: 2
     yearBuilt: 1884
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.60462725
+    floorHeight: 0.6046177
     frontWall: 10
     streetWalls: 080000000a000000i
     outline:
@@ -14229,13 +14229,13 @@ MonoBehaviour:
     - {x: -930.91, y: -417.45}
   - address: 307 COLLEGE PL
     height: 5.5
-    groundHeight: 20.514715
+    groundHeight: 20.51472
     floors: 2
     yearBuilt: 1940
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6656357
+    floorHeight: 0.66563
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -14523,7 +14523,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.55103457
+    floorHeight: 0.5510403
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -14907,13 +14907,13 @@ MonoBehaviour:
     - {x: -644.43, y: -485.51}
   - address: 609 N CONGRESS ST
     height: 6.1
-    groundHeight: 18.009365
+    groundHeight: 18.009375
     floors: 1
     yearBuilt: 1868
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.670818
+    floorHeight: 0.6708008
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -14927,13 +14927,13 @@ MonoBehaviour:
     - {x: -935, y: -593.12}
   - address: 617 WASHTENAW AVE
     height: 7.3
-    groundHeight: 21.087101
+    groundHeight: 21.087105
     floors: 2
     yearBuilt: 1850
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.55204165
+    floorHeight: 0.55203784
     frontWall: 2
     streetWalls: 00000000020000000700000008000000i
     outline:
@@ -15141,7 +15141,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.80188525
+    floorHeight: 0.8018929
     frontWall: 6
     streetWalls: 06000000i
     outline:
@@ -15379,13 +15379,13 @@ MonoBehaviour:
     - {x: 519.64, y: 370.04}
   - address: 615 MICHIGAN AVE
     height: 4
-    groundHeight: 17.981676
+    groundHeight: 17.981684
     floors: 1
     yearBuilt: 1883
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6385876
+    floorHeight: 0.63857996
     frontWall: 6
     streetWalls: 06000000i
     outline:
@@ -15479,7 +15479,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.43124923
+    floorHeight: 0.43116722
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -15491,7 +15491,7 @@ MonoBehaviour:
     - {x: -1294.5, y: -827.67}
   - address: 18 S NORMAL ST
     height: 5.5
-    groundHeight: 21.881617
+    groundHeight: 21.881613
     floors: 2
     yearBuilt: 1922
     useCode: 81
@@ -15749,7 +15749,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.7671906
+    floorHeight: 0.76719344
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -15789,7 +15789,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.43356284
+    floorHeight: 0.4337612
     frontWall: 4
     streetWalls: 
     outline:
@@ -15805,7 +15805,7 @@ MonoBehaviour:
     - {x: -1374.83, y: -474.28}
   - address: 712 EMMET ST
     height: 7
-    groundHeight: 21.491323
+    groundHeight: 21.491325
     floors: 2
     yearBuilt: 1919
     useCode: 81
@@ -15847,7 +15847,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.42174873
+    floorHeight: 0.42154083
     frontWall: 1
     streetWalls: 
     outline:
@@ -15931,7 +15931,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5865532
+    floorHeight: 0.58655703
     frontWall: 4
     streetWalls: 0400000006000000i
     outline:
@@ -15971,7 +15971,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.43843803
+    floorHeight: 0.43843612
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -16057,7 +16057,7 @@ MonoBehaviour:
     - {x: 281.05, y: 184.24}
   - address: 615 N CONGRESS ST
     height: 7
-    groundHeight: 18.39594
+    groundHeight: 18.395948
     floors: 2
     yearBuilt: 1893
     useCode: 81
@@ -16137,7 +16137,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5690838
+    floorHeight: 0.56908
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -16261,13 +16261,13 @@ MonoBehaviour:
     - {x: -523.51, y: -169.16}
   - address: 914 PLEASANT DR
     height: 6.1
-    groundHeight: 22.59868
+    groundHeight: 22.598654
     floors: 2
     yearBuilt: 1937
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.3507248
+    floorHeight: 0.3507515
     frontWall: 3
     streetWalls: 
     outline:
@@ -16355,7 +16355,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.48012504
+    floorHeight: 0.48012695
     frontWall: 3
     streetWalls: 0300000005000000i
     outline:
@@ -16367,7 +16367,7 @@ MonoBehaviour:
     - {x: -1095.45, y: -80.44}
   - address: 703 PEARL ST
     height: 6.4
-    groundHeight: 21.586647
+    groundHeight: 21.586649
     floors: 2
     yearBuilt: 1890
     useCode: 81
@@ -16445,7 +16445,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.52860796
+    floorHeight: 0.5286099
     frontWall: 7
     streetWalls: 0700000009000000i
     outline:
@@ -16597,7 +16597,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.36647353
+    floorHeight: 0.36617574
     frontWall: 2
     streetWalls: 
     outline:
@@ -16769,7 +16769,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.39615044
+    floorHeight: 0.3959814
     frontWall: 0
     streetWalls: 
     outline:
@@ -17085,7 +17085,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.80668795
+    floorHeight: 0.8066937
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -17121,7 +17121,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.75103915
+    floorHeight: 0.75104487
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -17137,13 +17137,13 @@ MonoBehaviour:
     - {x: -1063.99, y: -731.8}
   - address: 812 N CONGRESS ST
     height: 6.7
-    groundHeight: 22.384722
+    groundHeight: 22.38472
     floors: 2
     yearBuilt: 1905
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.40243873
+    floorHeight: 0.40244064
     frontWall: 2
     streetWalls: 
     outline:
@@ -17229,7 +17229,7 @@ MonoBehaviour:
     - {x: -546.66, y: 402.47}
   - address: 611 WASHTENAW AVE
     height: 7.6
-    groundHeight: 21.007366
+    groundHeight: 21.00737
     floors: 2
     yearBuilt: 1884
     useCode: 81
@@ -17281,13 +17281,13 @@ MonoBehaviour:
     - {x: 570.46, y: -570}
   - address: 610 W MICHIGAN AVE
     height: 7
-    groundHeight: 17.823694
+    groundHeight: 17.823702
     floors: 2
     yearBuilt: 1893
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.70040095
+    floorHeight: 0.7003933
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -17359,13 +17359,13 @@ MonoBehaviour:
     - {x: 443.37, y: 371.08}
   - address: 7 W AINSWORTH BLVD
     height: 5.8
-    groundHeight: 19.537638
+    groundHeight: 19.53763
     floors: 1
     yearBuilt: 1934
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.7406403
+    floorHeight: 0.7406479
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -17543,13 +17543,13 @@ MonoBehaviour:
     - {x: 515.9, y: -97.99}
   - address: 723-725 W MICHIGAN AVE
     height: 4.9
-    groundHeight: 21.050968
+    groundHeight: 21.050962
     floors: 1
     yearBuilt: 1863
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6147362
+    floorHeight: 0.6147419
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -17821,13 +17821,13 @@ MonoBehaviour:
     - {x: -715.32, y: 159.12}
   - address: 315 N PROSPECT ST
     height: 7
-    groundHeight: 3.5990589
+    groundHeight: 3.599058
     floors: 2
     yearBuilt: 1880
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.35030016
+    floorHeight: 0.35030112
     frontWall: 6
     streetWalls: 
     outline:
@@ -17841,13 +17841,13 @@ MonoBehaviour:
     - {x: 579.84, y: -71.06}
   - address: 616 PEARL ST
     height: 6.1
-    groundHeight: 21.305157
+    groundHeight: 21.305153
     floors: 2
     yearBuilt: 1880
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5078732
+    floorHeight: 0.5078789
     frontWall: 3
     streetWalls: 0100000003000000i
     outline:
@@ -17881,13 +17881,13 @@ MonoBehaviour:
     - {x: -1286.06, y: -178.25}
   - address: 806 W MICHIGAN AVE
     height: 6.1
-    groundHeight: 22.527395
+    groundHeight: 22.527393
     floors: 2
     yearBuilt: 1900
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.41147003
+    floorHeight: 0.41171607
     frontWall: 5
     streetWalls: 05000000i
     outline:
@@ -17977,7 +17977,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5928341
+    floorHeight: 0.5928284
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -18363,13 +18363,13 @@ MonoBehaviour:
     - {x: 217.51, y: 438.63}
   - address: 21 S NORMAL ST
     height: 7
-    groundHeight: 21.103008
+    groundHeight: 21.103003
     floors: 2
     yearBuilt: 1913
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5884472
+    floorHeight: 0.58845294
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -19061,7 +19061,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6394955
+    floorHeight: 0.6394917
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -19267,7 +19267,7 @@ MonoBehaviour:
     - {x: 459.51, y: -703.89}
   - address: 6 N NORMAL ST
     height: 5.8
-    groundHeight: 21.550692
+    groundHeight: 21.550695
     floors: 2
     yearBuilt: 1900
     useCode: 81
@@ -19495,13 +19495,13 @@ MonoBehaviour:
     - {x: -1342.18, y: -408.22}
   - address: 609 WASHTENAW AVE
     height: 7.3
-    groundHeight: 20.946703
+    groundHeight: 20.946697
     floors: 2
     yearBuilt: 1884
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.54815066
+    floorHeight: 0.5481602
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -19581,13 +19581,13 @@ MonoBehaviour:
     - {x: 412.73, y: -281.99}
   - address: 237 N PROSPECT ST
     height: 4.3
-    groundHeight: 3.580494
+    groundHeight: 3.5808976
     floors: 1
     yearBuilt: 1880
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.3688539
+    floorHeight: 0.36844954
     frontWall: 2
     streetWalls: 01000000i
     outline:
@@ -20435,7 +20435,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.57521594
+    floorHeight: 0.57522166
     frontWall: 2
     streetWalls: 
     outline:
@@ -20455,13 +20455,13 @@ MonoBehaviour:
     - {x: -1039.31, y: -739.63}
   - address: 22 S NORMAL ST
     height: 7.3
-    groundHeight: 21.894695
+    groundHeight: 21.894701
     floors: 2
     yearBuilt: 1922
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.49957046
+    floorHeight: 0.49956474
     frontWall: 3
     streetWalls: 
     outline:
@@ -20819,13 +20819,13 @@ MonoBehaviour:
     - {x: -347.56, y: -802.44}
   - address: 12 S NORMAL ST
     height: 5.8
-    groundHeight: 21.849558
+    groundHeight: 21.849552
     floors: 2
     yearBuilt: 1883
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5326668
+    floorHeight: 0.53267634
     frontWall: 5
     streetWalls: 
     outline:
@@ -21371,13 +21371,13 @@ MonoBehaviour:
     - {x: -1283.08, y: -659.43}
   - address: 414 E MICHIGAN AVE
     height: 4.9
-    groundHeight: 1.4483206
+    groundHeight: 1.4477108
     floors: 2
     yearBuilt: 1870
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.41507336
+    floorHeight: 0.41568324
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -21389,13 +21389,13 @@ MonoBehaviour:
     - {x: 581.02, y: -574.36}
   - address: 301 N PROSPECT ST
     height: 5.2
-    groundHeight: 3.591498
+    groundHeight: 3.591557
     floors: 2
     yearBuilt: 1880
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.3578783
+    floorHeight: 0.357802
     frontWall: 3
     streetWalls: 
     outline:
@@ -21661,13 +21661,13 @@ MonoBehaviour:
     - {x: -338.84, y: 44.84}
   - address: 309 COLLEGE PL
     height: 4
-    groundHeight: 20.95357
+    groundHeight: 20.953566
     floors: 1
     yearBuilt: 1901
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.56488574
+    floorHeight: 0.56489336
     frontWall: 0
     streetWalls: 
     outline:
@@ -21903,13 +21903,13 @@ MonoBehaviour:
     - {x: -466.99, y: 394.32}
   - address: 708 N CONGRESS ST
     height: 6.1
-    groundHeight: 20.688978
+    groundHeight: 20.688984
     floors: 2
     yearBuilt: 1860
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.783775
+    floorHeight: 0.78376544
     frontWall: 1
     streetWalls: 
     outline:
@@ -22123,7 +22123,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.79415095
+    floorHeight: 0.7941433
     frontWall: 3
     streetWalls: 
     outline:
@@ -22417,7 +22417,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.72967875
+    floorHeight: 0.7296711
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -22445,13 +22445,13 @@ MonoBehaviour:
     - {x: -785.44, y: -460.69}
   - address: 113 S GROVE ST
     height: 3.4
-    groundHeight: 1.352989
+    groundHeight: 1.3530979
     floors: 1
     yearBuilt: 1900
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.39687368
+    floorHeight: 0.39676473
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -22503,13 +22503,13 @@ MonoBehaviour:
     - {x: -746.72, y: 78.35}
   - address: 309 N PROSPECT ST
     height: 6.4
-    groundHeight: 3.5834982
+    groundHeight: 3.5833664
     floors: 2
     yearBuilt: 1870
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.3658608
+    floorHeight: 0.36599264
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -22649,7 +22649,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.7090641
+    floorHeight: 0.70907176
     frontWall: 1
     streetWalls: 
     outline:
@@ -22661,13 +22661,13 @@ MonoBehaviour:
     - {x: -940.34, y: -804.19}
   - address: 707 PEARL ST
     height: 6.1
-    groundHeight: 21.838615
+    groundHeight: 21.83862
     floors: 2
     yearBuilt: 1845
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4270073
+    floorHeight: 0.42700538
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -22763,7 +22763,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.49355277
+    floorHeight: 0.49354896
     frontWall: 0
     streetWalls: 
     outline:
@@ -23575,13 +23575,13 @@ MonoBehaviour:
     - {x: 395.75, y: -20.79}
   - address: 900 OAKWOOD ST
     height: 14
-    groundHeight: 21.650684
+    groundHeight: 21.650686
     floors: 2
     yearBuilt: 1895
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.099293515
+    floorHeight: 0.09929161
     frontWall: 6
     streetWalls: 0600000008000000i
     outline:
@@ -23942,13 +23942,13 @@ MonoBehaviour:
     - {x: -1089.22, y: -194.93}
   - address: 605 W CROSS ST
     height: 7.9
-    groundHeight: 17.981165
+    groundHeight: 17.981157
     floors: 2
     yearBuilt: 1890
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.99293673
+    floorHeight: 0.99294436
     frontWall: 9
     streetWalls: 0700000009000000i
     outline:
@@ -24020,13 +24020,13 @@ MonoBehaviour:
     - {x: 218.67, y: 152.92}
   - address: 803 HEMPHILL ST
     height: 4
-    groundHeight: 3.597479
+    groundHeight: 3.5974526
     floors: 1
     yearBuilt: 1950
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.35187992
+    floorHeight: 0.3519064
     frontWall: 1
     streetWalls: 
     outline:
@@ -24100,13 +24100,13 @@ MonoBehaviour:
     - {x: -1177.86, y: -747.28}
   - address: 717 N CONGRESS ST
     height: 4
-    groundHeight: 21.304619
+    groundHeight: 21.304613
     floors: 2
     yearBuilt: 1890
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.5987545
+    floorHeight: 0.59876406
     frontWall: 6
     streetWalls: 010000000300000005000000060000000800000011000000i
     outline:
@@ -24160,7 +24160,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.8115517
+    floorHeight: 0.81154406
     frontWall: 8
     streetWalls: 08000000i
     outline:
@@ -24196,13 +24196,13 @@ MonoBehaviour:
     - {x: 516.22, y: -499.42}
   - address: 609 PEARL ST
     height: 7.9
-    groundHeight: 20.102007
+    groundHeight: 20.102001
     floors: 2
     yearBuilt: 1909
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.83215106
+    floorHeight: 0.83215296
     frontWall: 2
     streetWalls: 
     outline:
@@ -24560,7 +24560,7 @@ MonoBehaviour:
     useCode: 23
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.62207013
+    floorHeight: 0.6220787
     frontWall: 5
     streetWalls: 05000000070000000a000000i
     outline:
@@ -24760,13 +24760,13 @@ MonoBehaviour:
     - {x: 465.51, y: -657.64}
   - address: 605 N CONGRESS ST
     height: 4.6
-    groundHeight: 17.196358
+    groundHeight: 17.196365
     floors: 2
     yearBuilt: 1883
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.74877894
+    floorHeight: 0.7487713
     frontWall: 4
     streetWalls: 0400000006000000i
     outline:
@@ -24786,13 +24786,13 @@ MonoBehaviour:
     - {x: -912.78, y: -594.22}
   - address: 704 N CONGRESS ST
     height: 7
-    groundHeight: 20.313831
+    groundHeight: 20.313837
     floors: 2
     yearBuilt: 1894
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6689583
+    floorHeight: 0.6689526
     frontWall: 12
     streetWalls: 0c000000i
     outline:
@@ -24906,13 +24906,13 @@ MonoBehaviour:
     - {x: -463.15, y: -299.18}
   - address: 127 COLLEGE PL
     height: 7
-    groundHeight: 21.608088
+    groundHeight: 21.60809
     floors: 2
     yearBuilt: 1885
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.41826782
+    floorHeight: 0.4182659
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -24948,13 +24948,13 @@ MonoBehaviour:
     - {x: -419.34, y: -108.53}
   - address: 302 N NORMAL ST
     height: 7.6
-    groundHeight: 21.552258
+    groundHeight: 21.552256
     floors: 2
     yearBuilt: 1895
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.43914565
+    floorHeight: 0.43914756
     frontWall: 12
     streetWalls: 010000000b0000000c000000i
     outline:
@@ -25009,7 +25009,7 @@ MonoBehaviour:
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.5756214
+    floorHeight: 0.57562333
     frontWall: 14
     streetWalls: 
     outline:
@@ -25402,7 +25402,7 @@ MonoBehaviour:
     - {x: -1301.42, y: -478.25}
   - address: 709 PEARL ST
     height: 7.9
-    groundHeight: 21.938412
+    groundHeight: 21.93841
     floors: 2
     yearBuilt: 1904
     useCode: 81
@@ -25906,13 +25906,13 @@ MonoBehaviour:
     - {x: -538.88, y: -398.15}
   - address: 615 PEARL ST
     height: 8.5
-    groundHeight: 20.85264
+    groundHeight: 20.852646
     floors: 2
     yearBuilt: 1880
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.75766337
+    floorHeight: 0.75765765
     frontWall: 2
     streetWalls: 
     outline:
@@ -26321,13 +26321,13 @@ MonoBehaviour:
     - {x: 567.71, y: -260.38}
   - address: 711 WASHTENAW AVE
     height: 9.1
-    groundHeight: 21.57091
+    groundHeight: 21.570911
     floors: 3
     yearBuilt: 1893
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4305931
+    floorHeight: 0.4305912
     frontWall: 2
     streetWalls: 
     outline:
@@ -26702,13 +26702,13 @@ MonoBehaviour:
     - {x: -940.69, y: -155.56}
   - address: 24 S NORMAL ST
     height: 5.5
-    groundHeight: 21.936474
+    groundHeight: 21.936478
     floors: 2
     yearBuilt: 1922
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6501881
+    floorHeight: 0.65018237
     frontWall: 0
     streetWalls: 
     outline:
@@ -26918,13 +26918,13 @@ MonoBehaviour:
     - {x: -676.19, y: -64.21}
   - address: 943 SHERIDAN ST
     height: 5.8
-    groundHeight: 21.699919
+    groundHeight: 21.699915
     floors: 2
     yearBuilt: 1927
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.35043868
+    floorHeight: 0.35042152
     frontWall: 2
     streetWalls: 000000000200000004000000i
     outline:
@@ -27116,13 +27116,13 @@ MonoBehaviour:
     - {x: -746.62, y: -481.63}
   - address: 111 E AINSWORTH BLVD
     height: 4.3
-    groundHeight: 11.988037
+    groundHeight: 11.98808
     floors: 1
     yearBuilt: 1939
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.83088934
+    floorHeight: 0.8308464
     frontWall: 9
     streetWalls: 09000000i
     outline:
@@ -27144,7 +27144,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.65123713
+    floorHeight: 0.6512314
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -27154,7 +27154,7 @@ MonoBehaviour:
     - {x: -1073.3, y: -682.64}
   - address: 30 S NORMAL ST
     height: 7.3
-    groundHeight: 21.974375
+    groundHeight: 21.974379
     floors: 1
     yearBuilt: 1906
     useCode: 81
@@ -27378,13 +27378,13 @@ MonoBehaviour:
     - {x: -618.04, y: 7.91}
   - address: 705 W CROSS ST
     height: 4.6
-    groundHeight: 20.31291
+    groundHeight: 20.312916
     floors: 1
     yearBuilt: 1964
     useCode: 65
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.5686806
+    floorHeight: 0.56867486
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -27428,13 +27428,13 @@ MonoBehaviour:
     - {x: -296.77, y: -126.72}
   - address: 710 EMMET ST
     height: 7.3
-    groundHeight: 21.387018
+    groundHeight: 21.387022
     floors: 2
     yearBuilt: 1919
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4918171
+    floorHeight: 0.49181136
     frontWall: 4
     streetWalls: 04000000i
     outline:
@@ -27464,13 +27464,13 @@ MonoBehaviour:
     - {x: -435.97, y: 437.28}
   - address: 900 OAKWOOD ST
     height: 11.6
-    groundHeight: 20.071604
+    groundHeight: 20.071598
     floors: 2
     yearBuilt: 2000
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.90066034
+    floorHeight: 0.90066606
     frontWall: 0
     streetWalls: 
     outline:
@@ -27680,13 +27680,13 @@ MonoBehaviour:
     - {x: -1081.95, y: -408.02}
   - address: 27 S SUMMIT ST
     height: 6.7
-    groundHeight: 22.50966
+    groundHeight: 22.509663
     floors: 2
     yearBuilt: 1958
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.4187275
+    floorHeight: 0.41872558
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -28005,13 +28005,13 @@ MonoBehaviour:
     - {x: -739.72, y: 443.01}
   - address: 115 COLLEGE PL
     height: 7.3
-    groundHeight: 21.65758
+    groundHeight: 21.657581
     floors: 2
     yearBuilt: 1914
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.41407165
+    floorHeight: 0.41406974
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -28023,13 +28023,13 @@ MonoBehaviour:
     - {x: -1009.48, y: -372.52}
   - address: 509 FERRIS ST
     height: 4.6
-    groundHeight: 15.184796
+    groundHeight: 15.184327
     floors: 1
     yearBuilt: 1926
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6419827
+    floorHeight: 0.6426016
     frontWall: 0
     streetWalls: 
     outline:
@@ -28067,7 +28067,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.52704966
+    floorHeight: 0.52705157
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -28141,7 +28141,7 @@ MonoBehaviour:
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.84294856
+    floorHeight: 0.84294474
     frontWall: 1
     streetWalls: 0000000001000000i
     outline:
@@ -28174,13 +28174,13 @@ MonoBehaviour:
     - {x: -717.04, y: -111.93}
   - address: 705 EMMET ST
     height: 7.9
-    groundHeight: 21.309956
+    groundHeight: 21.309954
     floors: 2
     yearBuilt: 1900
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.476688
+    floorHeight: 0.4766899
     frontWall: 0
     streetWalls: 0000000002000000i
     outline:
@@ -28306,13 +28306,13 @@ MonoBehaviour:
     - {x: -538.77, y: 226.46}
   - address: 900 OAKWOOD ST
     height: 10.4
-    groundHeight: 21.691671
+    groundHeight: 21.691658
     floors: 2
     yearBuilt: 1967
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.5040005
+    floorHeight: 0.50331384
     frontWall: 10
     streetWalls: 
     outline:
@@ -28416,13 +28416,13 @@ MonoBehaviour:
     - {x: -306.39, y: -150.87}
   - address: 702 FERRIS ST
     height: 5.8
-    groundHeight: 17.686306
+    groundHeight: 17.686298
     floors: 1
     yearBuilt: 1928
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.624086
+    floorHeight: 0.62409365
     frontWall: 2
     streetWalls: 
     outline:
@@ -28432,13 +28432,13 @@ MonoBehaviour:
     - {x: -905.77, y: -803.24}
   - address: 719 W MICHIGAN AVE
     height: 5.8
-    groundHeight: 20.720432
+    groundHeight: 20.720427
     floors: 2
     yearBuilt: 1893
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.57633173
+    floorHeight: 0.57633746
     frontWall: 3
     streetWalls: 03000000i
     outline:
@@ -28680,13 +28680,13 @@ MonoBehaviour:
     - {x: -1318.68, y: -666.34}
   - address: 612-614 N CONGRESS ST
     height: 6.7
-    groundHeight: 18.706678
+    groundHeight: 18.706686
     floors: 2
     yearBuilt: 1890
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.8655678
+    floorHeight: 0.8655602
     frontWall: 4
     streetWalls: 0400000006000000i
     outline:
@@ -29339,7 +29339,7 @@ MonoBehaviour:
     useCode: 23
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.9196537
+    floorHeight: 0.9196461
     frontWall: 0
     streetWalls: 000000000200000004000000i
     outline:
@@ -29577,7 +29577,7 @@ MonoBehaviour:
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.38580093
+    floorHeight: 0.38579902
     frontWall: 6
     streetWalls: 0400000006000000i
     outline:
@@ -29615,13 +29615,13 @@ MonoBehaviour:
     - {x: -438.17, y: -723.74}
   - address: 701 EMMET ST
     height: 7.6
-    groundHeight: 21.066948
+    groundHeight: 21.066944
     floors: 2
     yearBuilt: 1900
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.59416926
+    floorHeight: 0.5941731
     frontWall: 2
     streetWalls: 000000000200000003000000i
     outline:
@@ -29717,7 +29717,7 @@ MonoBehaviour:
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.13366775
+    floorHeight: 0.13378029
     frontWall: 2
     streetWalls: 02000000i
     outline:
@@ -29759,13 +29759,13 @@ MonoBehaviour:
     - {x: 33.11, y: -93.03}
   - address: 617 N CONGRESS ST
     height: 6.4
-    groundHeight: 18.758814
+    groundHeight: 18.758806
     floors: 2
     yearBuilt: 1868
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.63963854
+    floorHeight: 0.6396538
     frontWall: 0
     streetWalls: 00000000i
     outline:
@@ -29775,13 +29775,13 @@ MonoBehaviour:
     - {x: -962.96, y: -595.27}
   - address: 511 FERRIS ST
     height: 6.7
-    groundHeight: 15.743433
+    groundHeight: 15.7434635
     floors: 2
     yearBuilt: 1925
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6112038
+    floorHeight: 0.6111733
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -29791,13 +29791,13 @@ MonoBehaviour:
     - {x: -828.21, y: -826.5}
   - address: 5 W AINSWORTH BLVD
     height: 4.6
-    groundHeight: 19.680698
+    groundHeight: 19.680706
     floors: 1
     yearBuilt: 1928
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6209198
+    floorHeight: 0.6209122
     frontWall: 1
     streetWalls: 01000000i
     outline:
@@ -29847,13 +29847,13 @@ MonoBehaviour:
     - {x: -1341.91, y: -319.86}
   - address: 727 W MICHIGAN AVE
     height: 7
-    groundHeight: 21.468964
+    groundHeight: 21.468983
     floors: 2
     yearBuilt: 1903
     useCode: 83
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.52572405
+    floorHeight: 0.5257088
     frontWall: 7
     streetWalls: 0600000007000000i
     outline:
@@ -30068,7 +30068,7 @@ MonoBehaviour:
     - {x: -292.83, y: -387.94}
   - address: 11 S SUMMIT ST
     height: 6.4
-    groundHeight: 22.522718
+    groundHeight: 22.52272
     floors: 2
     yearBuilt: 1900
     useCode: 83
@@ -30124,13 +30124,13 @@ MonoBehaviour:
     - {x: -798.63, y: -195.62}
   - address: 900 OAKWOOD ST
     height: 10.4
-    groundHeight: 21.214836
+    groundHeight: 21.21541
     floors: 2
     yearBuilt: 1956
     useCode: 11
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.5529278
+    floorHeight: 0.5529507
     frontWall: 4
     streetWalls: 04000000i
     outline:
@@ -30216,7 +30216,7 @@ MonoBehaviour:
     - {x: -1083.97, y: -302.83}
   - address: 900 OAKWOOD ST
     height: 8.2
-    groundHeight: 16.123627
+    groundHeight: 16.123636
     floors: 5
     yearBuilt: 1965
     useCode: 93
@@ -30290,7 +30290,7 @@ MonoBehaviour:
     useCode: 93
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.47052652
+    floorHeight: 0.4705227
     frontWall: 3
     streetWalls: 030000000c0000000d000000i
     outline:
@@ -30380,13 +30380,13 @@ MonoBehaviour:
     - {x: -1084.25, y: -285.84}
   - address: 702 EMMET ST
     height: 7
-    groundHeight: 20.730488
+    groundHeight: 20.730484
     floors: 2
     yearBuilt: 1890
     useCode: 93
     isHome: 0
     flatRoof: 0
-    floorHeight: 0.3030327
+    floorHeight: 0.3030365
     frontWall: 6
     streetWalls: 03000000050000000600000008000000i
     outline:
@@ -30507,8 +30507,8 @@ MonoBehaviour:
     - {x: -720.16, y: 206.94}
     - {x: -721.04, y: 206.94}
   - address: 203 S HURON ST
-    height: 11.032608
-    groundHeight: -3.0970964
+    height: 11.028697
+    groundHeight: -3.0956662
     floors: 1
     yearBuilt: 0
     useCode: 53
@@ -30625,13 +30625,13 @@ MonoBehaviour:
     - {x: -202.71, y: -786.97}
   - address: 618 EMMET ST
     height: 4
-    groundHeight: 19.607834
+    groundHeight: 19.607826
     floors: 1
     yearBuilt: 1952
     useCode: 81
     isHome: 1
     flatRoof: 0
-    floorHeight: 0.6947342
+    floorHeight: 0.6947495
     frontWall: 1
     streetWalls: 01000000i
     outline:

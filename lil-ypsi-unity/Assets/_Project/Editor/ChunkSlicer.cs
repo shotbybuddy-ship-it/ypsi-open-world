@@ -42,6 +42,7 @@ namespace LilYpsi.EditorTools
             List<CityScenery.Spot> scenery = SceneryImporter.Places(map, walks, buildings, cells);
             Log($"{scenery.Count(s => s.kind < SceneryModels.Trees)} trees, {scenery.Count(s => s.kind >= SceneryModels.Trees)} streetlights");
 
+            var names = new AreaNames(map.raw);
             Dictionary<Vector2Int, Draft> drafts = cells.ToDictionary(c => c, c => new Draft(c));
             foreach (BigMap.Bridge b in map.bridges)
             {
@@ -53,9 +54,21 @@ namespace LilYpsi.EditorTools
             {
                 foreach ((Vector2Int cell, Vector2[] points, bool start, bool end) in Cut(part.points))
                     if (drafts.TryGetValue(cell, out Draft d))
-                        d.roads.Add(new MapChunk.Strip { width = part.road.width, points = points, roundStart = start && part.start, roundEnd = end && part.end, bridge = d.Index(part.bridge) });
+                        d.roads.Add(new MapChunk.Strip { width = part.road.width, points = points, roundStart = start && part.start, roundEnd = end && part.end, bridge = d.Index(part.bridge), street = names.Street(part.road.name) });
                 foreach (Draft d in Touching(drafts, part.points, part.road.width / 2f + UnderRoad)) DipUnder(d.chunk, part.points, part.road.width / 2f + UnderRoad);
             }
+            foreach (Draft d in drafts.Values) names.Fill(d.chunk);
+            foreach (Airfield.Line line in map.airfield.asphalt)
+            {
+                foreach ((Vector2Int cell, Vector2[] points, bool start, bool end) in Cut(line.points))
+                    if (drafts.TryGetValue(cell, out Draft d)) d.runways.Add(new MapChunk.Strip { width = line.width, points = points, roundStart = start && line.name.StartsWith("Taxiway"), roundEnd = end && line.name.StartsWith("Taxiway"), bridge = -1, street = names.Street(line.name) });
+                foreach (Draft d in Touching(drafts, line.points, line.width / 2f + UnderRoad)) DipUnder(d.chunk, line.points, line.width / 2f + UnderRoad);
+            }
+            foreach ((List<Airfield.Line> lines, bool white) in new[] { (map.airfield.white, true), (map.airfield.yellow, false) })
+                foreach (Airfield.Line line in lines)
+                    foreach ((Vector2Int cell, Vector2[] points, _, _) in Cut(line.points))
+                        if (drafts.TryGetValue(cell, out Draft d)) (white ? d.whiteLines : d.yellowLines).Add(new MapChunk.Strip { width = line.width, points = points, bridge = -1 });
+            Parallel.ForEach(drafts.Values.Where(d => Airfield.Area.Overlaps(new Rect(d.chunk.Corner, Vector2.one * MapChunk.Size))), d => AddConcrete(d, map.airfield));
             foreach ((WalkImporter.Walk walk, bool painted) in walks.sidewalks.Select(w => (w, false)).Concat(walks.crosswalks.Select(w => (w, true))))
                 foreach ((Vector2Int cell, Vector2[] points, _, _) in painted ? new[] { (MapChunk.CellAt(walk.walk.points[0]), walk.walk.points, true, true) } : Cut(walk.walk.points))
                     if (drafts.TryGetValue(cell, out Draft d))
@@ -84,10 +97,10 @@ namespace LilYpsi.EditorTools
                 sizes.Add(file.Length);
                 File.WriteAllBytes(Folder + MapChunk.FileName(d.chunk.cell), file);
             });
-            WriteManifest(map, cells);
+            WriteManifest(map, cells, names);
             SaveOldMap(map, walks, old, scenery);
             AssetDatabase.Refresh();
-            foreach (string p in map.Problems().Where(p => !p.StartsWith("step"))) Debug.Log("[Slice] check: " + p);
+            foreach (string p in map.Problems(p => cells.Contains(MapChunk.CellAt(p))).Where(p => !p.StartsWith("step"))) Debug.Log("[Slice] check: " + p);
             Log($"{cells.Count} chunks, {sizes.Sum(s => (long)s) / 1048576f:F1} MB, biggest {sizes.Max() / 1024} KB, {map.bridges.Count} bridge pieces");
 
             void Log(string words) => Debug.Log($"[Slice] {clock.Elapsed.TotalSeconds:F0} s: {words}");
@@ -97,7 +110,8 @@ namespace LilYpsi.EditorTools
         class Draft
         {
             public readonly MapChunk chunk;
-            public readonly List<MapChunk.Strip> roads = new(), sidewalks = new(), crosswalks = new();
+            public readonly List<MapChunk.Strip> roads = new(), sidewalks = new(), crosswalks = new(), runways = new(), whiteLines = new(), yellowLines = new();
+            public readonly List<Vector2> concrete = new();
             public readonly List<MapChunk.Dash> dashes = new();
             public readonly List<CityBuildings.Building> buildings = new();
             public readonly List<CityScenery.Spot> scenery = new();
@@ -122,6 +136,10 @@ namespace LilYpsi.EditorTools
                 chunk.roads = roads.ToArray();
                 chunk.sidewalks = sidewalks.ToArray();
                 chunk.crosswalks = crosswalks.ToArray();
+                chunk.runways = runways.ToArray();
+                chunk.whiteLines = whiteLines.ToArray();
+                chunk.yellowLines = yellowLines.ToArray();
+                chunk.concrete = concrete.ToArray();
                 chunk.dashes = dashes.ToArray();
                 chunk.buildings = buildings.ToArray();
                 chunk.scenery = scenery.ToArray();
@@ -134,14 +152,17 @@ namespace LilYpsi.EditorTools
             }
         }
 
-        // Just north of the township line, in Superior Township: MacArthur Blvd, Stamford Rd, Clark Rd, Sycamore Meadows, Danbury Park.
+        // Outside the city and the township. Just north, in Superior Township: MacArthur Blvd, Stamford Rd, Clark Rd, Sycamore Meadows, Danbury Park.
         static readonly Rect MacArthur = Rect.MinMaxRect(600f, 1500f, 3000f, 3060f);
+        // West, in Pittsfield Township: Washtenaw Ave as far as Carpenter Rd and the freeway behind it.
+        static readonly Rect Carpenter = Rect.MinMaxRect(-6090f, 150f, -3700f, 1330f);
+        static readonly Rect[] Extra = { MacArthur, Carpenter, Airfield.Area };
 
         // The city, the township, everywhere the old map reached, and one more row so the edge looks real.
         static HashSet<Vector2Int> Cells(BigMap map)
         {
             var inside = new HashSet<Vector2Int>();
-            Rect box = RawMap.Around(map.raw.towns.SelectMany(t => t.rings).SelectMany(r => r).Append(MacArthur.min).Append(MacArthur.max));
+            Rect box = RawMap.Around(map.raw.towns.SelectMany(t => t.rings).SelectMany(r => r).Concat(Extra.SelectMany(r => new[] { r.min, r.max })));
             Vector2Int low = MapChunk.CellAt(box.min), high = MapChunk.CellAt(box.max);
             for (int y = low.y; y <= high.y; y++)
                 for (int x = low.x; x <= high.x; x++)
@@ -150,7 +171,7 @@ namespace LilYpsi.EditorTools
                     for (int k = 0; k < 25; k++)
                     {
                         Vector2 p = (cell + new Vector2((k % 5 + 0.5f) / 5f, (k / 5 + 0.5f) / 5f)) * MapChunk.Size;
-                        if (GroundHeights.OldMap.Contains(p) || MacArthur.Contains(p) || map.raw.towns.Any(t => t.Contains(p))) { inside.Add(cell); break; }
+                        if (GroundHeights.OldMap.Contains(p) || Extra.Any(r => r.Contains(p)) || map.raw.towns.Any(t => t.Contains(p))) { inside.Add(cell); break; }
                     }
                 }
             foreach (CityRoads.Road r in map.roads.Take(map.oldRoads)) foreach (var s in BigMap.Along(r.points, 50f)) inside.Add(MapChunk.CellAt(s.at));
@@ -194,6 +215,26 @@ namespace LilYpsi.EditorTools
                         Vector2 p = new Vector2(i, j) - a;
                         if ((p - along * Mathf.Clamp01(Vector2.Dot(p, along) / Mathf.Max(along.sqrMagnitude, 1e-6f))).sqrMagnitude <= wide * wide) chunk.underRoad[j * MapChunk.Points + i] = true;
                     }
+            }
+        }
+
+        // Each triangle is cut to fit its chunk, so every chunk can stand alone.
+        static void AddConcrete(Draft draft, Airfield airfield)
+        {
+            var box = new Rect(draft.chunk.Corner, Vector2.one * MapChunk.Size);
+            foreach (Vector2[] triangle in airfield.concrete)
+            {
+                if (!RawMap.Around(triangle).Overlaps(box)) continue;
+                List<Vector2> piece = Polygon.Clip(triangle, box);
+                for (int i = 2; i < piece.Count; i++) draft.concrete.AddRange(new[] { piece[0], piece[i - 1], piece[i] });
+            }
+            foreach (RawMap.Area apron in airfield.aprons)
+            {
+                if (!apron.Bounds.Overlaps(box)) continue;
+                DipUnder(draft.chunk, apron.rings[0].ToArray(), UnderRoad);
+                for (int j = 0; j < MapChunk.Points; j++)
+                    for (int i = 0; i < MapChunk.Points; i++)
+                        if (apron.Contains(draft.chunk.Corner + new Vector2(i, j) * MapChunk.Spacing)) draft.chunk.underRoad[j * MapChunk.Points + i] = true;
             }
         }
 
@@ -246,11 +287,11 @@ namespace LilYpsi.EditorTools
 
         // ---- The list the game reads first ----
 
-        static void WriteManifest(BigMap map, HashSet<Vector2Int> cells)
+        static void WriteManifest(BigMap map, HashSet<Vector2Int> cells, AreaNames names)
         {
             var manifest = new MapManifest
             {
-                cityName = "Ypsi", version = DateTime.UtcNow.ToString("yyyyMMddHHmm"), chunkSize = MapChunk.Size, credits = Credits,
+                cityName = "Ypsi", version = DateTime.UtcNow.ToString("yyyyMMddHHmm"), chunkSize = MapChunk.Size, credits = Credits, streets = names.Streets, zones = names.Zones,
                 origin = "29 E Cross St, Ypsilanti", originLatitude = 42.24607, originLongitude = -83.60992,
                 cells = cells.OrderBy(c => c.y).ThenBy(c => c.x).SelectMany(c => new[] { c.x, c.y }).ToArray(),
                 spots = new[]
@@ -264,6 +305,8 @@ namespace LilYpsi.EditorTools
                     OnRoad("South Side", "Harriet", new Vector2(-1000f, -1440f), Vector2.right),
                     OnRoad("West Willow", "Tyler", new Vector2(3440f, -1580f), Vector2.right),
                     OnRoad("Sycamore Meadows", "Macarthur", new Vector2(2040f, 2560f), Vector2.right),
+                    OnRunway(),
+                    OnRoad("Carpenter & Washtenaw", "Washtenaw Ave", new Vector2(-5700f, 850f), Vector2.left),
                 },
             };
             foreach (MapManifest.Spot s in manifest.spots) s.y = map.Surface(new Vector2(s.x, s.z));
@@ -277,6 +320,14 @@ namespace LilYpsi.EditorTools
                 if (Vector2.Dot(along, heading) < 0f) along = -along;
                 spot += new Vector2(along.y, -along.x) * (found.width / 4f); // the right-hand lane
                 return new MapManifest.Spot { name = name, x = spot.x, z = spot.y, facing = Mathf.Atan2(along.x, along.y) * Mathf.Rad2Deg };
+            }
+
+            // On the long runway, a little way in, facing the other end.
+            MapManifest.Spot OnRunway()
+            {
+                Airfield.Line runway = map.airfield.flat.OrderByDescending(l => Vector2.Distance(l.points[0], l.points[^1])).First();
+                Vector2 from = runway.points[0], along = (runway.points[^1] - from).normalized, at = from + along * 700f + new Vector2(along.y, -along.x) * 6f;
+                return new MapManifest.Spot { name = "Willow Run Airport", x = at.x, z = at.y, facing = Mathf.Atan2(along.x, along.y) * Mathf.Rad2Deg };
             }
 
             // The spot on a road by the shore with the most open water beside it.

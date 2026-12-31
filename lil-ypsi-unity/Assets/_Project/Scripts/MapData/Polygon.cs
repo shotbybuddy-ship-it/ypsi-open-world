@@ -69,6 +69,27 @@ namespace LilYpsi.MapData
             return -1;
         }
 
+        /// <summary>The part of a shape without dents that lies inside a box. Empty when nothing does.</summary>
+        public static List<Vector2> Clip(IReadOnlyList<Vector2> shape, Rect box)
+        {
+            var piece = new List<Vector2>(shape);
+            for (int side = 0; side < 4 && piece.Count > 0; side++)
+            {
+                int axis = side / 2;
+                float sign = side % 2 == 0 ? 1f : -1f, limit = side % 2 == 0 ? box.min[axis] : -box.max[axis];
+                var next = new List<Vector2>();
+                for (int i = 0; i < piece.Count; i++)
+                {
+                    Vector2 a = piece[i], b = piece[(i + 1) % piece.Count];
+                    float da = a[axis] * sign - limit, db = b[axis] * sign - limit;
+                    if (da >= 0f) next.Add(a);
+                    if (da > 0f != db > 0f && da != 0f && db != 0f) next.Add(Vector2.Lerp(a, b, da / (da - db)));
+                }
+                piece = next;
+            }
+            return piece.Count < 3 ? new List<Vector2>() : piece;
+        }
+
         static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
     }
 }

@@ -11,7 +11,7 @@ namespace LilYpsi.Streaming
     [Serializable]
     public class ChunkMaterials
     {
-        public Material grass, park, water, asphalt, yellowPaint, whitePaint, sidewalk, buildings, concrete;
+        public Material grass, park, water, asphalt, yellowPaint, whitePaint, sidewalk, buildings, concrete, apron;
     }
 
     /// <summary>
@@ -61,6 +61,8 @@ namespace LilYpsi.Streaming
             yield return null;
             Add("Roads", roads.ToMesh("Roads"), materials.asphalt, true, false);
             yield return null;
+            if (chunk.runways.Length > 0 || chunk.concrete.Length > 0)
+                foreach (object _ in Airport()) yield return null;
             foreach (bool white in new[] { false, true })
             {
                 var lines = new RoadMeshBuilder();
@@ -204,6 +206,38 @@ namespace LilYpsi.Streaming
                 vertices.Add(new Vector3(chunk.Corner.x + i * MapChunk.WaterSpacing, chunk.waterHeights[k] * 0.01f, chunk.Corner.y + j * MapChunk.WaterSpacing));
                 normals.Add(Vector3.up);
                 return (known[k] = vertices.Count) - 1;
+            }
+        }
+
+        // ---- Airport ----
+
+        IEnumerable Airport()
+        {
+            // The concrete lies a little lower than the taxiways that cross it, and the runway a little higher.
+            const float concrete = AsphaltHeight - 0.02f, runway = AsphaltHeight + 0.015f, square = MapChunk.Spacing * 2f;
+            var apron = new PavementMeshBuilder(square, p => chunk.Surface(p) + concrete);
+            for (int i = 0; i < chunk.concrete.Length; i += 3)
+            {
+                apron.Triangle(chunk.concrete[i], chunk.concrete[i + 1], chunk.concrete[i + 2]);
+                if (i % 12 == 0) yield return null;
+            }
+            Add("Apron", apron.ToMesh("Apron"), materials.apron, true, false);
+            yield return null;
+            var strips = new RoadMeshBuilder();
+            foreach (MapChunk.Strip s in chunk.runways)
+            {
+                bool wide = !s.roundStart && !s.roundEnd;
+                strips.Road(s.points, s.width, s.roundStart, s.roundEnd, p => chunk.Surface(p) + (wide ? runway : AsphaltHeight));
+                yield return null;
+            }
+            Add("Runways", strips.ToMesh("Runways"), materials.asphalt, true, false);
+            yield return null;
+            foreach (bool white in new[] { true, false })
+            {
+                var paint = new RoadMeshBuilder();
+                foreach (MapChunk.Strip s in white ? chunk.whiteLines : chunk.yellowLines) paint.Road(s.points, s.width, false, false, p => chunk.Surface(p) + PaintHeight);
+                Add("Runway lines", paint.ToMesh("Lines"), white ? materials.whitePaint : materials.yellowPaint, false, false);
+                yield return null;
             }
         }
 

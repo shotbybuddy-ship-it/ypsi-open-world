@@ -36,7 +36,7 @@ namespace LilYpsi.Tests
         [Timeout(180000)]
         public IEnumerator EveryJumpLandsOnTheRoadAndDrives()
         {
-            Assert.AreEqual(9, streamer.Manifest.spots.Length);
+            Assert.AreEqual(11, streamer.Manifest.spots.Length);
             var wrong = new List<string>();
             foreach (MapManifest.Spot spot in streamer.Manifest.spots)
             {
@@ -46,7 +46,7 @@ namespace LilYpsi.Tests
                 var at = new Vector2(body.position.x, body.position.z);
                 Assert.Less(Vector2.Distance(at, new Vector2(spot.x, spot.z)), 0.5f, spot.name);
                 Assert.AreEqual(4, car.WheelsOnGround, spot.name);
-                Assert.AreEqual("Roads", SurfaceAt(at).collider.name, spot.name);
+                Assert.AreEqual(spot.name == "Willow Run Airport" ? "Runways" : "Roads", SurfaceAt(at).collider.name, spot.name);
                 Photo("jump_" + spot.name.Replace(" ", "_").ToLower());
                 CheckRoads(spot.name, wrong);
                 CheckSeams(spot.name, wrong);
@@ -111,6 +111,57 @@ namespace LilYpsi.Tests
             Ray Down(Vector2 p) => new(new Vector3(p.x, 200f, p.y), Vector3.down);
         }
 
+        // Reads every file of the map: no holes, no broken heights, and every piece joins the next one.
+        [Test]
+        public void WholeMapHasSolidGround()
+        {
+            var manifest = JsonUtility.FromJson<MapManifest>(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Chunks", "manifest.json")));
+            Dictionary<Vector2Int, MapChunk> map = manifest.Cells().ToDictionary(c => c, Read);
+            var wrong = new List<string>();
+            foreach ((Vector2Int c, MapChunk chunk) in map)
+            {
+                for (int i = 0; i <= 60; i++)
+                    for (int j = 0; j <= 60; j++)
+                        if (!(Mathf.Abs(chunk.Ground(chunk.Corner + new Vector2(i, j) * 4.99f)) < 150f)) wrong.Add($"no ground at {c} {i},{j}");
+                foreach (Vector2Int next in new[] { Vector2Int.right, Vector2Int.up })
+                    if (map.TryGetValue(c + next, out MapChunk other))
+                        for (float s = 0f; s < MapChunk.Size; s += 5f)
+                        {
+                            Vector2 p = other.Corner + (next.x == 1 ? Vector2.up : Vector2.right) * s;
+                            if (Mathf.Abs(chunk.Ground(p) - other.Ground(p)) > 0.03f) { wrong.Add($"{c} does not join {c + next} at {p}"); break; }
+                        }
+            }
+            // Walk in from outside the map. A gap that cannot be reached that way is a hole.
+            int left = map.Keys.Min(c => c.x) - 1, right = map.Keys.Max(c => c.x) + 1, low = map.Keys.Min(c => c.y) - 1, high = map.Keys.Max(c => c.y) + 1;
+            var outside = new HashSet<Vector2Int> { new(left, low) };
+            var todo = new Queue<Vector2Int>(outside);
+            while (todo.Count > 0)
+                foreach (Vector2Int step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right }.Select(d => todo.Peek() + d).Append(new Vector2Int(int.MinValue, 0)).ToArray())
+                    if (step.x == int.MinValue) todo.Dequeue();
+                    else if (step.x >= left && step.x <= right && step.y >= low && step.y <= high && !map.ContainsKey(step) && outside.Add(step)) todo.Enqueue(step);
+            for (int x = left; x <= right; x++)
+                for (int y = low; y <= high; y++)
+                    if (!map.ContainsKey(new(x, y)) && !outside.Contains(new(x, y))) wrong.Add($"hole at {x},{y}");
+            Debug.Log($"[Stream] {map.Count} chunks read, x {left + 1} to {right - 1}, y {low + 1} to {high - 1}");
+            Assert.IsEmpty(wrong.Take(20));
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ShowsTheStreetAndAreaName()
+        {
+            var names = Object.FindAnyObjectByType<PlaceNames>();
+            foreach ((string spot, string expected) in new[] { ("Depot Town", "Cross St — Depot Town"), ("South Side", "Harriet St — South Side"), ("Sycamore Meadows", "MacArthur Blvd — Sycamore Meadows"), ("Willow Run Airport", "Runway 5/23 — Willow Run Airport"), ("Carpenter & Washtenaw", "Washtenaw Ave — Carpenter & Washtenaw") })
+            {
+                streamer.Jump(streamer.Manifest.spots.First(s => s.name == spot));
+                yield return MapToLoad();
+                yield return Hold(2f);
+                Assert.AreEqual(expected, names.Shown);
+                Assert.IsTrue(names.Visible, spot);
+            }
+            Assert.AreEqual("Michigan Ave", streamer.Manifest.streets.First(s => s == "Michigan Ave"));
+        }
+
         [UnityTest]
         [Timeout(180000)]
         public IEnumerator MemoryStaysFlat()
@@ -150,6 +201,43 @@ namespace LilYpsi.Tests
             yield return MapToLoad();
             Assert.IsTrue(before.Any(c => !streamer.IsReady(c)), "nothing was unloaded");
             Assert.Less(streamer.InMemory, 45);
+        }
+
+        // The East Ramp: concrete to drive on, with hangars beside it.
+        [UnityTest]
+        public IEnumerator AirportHasRampsAndHangars()
+        {
+            streamer.Jump(new MapManifest.Spot { name = "Airport ramp", x = 7874f, y = 5f, z = -864f, facing = 0f });
+            yield return MapToLoad();
+            yield return Hold(1.5f);
+            Assert.AreEqual("Apron", SurfaceAt(new Vector2(body.position.x, body.position.z)).collider.name);
+            Assert.AreEqual(4, car.WheelsOnGround);
+            Assert.IsNotEmpty(Physics.OverlapSphere(body.position, 400f).Where(c => c.name.StartsWith("Buildings")));
+            Photo("airport_ramp");
+            bool fog = RenderSettings.fog;
+            RenderSettings.fog = false;
+            var eye = new GameObject("Eye").AddComponent<Camera>();
+            eye.farClipPlane = 3000f;
+            eye.transform.position = body.position + new Vector3(-300f, 380f, -480f);
+            eye.transform.LookAt(body.position);
+            Photo("airport_above", eye);
+            RenderSettings.fog = fog;
+        }
+
+        // The ramp from I-94 meets the bridge of W Michigan Ave without a step.
+        [UnityTest]
+        public IEnumerator TheMichiganRampJoinsTheBridgeSmoothly()
+        {
+            streamer.Jump(new MapManifest.Spot { name = "Ramp", x = -3360.5f, y = 32.5f, z = -2331f, facing = 192f });
+            yield return MapToLoad();
+            Vector2 to = new(-3390.24f, -2390.48f), from = new(-3370f, -2357f);
+            Place(from, (to - from).normalized);
+            Photo("ramp_michigan");
+            yield return Hold(3.4f, Key.W);
+            Photo("ramp_michigan_deck");
+            Assert.Greater(Vector2.Distance(new Vector2(body.position.x, body.position.z), from), 24f);
+            Assert.That(body.position.y, Is.InRange(32.3f, 35f));
+            Assert.Greater(body.transform.up.y, 0.97f);
         }
 
         [UnityTest]

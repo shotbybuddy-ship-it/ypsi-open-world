@@ -44,6 +44,7 @@ namespace LilYpsi.Streaming
         [Tooltip("Milliseconds of building per frame while the loading screen is up.")]
         [SerializeField] float buildTimeCovered = 30f;
 
+        const float BesideStreet = 18f; // metres from the edge of a street that still count as being on it
         const float Tries = 4, FadeTime = 0.4f, WallHeight = 400f;
 
         class Loaded
@@ -147,6 +148,45 @@ namespace LilYpsi.Streaming
 
         /// <summary>The chunk that is there right now, or null.</summary>
         public MapChunk ChunkAt(Vector3 spot) => loaded.TryGetValue(MapChunk.CellAt(new Vector2(spot.x, spot.z)), out Loaded l) && l.ready ? l.chunk : null;
+
+        /// <summary>The street and the area at a spot, as the player should read them. Either can be empty.</summary>
+        public (string street, string area) NamesAt(Vector3 spot)
+        {
+            var p = new Vector2(spot.x, spot.z);
+            Vector2Int cell = MapChunk.CellAt(p);
+            string area = "";
+            if (loaded.TryGetValue(cell, out Loaded here) && here.ready)
+            {
+                Vector2 at = (p - here.chunk.Corner) / MapChunk.Size * MapChunk.ZoneSquares;
+                int most = MapChunk.ZoneSquares - 1;
+                area = Manifest.zones[here.chunk.zones[Mathf.Clamp((int)at.y, 0, most) * MapChunk.ZoneSquares + Mathf.Clamp((int)at.x, 0, most)]];
+            }
+            int street = 0;
+            float best = BesideStreet;
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    var next = cell + new Vector2Int(x, y);
+                    if (Away(next, p) > 40f || !loaded.TryGetValue(next, out Loaded l) || !l.ready) continue;
+                    foreach (MapChunk.Strip s in l.chunk.roads) Look(l.chunk, s);
+                    foreach (MapChunk.Strip s in l.chunk.runways) Look(l.chunk, s);
+                }
+            return (Manifest.streets[street], area);
+
+            void Look(MapChunk chunk, MapChunk.Strip s)
+            {
+                if (s.street == 0) return;
+                for (int i = 1; i < s.points.Length; i++)
+                {
+                    Vector2 a = s.points[i - 1], along = s.points[i] - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, along) / Mathf.Max(along.sqrMagnitude, 1e-6f)), away = Vector2.Distance(a + along * t, p) - s.width / 2f;
+                    // A road that passes over or under this one does not count.
+                    if (away >= best || Mathf.Abs(chunk.HeightOn(s.bridge, a + along * t) - spot.y) > 3f) continue;
+                    best = away;
+                    street = s.street;
+                }
+            }
+        }
 
         Vector2Int PlayerCell()
         {
