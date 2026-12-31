@@ -15,11 +15,11 @@ namespace LilYpsi.EditorTools
         const string PrefabPath = "Assets/_Project/Prefabs/YpsiLandmarks.prefab";
         const string Materials = "Assets/_Project/Materials/Landmarks/";
 
-        // Same spots as src/buildings.js, with z pointing north.
-        static readonly (string model, string name, Vector2 at)[] Landmarks =
+        // Same spots as src/buildings.js, with z pointing north. Room is kept free of trees.
+        public static readonly (string model, string name, Vector2 at, float room)[] Landmarks =
         {
-            ("watertower", "Water Tower", new Vector2(-1206f, -57f)),
-            ("signaltower", "Signal Tower", new Vector2(89f, 9f)),
+            ("watertower", "Water Tower", new Vector2(-1206f, -57f), 14f),
+            ("signaltower", "Signal Tower", new Vector2(89f, 9f), 6f),
         };
 
         [MenuItem("Lil Ypsi/Import Ypsi Landmarks")]
@@ -31,7 +31,7 @@ namespace LilYpsi.EditorTools
 
             var root = new GameObject("YpsiLandmarks") { isStatic = true };
             var ground = new GroundHeights();
-            foreach ((string model, string name, Vector2 at) in Landmarks)
+            foreach ((string model, string name, Vector2 at, _) in Landmarks)
             {
                 var landmark = new GameObject(name) { isStatic = true };
                 landmark.transform.SetParent(root.transform);

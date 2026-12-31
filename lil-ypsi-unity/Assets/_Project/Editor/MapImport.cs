@@ -12,6 +12,7 @@ namespace LilYpsi.EditorTools
             RoadImporter.Import();
             WalkImporter.Import();
             BuildingImporter.Import();
+            SceneryImporter.Import();
             LandmarkImporter.Import();
         }
     }

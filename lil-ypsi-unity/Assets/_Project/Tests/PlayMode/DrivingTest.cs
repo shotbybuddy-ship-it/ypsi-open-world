@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using System.Linq;
+using LilYpsi.MapData;
 using LilYpsi.Vehicles;
 using NUnit.Framework;
 using UnityEngine;
@@ -71,6 +72,7 @@ namespace LilYpsi.Tests
             var target = new RenderTexture(1280, 720, 24);
             if (cam == null) cam = Camera.main;
             cam.targetTexture = target;
+            if (Object.FindAnyObjectByType<SceneryDrawer>() is SceneryDrawer scenery) scenery.Draw(cam);
             cam.Render();
             cam.targetTexture = null;
             RenderTexture.active = target;

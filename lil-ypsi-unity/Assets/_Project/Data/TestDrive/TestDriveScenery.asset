@@ -1,0 +1,212 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f19fb54e652df5e40bfe778ff55bfc59, type: 3}
+  m_Name: TestDriveScenery
+  m_EditorClassIdentifier: LilYpsi::LilYpsi.MapData.CityScenery
+  cityName: TestDrive
+  spots:
+  - kind: 5
+    position: {x: -8.4, y: -0.05, z: -190}
+    turn: 90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: -177}
+    turn: 47
+    size: 1.0946364
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: -177}
+    turn: 47
+    size: 1.1146333
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: -164}
+    turn: 94
+    size: 0.91763175
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: -164}
+    turn: 94
+    size: 1.0357709
+  - kind: 5
+    position: {x: 8.4, y: -0.05, z: -151}
+    turn: -90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: -138}
+    turn: 188
+    size: 0.92468524
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: -138}
+    turn: 188
+    size: 1.1431906
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: -125}
+    turn: 235
+    size: 0.93367285
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: -125}
+    turn: 235
+    size: 1.0843633
+  - kind: 6
+    position: {x: -8.4, y: -0.05, z: -112}
+    turn: 90
+    size: 1
+  - kind: 3
+    position: {x: -9.6, y: -0.05, z: -99}
+    turn: 329
+    size: 1.1257381
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: -99}
+    turn: 329
+    size: 1.0347714
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: -86}
+    turn: 376
+    size: 1.1028572
+  - kind: 3
+    position: {x: 9.6, y: -0.05, z: -86}
+    turn: 376
+    size: 1.0882009
+  - kind: 6
+    position: {x: 8.4, y: -0.05, z: -73}
+    turn: -90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: -60}
+    turn: 470
+    size: 0.96598
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: -60}
+    turn: 470
+    size: 1.028107
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: -47}
+    turn: 517
+    size: 1.1394446
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: -47}
+    turn: 517
+    size: 1.0893301
+  - kind: 6
+    position: {x: -8.4, y: -0.05, z: -34}
+    turn: 90
+    size: 1
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: -21}
+    turn: 611
+    size: 1.1346608
+  - kind: 3
+    position: {x: -9.6, y: -0.05, z: -8}
+    turn: 658
+    size: 1.1336957
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: -8}
+    turn: 658
+    size: 1.0905584
+  - kind: 5
+    position: {x: 8.4, y: -0.05, z: 5}
+    turn: -90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: 18}
+    turn: 752
+    size: 1.1123178
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: 18}
+    turn: 752
+    size: 1.0026665
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: 31}
+    turn: 799
+    size: 0.90285724
+  - kind: 3
+    position: {x: 9.6, y: -0.05, z: 31}
+    turn: 799
+    size: 1.0757725
+  - kind: 5
+    position: {x: -8.4, y: -0.05, z: 44}
+    turn: 90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: 57}
+    turn: 893
+    size: 1.1057984
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: 57}
+    turn: 893
+    size: 1.0568703
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: 70}
+    turn: 940
+    size: 1.149012
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: 70}
+    turn: 940
+    size: 1.0518882
+  - kind: 5
+    position: {x: 8.4, y: -0.05, z: 83}
+    turn: -90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: 96}
+    turn: 1034
+    size: 1.0885748
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: 96}
+    turn: 1034
+    size: 1.1466354
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: 109}
+    turn: 1081
+    size: 1.1319181
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: 109}
+    turn: 1081
+    size: 0.9960937
+  - kind: 5
+    position: {x: -8.4, y: -0.05, z: 122}
+    turn: 90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: 135}
+    turn: 1175
+    size: 1.0927787
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: 135}
+    turn: 1175
+    size: 0.9919814
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: 148}
+    turn: 1222
+    size: 1.064496
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: 148}
+    turn: 1222
+    size: 0.99087125
+  - kind: 5
+    position: {x: 8.4, y: -0.05, z: 161}
+    turn: -90
+    size: 1
+  - kind: 1
+    position: {x: -9.6, y: -0.05, z: 174}
+    turn: 1316
+    size: 1.0116197
+  - kind: 1
+    position: {x: 9.6, y: -0.05, z: 174}
+    turn: 1316
+    size: 0.9412947
+  - kind: 2
+    position: {x: -9.6, y: -0.05, z: 187}
+    turn: 1363
+    size: 0.93249786
+  - kind: 2
+    position: {x: 9.6, y: -0.05, z: 187}
+    turn: 1363
+    size: 1.0807202

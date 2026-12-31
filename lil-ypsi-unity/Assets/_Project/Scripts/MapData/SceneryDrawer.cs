@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace LilYpsi.MapData
+{
+    /// <summary>
+    /// Draws thousands of trees and streetlights cheaply. The graphics card gets one model and a list of
+    /// places per square of the map. Close ones are detailed and cast shadows, far ones are simpler.
+    /// They have no colliders, so nothing can bump into them.
+    /// </summary>
+    public class SceneryDrawer : MonoBehaviour
+    {
+        const float SquareSize = 80f;
+        const int MostAtOnce = 500;
+
+        [SerializeField] CityScenery scenery;
+        [SerializeField] SceneryCatalog catalog;
+        [Tooltip("Metres. Closer than this is detailed and casts shadows.")]
+        [SerializeField] float detailed = 110f;
+
+        class Group
+        {
+            public SceneryCatalog.Kind kind;
+            public Bounds bounds;
+            public readonly List<Matrix4x4> places = new();
+        }
+
+        readonly List<Group> groups = new();
+        readonly List<Matrix4x4> visible = new();
+        readonly Plane[] view = new Plane[6];
+
+        public int Drawn { get; private set; }
+
+        void Awake()
+        {
+            var found = new Dictionary<(int, int, int), Group>();
+            foreach (CityScenery.Spot spot in scenery.spots)
+            {
+                SceneryCatalog.Kind kind = catalog.kinds[spot.kind];
+                var key = (Mathf.FloorToInt(spot.position.x / SquareSize), Mathf.FloorToInt(spot.position.z / SquareSize), spot.kind);
+                Matrix4x4 place = Matrix4x4.TRS(spot.position, Quaternion.Euler(0f, spot.turn, 0f), Vector3.one * spot.size);
+                Bounds bounds = kind.near.bounds;
+                float reach = bounds.extents.magnitude * spot.size;
+                var around = new Bounds(place.MultiplyPoint3x4(bounds.center), Vector3.one * (reach * 2f));
+                if (!found.TryGetValue(key, out Group group))
+                {
+                    found[key] = group = new Group { kind = kind, bounds = around };
+                    groups.Add(group);
+                }
+                group.bounds.Encapsulate(around);
+                group.places.Add(place);
+            }
+        }
+
+        // After the camera has moved.
+        void LateUpdate()
+        {
+            if (Camera.main != null) Draw(Camera.main);
+        }
+
+        /// <summary>Draws what this camera can see, for the frame being made now.</summary>
+        public void Draw(Camera eye)
+        {
+            Vector3 at = eye.transform.position;
+            GeometryUtility.CalculateFrustumPlanes(eye, view);
+            Drawn = 0;
+            foreach (Group group in groups)
+            {
+                float distance = Mathf.Sqrt(group.bounds.SqrDistance(at));
+                if (distance > group.kind.farthest) continue;
+                bool near = distance < detailed;
+                // Close ones behind the camera can still throw a shadow into view.
+                if (!near && !GeometryUtility.TestPlanesAABB(view, group.bounds)) continue;
+
+                List<Matrix4x4> places = group.places;
+                if (distance < 1f && group.kind.hideRadius > 0f) places = WithoutTheOneAround(at, group);
+                var how = new RenderParams(catalog.material)
+                {
+                    worldBounds = group.bounds,
+                    shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                    receiveShadows = near,
+                };
+                for (int start = 0; start < places.Count; start += MostAtOnce)
+                    Graphics.RenderMeshInstanced(how, near ? group.kind.near : group.kind.far, 0, places, Mathf.Min(MostAtOnce, places.Count - start), start);
+                Drawn += places.Count;
+            }
+        }
+
+        List<Matrix4x4> WithoutTheOneAround(Vector3 eye, Group group)
+        {
+            visible.Clear();
+            foreach (Matrix4x4 place in group.places)
+            {
+                float size = place.GetColumn(1).magnitude;
+                Vector3 leaves = (Vector3)place.GetColumn(3) + Vector3.up * (group.kind.hideHeight * size);
+                if ((leaves - eye).sqrMagnitude > group.kind.hideRadius * group.kind.hideRadius * size * size) visible.Add(place);
+            }
+            return visible;
+        }
+    }
+}

@@ -50,6 +50,7 @@ namespace LilYpsi.Tests
             Assert.Less(Vector3.Angle(wheels[2].right, car.transform.right), 1f);
             TakePicture("sedan_front", new Vector3(2.8f, 1.2f, 4.4f));
             TakePicture("sedan_side", new Vector3(5f, 0.8f, 0f));
+            TakePicture("practice_scene", new Vector3(-3f, 2.6f, -9f), 60f);
         }
 
         [UnityTest]
@@ -64,10 +65,10 @@ namespace LilYpsi.Tests
             yield return null;
         }
 
-        void TakePicture(string name, Vector3 from)
+        void TakePicture(string name, Vector3 from, float wide = 40f)
         {
             var eye = new GameObject("Eye").AddComponent<Camera>();
-            eye.fieldOfView = 40f;
+            eye.fieldOfView = wide;
             eye.transform.position = car.transform.TransformPoint(from);
             eye.transform.LookAt(car.transform.position + Vector3.up * 0.1f);
             Photo(name, eye);
