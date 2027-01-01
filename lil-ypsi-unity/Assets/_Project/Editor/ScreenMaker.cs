@@ -8,6 +8,7 @@ using LilYpsi.MapData;
 using LilYpsi.People;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
+using LilYpsi.Town;
 using LilYpsi.Travel;
 using LilYpsi.Sound;
 using LilYpsi.UI;
@@ -32,7 +33,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -44,7 +45,7 @@ namespace LilYpsi.EditorTools
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             round = Icon("Round", 32, 10f, p => (Shapes.Box(p, Vector2.zero, Vector2.one * 0.98f, 0.6f), Color.white));
             Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin), gearIcon = Icon("Gear", 64, 0f, Shapes.Gear), circle = Icon("Circle", 128, 0f, Shapes.Circle);
-            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge), ("House", Shapes.House), ("Fence", Shapes.Bag), ("CutOff", Shapes.Broken), ("WantedStar", Shapes.PlainStar), ("Ring", Shapes.Ring) }) Icon(name, 64, 0f, shape);
+            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge), ("House", Shapes.House), ("Fence", Shapes.Bag), ("CutOff", Shapes.Broken), ("WantedStar", Shapes.PlainStar), ("Ring", Shapes.Ring), ("Gas", Shapes.Gas), ("Diner", Shapes.Diner), ("Transit", Shapes.Transit), ("Drop", Shapes.Drop), ("Bolt", Shapes.Bolt) }) Icon(name, 64, 0f, shape);
             Icon("Cone", 128, 0f, Shapes.Cone);
             Icon("Edges", 128, 0f, Shapes.Edges);
 
@@ -54,12 +55,14 @@ namespace LilYpsi.EditorTools
             var player = Object.FindAnyObjectByType<GetInAndOut>();
             var city = AssetDatabase.LoadAssetAtPath<CityHubs>(BusStopMaker.HubsPath);
             PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BusStopMaker.PrefabPath));
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(TownMaker.PrefabPath));
+            var places = AssetDatabase.LoadAssetAtPath<CityPlaces>(TownMaker.PlacesPath);
 
             var game = new GameObject("Game");
             var wallet = game.AddComponent<Wallet>();
             var bus = game.AddComponent<BusStops>();
             BusMenu menu = MakeBusMenu(city.hubs.Length, busIcon);
-            Set(bus, ("city", city), ("streamer", streamer), ("player", player), ("wallet", wallet), ("menu", menu));
+            Set(bus, ("city", city), ("places", places), ("streamer", streamer), ("player", player), ("wallet", wallet), ("menu", menu));
             var driver = Object.FindAnyObjectByType<CarController>();
             var gps = game.AddComponent<Gps>();
             Set(gps, ("cityMap", AssetDatabase.LoadAssetAtPath<TextAsset>(CityMapMaker.Path)), ("streamer", streamer), ("player", player));
@@ -77,16 +80,22 @@ namespace LilYpsi.EditorTools
             Set(dispatch, ("streamer", streamer), ("player", player), ("playerCar", driver), ("gps", gps));
             Set(jail, ("streamer", streamer), ("player", player), ("car", driver), ("wallet", wallet), ("gps", gps));
             MakeCrime(hud.transform, crime, wanted, dispatch, jail);
-            MakeTouch(streamer, player, yber, circle);
+            FuelManager fuel = new GameObject("Town").AddComponent<FuelManager>();
+            var supplies = fuel.gameObject.AddComponent<Supplies>();
+            var diners = fuel.gameObject.AddComponent<DinerManager>();
+            MakeTown(hud.transform, fuel, diners, player, gps);
+            MakeTouch(streamer, player, yber, fuel, circle);
             Button test = MakeSettings(hud.transform, player, gearIcon);
             MakeLook();
             var sounds = new GameObject("Sounds").AddComponent<GameSounds>();
             Set(sounds, ("jobs", yber), ("player", player), ("car", driver), ("testButton", test));
+            Set(fuel, ("city", places), ("player", player), ("car", driver), ("streamer", streamer), ("wallet", wallet), ("supplies", supplies), ("jail", jail), ("sounds", sounds));
+            Set(diners, ("city", places), ("player", player), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("wallet", wallet), ("supplies", supplies), ("menu", MakeDinerMenu()), ("sounds", sounds));
             var preset = game.AddComponent<GraphicsPreset>();
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Settings menu", "City map", "Touch controls", "Busted" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Busted" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -98,7 +107,7 @@ namespace LilYpsi.EditorTools
             // With touch controls it goes over the handbrake.
             var raise = new SerializedObject(useHint.GetComponent<RaiseWhenNarrow>());
             raise.FindProperty("touch").floatValue = 176f;
-            raise.FindProperty("high").floatValue = 286f;
+            raise.FindProperty("high").floatValue = 326f;
             raise.ApplyModifiedPropertiesWithoutUndo();
             // Below the clock and the Yber button, which reaches the middle in a narrow window.
             var mouseHint = GameObject.Find("Mouse hint").GetComponent<RectTransform>();
@@ -134,7 +143,7 @@ namespace LilYpsi.EditorTools
             Fill(hour.rectTransform, 0f);
             Set(watch.gameObject.AddComponent<ClockHud>(), ("time", hour));
 
-            RectTransform frame = Box(screen, "Minimap", Vector2.zero, new(22f, 22f), new(268f, 188f), new Color(0.02f, 0.03f, 0.045f, 0.92f));
+            RectTransform frame = Box(screen, "Minimap", Vector2.zero, new(22f, 62f), new(268f, 188f), new Color(0.02f, 0.03f, 0.045f, 0.92f));
             Image back = frame.GetComponent<Image>();
             back.raycastTarget = true;
             var open = frame.gameObject.AddComponent<Button>();
@@ -173,7 +182,7 @@ namespace LilYpsi.EditorTools
             SetList(minimap, "stops", stops);
 
             // The next turn, over the minimap.
-            RectTransform banner = Box(screen, "Turn banner", Vector2.zero, new(22f, 218f), new(268f, 60f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            RectTransform banner = Box(screen, "Turn banner", Vector2.zero, new(22f, 258f), new(268f, 60f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
             Image turnArrow = Picture(banner, "Arrow", IconOf("TurnRight"), Color.white);
             Put(turnArrow.rectTransform, new(0f, 0.5f), new(0.5f, 0.5f), new(30f, 0f), new(42f, 42f));
             Text turn = Words(banner, "Turn", "", 18, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), street = Words(banner, "Street name", "", 15, Soft, TextAnchor.MiddleLeft, FontStyle.Normal), left = Words(banner, "Left", "", 14, Gold, TextAnchor.MiddleRight, FontStyle.Bold);
@@ -238,7 +247,7 @@ namespace LilYpsi.EditorTools
                 (edge.effectColor, edge.effectDistance) = (new Color(0.02f, 0.03f, 0.05f, 0.9f), new Vector2(1.2f, -1.2f));
                 t.gameObject.SetActive(false);
             }
-            RectTransform stop = Mark("Bus stop", busIcon, 24f, null), landmark = Mark("Landmark", IconOf("Landmark"), 26f, ""), police = Mark("Police", IconOf("Police"), 28f, "");
+            RectTransform stop = Mark("Bus stop", busIcon, 24f, null), landmark = Mark("Landmark", IconOf("Landmark"), 26f, ""), police = Mark("Police", IconOf("Police"), 28f, ""), gas = Mark("Gas", IconOf("Gas"), 28f, ""), diner = Mark("Diner", IconOf("Diner"), 28f, ""), transit = Mark("Transit", IconOf("Transit"), 32f, "");
             RectTransform parked = Mark("Your car", IconOf("Car"), 32f, null), job = Mark("Yber pin", pinIcon, 72f, null), waypoint = Mark("Waypoint", pinIcon, 72f, null), me = Mark("You", arrow, 34f, null);
             me.gameObject.SetActive(true);
 
@@ -254,8 +263,8 @@ namespace LilYpsi.EditorTools
             Fill(Words(clear.transform, "Words", "Clear waypoint", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
             Fill(Words(close.transform, "Words", "M  Close", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
-            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 200f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
-            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Ypsi Bus", busIcon, Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)), ("House to rob", IconOf("House"), Color.white), ("Shady Fence", IconOf("Fence"), Color.white), ("Monitor cut-off", IconOf("CutOff"), Color.white) };
+            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 266f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Lil-YATA", busIcon, Color.white), ("Transit Center", IconOf("Transit"), Color.white), ("Lil-Fill gas", IconOf("Gas"), Color.white), ("Diner", IconOf("Diner"), Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Lil-Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)), ("House to rob", IconOf("House"), Color.white), ("Shady Fence", IconOf("Fence"), Color.white), ("Monitor cut-off", IconOf("CutOff"), Color.white) };
             for (int i = 0; i < lines.Length; i++)
             {
                 Image icon = Picture(key, lines[i].Item1 + " icon", lines[i].Item2, lines[i].Item3);
@@ -267,7 +276,7 @@ namespace LilYpsi.EditorTools
             var full = screen.gameObject.AddComponent<FullMap>();
             Set(full, ("panel", sea.gameObject), ("streamer", streamer), ("player", player), ("car", car.transform), ("bus", bus), ("yber", yber), ("gps", gps), ("minimap", minimap), ("touch", touch), ("view", sea.rectTransform), ("world", world),
                 ("land", land), ("streets", streets), ("mainRoads", main), ("water", water), ("route", route), ("me", me), ("parked", parked), ("jobPin", job.GetComponent<Image>()), ("waypointPin", waypoint.GetComponent<Image>()),
-                ("areaName", areaName), ("streetName", streetName), ("landmark", landmark), ("police", police), ("stop", stop), ("status", status));
+                ("areaName", areaName), ("streetName", streetName), ("landmark", landmark), ("police", police), ("gas", gas), ("diner", diner), ("transit", transit), ("stop", stop), ("status", status));
             SetList(full, "buttons", new Object[] { bigger, smaller, find, clear, close });
             sea.gameObject.SetActive(false);
 
@@ -314,8 +323,9 @@ namespace LilYpsi.EditorTools
         static void MakeYber(Transform screen, YberJobs jobs)
         {
             Button duty = MakeButton(screen, "Yber duty", Vector2.one, new(-164f, -18f), new(192f, 46f));
-            Text dutyWords = Words(duty.transform, "Words", "Y  Yber: Off Duty", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Fill(dutyWords.rectTransform, 0f);
+            Text dutyWords = Words(duty.transform, "Words", "Y  Lil-Yber: Off Duty", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(dutyWords.rectTransform, 5f);
+            Shrink(dutyWords);
 
             const float wide = 336f;
             RectTransform card = Box(screen, "Yber card", Vector2.one, new(-22f, -104f), new(wide, 184f), new Color(Dark.r, Dark.g, Dark.b, 0.86f));
@@ -427,7 +437,7 @@ namespace LilYpsi.EditorTools
             SetList(marks, "cutOff", Pair("CutOff", 24f, 28f, "Back-Alley Cut-Off"));
             SetList(marks, "ring", Pair("Ring", 60f, 60f, null));
             SetList(marks, "police", new[] { Blip(window, 13f), Blip(big2, 15f) });
-            Button filter = MakeButton(panel, "Crime filter", Vector2.zero, new(14f, 222f), new(148f, 40f));
+            Button filter = MakeButton(panel, "Crime filter", Vector2.zero, new(14f, 288f), new(148f, 40f));
             Text filterWords = Words(filter.transform, "Words", "Crime spots: On", 15, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             Fill(filterWords.rectTransform, 0f);
             Set(marks, ("crime", crime), ("dispatch", dispatch), ("jail", jail), ("wanted", wanted), ("minimap", mini), ("full", full), ("filter", filter), ("filterWords", filterWords));
@@ -472,6 +482,84 @@ namespace LilYpsi.EditorTools
             }
         }
 
+        // The gauge under the minimap, the bar at the pump, and the signs on the minimap.
+        static void MakeTown(Transform hud, FuelManager fuel, DinerManager diners, GetInAndOut player, Gps gps)
+        {
+            Button gauge = MakeButton(hud, "Gauge", Vector2.zero, new(22f, 18f), new(268f, 38f));
+            gauge.image.color = new Color(Dark.r, Dark.g, Dark.b, 0.82f);
+            Image icon = Picture(gauge.transform, "Icon", IconOf("Drop"), Color.white);
+            Put(icon.rectTransform, new(0f, 1f), new(0f, 1f), new(7f, -4f), new(20f, 20f));
+            Text words = Words(gauge.transform, "Words", "", 16, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), more = Words(gauge.transform, "More", "", 14, Gold, TextAnchor.MiddleRight, FontStyle.Bold);
+            Put(words.rectTransform, new(0f, 1f), new(0f, 1f), new(32f, -3f), new(110f, 22f));
+            Put(more.rectTransform, Vector2.one, Vector2.one, new(-9f, -3f), new(150f, 22f));
+            Image track = Picture(gauge.transform, "Track", null, new Color(1f, 1f, 1f, 0.16f));
+            (track.rectTransform.anchorMin, track.rectTransform.anchorMax, track.rectTransform.offsetMin, track.rectTransform.offsetMax) = (Vector2.zero, new(1f, 0f), new(8f, 5f), new(-8f, 11f));
+            Image part = Picture(track.transform, "Part", null, Gold);
+            Fill(part.rectTransform, 0f);
+
+            RectTransform bar = Box(hud, "Pump bar", new(0.5f, 0.5f), new(0f, -92f), new(330f, 46f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            Text pumpWords = Words(bar, "Words", "", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(pumpWords.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -3f), new(320f, 26f));
+            Image pumpTrack = Picture(bar, "Track", null, new Color(1f, 1f, 1f, 0.15f));
+            Put(pumpTrack.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 6f), new(306f, 10f));
+            Image pumpPart = Picture(pumpTrack.transform, "Part", null, Gold);
+            Fill(pumpPart.rectTransform, 0f);
+            bar.gameObject.SetActive(false);
+
+            var show = gauge.gameObject.AddComponent<GaugeHud>();
+            Set(show, ("fuel", fuel), ("diners", diners), ("player", player), ("news", hud.GetComponentInChildren<YberHud>(true)), ("button", gauge), ("icon", icon), ("part", part), ("gasIcon", IconOf("Drop")), ("energyIcon", IconOf("Bolt")),
+                ("words", words), ("more", more), ("pumpBar", bar.gameObject), ("pumpPart", pumpPart.rectTransform), ("pumpWords", pumpWords));
+
+            Minimap mini = hud.GetComponentInChildren<Minimap>(true);
+            var marks = fuel.gameObject.AddComponent<PlaceMarks>();
+            Set(marks, ("gps", gps), ("minimap", mini), ("fuel", fuel), ("player", player), ("gas", Mark("Gas", 23f)), ("diner", Mark("Diner", 23f)), ("transit", Mark("Transit", 26f)));
+
+            RectTransform Mark(string name, float size)
+            {
+                Image mark = Picture(mini.Window, name, IconOf(name), Color.white);
+                mark.rectTransform.sizeDelta = Vector2.one * size;
+                mark.transform.SetSiblingIndex(mini.Window.Find("Yber pin").GetSiblingIndex());
+                mark.gameObject.SetActive(false);
+                return mark.rectTransform;
+            }
+        }
+
+        static DinerMenu MakeDinerMenu()
+        {
+            Transform screen = Screen("Diner menu", 12, true);
+            const float wide = 500f, row = 74f;
+            RectTransform panel = Box(screen, "Panel", new(0.5f, 0.5f), Vector2.zero, new(wide, 346f), Dark);
+            panel.GetComponent<Image>().raycastTarget = true;
+            Image icon = Picture(panel, "Icon", IconOf("Diner"), Color.white);
+            Put(icon.rectTransform, new(0f, 1f), new(0f, 1f), new(22f, -18f), new(58f, 58f));
+            Text title = Line("Name", -14f, 30, Color.white, FontStyle.Bold), about = Line("About", -50f, 17, Gold, FontStyle.Normal), cash = Line("Cash", -76f, 17, Cash, FontStyle.Normal);
+            Button[] rows = Enumerable.Range(0, 2).Select(i =>
+            {
+                Button b = MakeButton(panel, "Dish " + (i + 1), new(0.5f, 1f), new(0f, -112f - i * (row + 8f)), new(wide - 44f, row));
+                Text name = Words(b.transform, "Name", "", 22, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), does = Words(b.transform, "Does", "", 15, Soft, TextAnchor.MiddleLeft, FontStyle.Normal), price = Words(b.transform, "Price", "", 26, Gold, TextAnchor.MiddleRight, FontStyle.Bold);
+                Put(name.rectTransform, new(0f, 1f), new(0f, 1f), new(46f, -9f), new(300f, 30f));
+                Put(does.rectTransform, Vector2.zero, Vector2.zero, new(46f, 9f), new(320f, 24f));
+                Put(price.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-18f, 0f), new(80f, row));
+                Put(Words(b.transform, "Key", Controls.RowNames[i], 17, new Color(1f, 1f, 1f, 0.5f), TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(18f, 0f), new(24f, row));
+                return b;
+            }).ToArray();
+            Button close = MakeButton(panel, "Close", new(0.5f, 0f), new(0f, 14f), new(190f, 46f));
+            Fill(Words(close.transform, "Words", "E  Close", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
+            var menu = screen.gameObject.AddComponent<DinerMenu>();
+            Set(menu, ("panel", panel.gameObject), ("title", title), ("about", about), ("cash", cash), ("close", close));
+            SetList(menu, "buttons", rows);
+            panel.gameObject.SetActive(false);
+            return menu;
+
+            Text Line(string name, float top, int size, Color colour, FontStyle style)
+            {
+                Text t = Words(panel, name, "", size, colour, TextAnchor.MiddleLeft, style);
+                Put(t.rectTransform, new(0f, 1f), new(0f, 1f), new(94f, top), new(wide - 112f, size + 8f));
+                Shrink(t);
+                return t;
+            }
+        }
+
         static SpawnPicker MakePicker(ChunkStreamer streamer, BusStops bus, Wallet wallet, CanvasGroup hud, int hubs)
         {
             Transform screen = Screen("Spawn picker", 15, true);
@@ -498,7 +586,7 @@ namespace LilYpsi.EditorTools
                 return card;
             }).ToArray();
 
-            Text start = Bottom(Words(panel, "Start", "You start with $100 and your old beater car. Drive for Yber (Y) to earn more, or take the Ypsi Bus for $5.", 18, Soft, TextAnchor.MiddleCenter, FontStyle.Normal));
+            Text start = Bottom(Words(panel, "Start", "You start with $100 and your old beater car. Drive for Lil-Yber (Y) to earn more, or take the Lil-YATA for $5.", 18, Soft, TextAnchor.MiddleCenter, FontStyle.Normal));
             Text credits = Bottom( Words(panel, "Credits", "Map data: SEMCOG, \u00A9 OpenStreetMap contributors (ODbL), U.S. Geological Survey", 14, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleCenter, FontStyle.Normal));
             foreach (Text text in panel.GetComponentsInChildren<Text>())
             {
@@ -537,7 +625,7 @@ namespace LilYpsi.EditorTools
             panel.GetComponent<Image>().raycastTarget = true;
             Image icon = Picture(panel, "Icon", busIcon, Color.white);
             Put(icon.rectTransform, new(0f, 1f), new(0f, 1f), new(24f, -20f), new(56f, 56f));
-            Text name = Words(panel, "Name", "Ypsi Bus Routes", 28, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Text name = Words(panel, "Name", "Lil-YATA Bus Routes", 28, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
             Put(name.rectTransform, new(0f, 1f), new(0f, 1f), new(94f, -16f), new(wide - 118f, 36f));
             Text title = Words(panel, "From", "", 19, Gold, TextAnchor.MiddleLeft, FontStyle.Normal);
             Put(title.rectTransform, new(0f, 1f), new(0f, 1f), new(94f, -50f), new(wide - 118f, 28f));
@@ -691,7 +779,7 @@ namespace LilYpsi.EditorTools
         }
 
         // Under the other screens, so their buttons go first.
-        static void MakeTouch(ChunkStreamer streamer, GetInAndOut player, YberJobs yber, Sprite circle)
+        static void MakeTouch(ChunkStreamer streamer, GetInAndOut player, YberJobs yber, FuelManager fuel, Sprite circle)
         {
             Transform screen = Screen("Touch controls", 3, true);
             RectTransform all = Group(screen, "All"), pedals = Group(all, "Pedals");
@@ -748,10 +836,12 @@ namespace LilYpsi.EditorTools
             OnScreenButton duty = Press(all, "Y", circle, new(-126f, 220f), Vector2.one * 84f, Controls.TouchYber, dark, out Text dutyWord);
             WithLetter(useWord, "E");
             WithLetter(dutyWord, "Y");
-            dutyWord.text = "Yber";
+            dutyWord.text = "Lil-Yber";
+            OnScreenButton can = Press(all, "G", circle, new(-224f, 220f), Vector2.one * 84f, Controls.TouchGasCan, new Color(0.5f, 0.36f, 0.08f, 0.7f), out Text canWord);
+            canWord.fontSize = 16;
 
             var touch = screen.gameObject.AddComponent<TouchControls>();
-            Set(touch, ("streamer", streamer), ("player", player), ("yber", yber), ("all", all.gameObject), ("pedals", pedals.gameObject), ("stickRing", back.gameObject), ("pads", pads), ("handbrake", hand), ("jump", jump), ("stick", stick), ("gas", gas), ("brake", brake), ("use", use), ("duty", duty), ("look", look), ("useWord", useWord));
+            Set(touch, ("streamer", streamer), ("player", player), ("yber", yber), ("fuel", fuel), ("can", can), ("canWord", canWord), ("all", all.gameObject), ("pedals", pedals.gameObject), ("stickRing", back.gameObject), ("pads", pads), ("handbrake", hand), ("jump", jump), ("stick", stick), ("gas", gas), ("brake", brake), ("use", use), ("duty", duty), ("look", look), ("useWord", useWord));
             all.gameObject.SetActive(false);
 
             static RectTransform Group(Transform parent, string name)
@@ -799,6 +889,8 @@ namespace LilYpsi.EditorTools
             {
                 ("Minimap", Vector2.up, new(14f, -10f), new(268f, 188f), 0.63f),
                 ("Turn banner", Vector2.up, new(190f, -10f), new(268f, 60f), 0.82f),
+                ("Gauge", Vector2.up, new(190f, -64f), new(82f, 36f), 1f),
+                ("Pump bar", new(0.5f, 0f), new(0f, 214f), new(330f, 46f), 0.66f),
                 ("Toast", new(0.5f, 1f), new(40f, -74f), new(430f, 42f), 0.85f),
                 ("Yber card", Vector2.up, new(14f, -134f), new(336f, 194f), 0.86f),
                 ("Wanted stars", Vector2.one, new(-22f, -69f), new(132f, 34f), 1f),
@@ -1081,6 +1173,48 @@ namespace LilYpsi.EditorTools
                 if (p.magnitude > 0.96f) return (0f, Color.white);
                 bool ring = Mathf.Abs(p.magnitude - 0.46f) < 0.12f && !(p.x > 0f && Mathf.Abs(p.y) < 0.2f), box = Box(p, new(-0.46f, 0f), new(0.17f, 0.24f), 0.05f) > 0f;
                 return (1f, p.magnitude > 0.86f || ring || box ? Color.white : new Color(0.72f, 0.12f, 0.14f));
+            }
+
+            /// <summary>A gas pump in a teal sign, not to mix up with the car.</summary>
+            public static (float, Color) Gas(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool pump = Box(p, new(-0.12f, -0.02f), new(0.3f, 0.5f), 0.07f) > 0f, glass = Box(p, new(-0.12f, 0.24f), new(0.19f, 0.15f), 0.03f) > 0f, foot = Box(p, new(-0.12f, -0.54f), new(0.4f, 0.07f), 0.02f) > 0f;
+                bool hose = Stroke(p, 0.055f, new(0.18f, -0.1f), new(0.34f, -0.1f), new(0.34f, -0.38f), new(0.5f, -0.38f), new(0.5f, 0.2f), new(0.32f, 0.42f));
+                return (1f, p.magnitude > 0.86f || (pump || foot || hose) && !glass ? Color.white : new Color(0.02f, 0.52f, 0.5f));
+            }
+
+            /// <summary>A burger in an orange sign.</summary>
+            public static (float, Color) Diner(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool top = p.y > 0.1f && new Vector2(p.x, (p.y - 0.1f) * 1.35f).magnitude < 0.56f, meat = Box(p, new(0f, -0.06f), new(0.6f, 0.09f), 0.08f) > 0f, low = Box(p, new(0f, -0.33f), new(0.55f, 0.12f), 0.1f) > 0f;
+                return (1f, p.magnitude > 0.86f || top || low ? Color.white : meat ? new Color(0.35f, 0.14f, 0.06f) : new Color(0.93f, 0.47f, 0.1f));
+            }
+
+            /// <summary>The bus sign with a golden ring: the transit center.</summary>
+            public static (float, Color) Transit(Vector2 p)
+            {
+                if (p.magnitude > 0.98f) return (0f, Color.white);
+                if (p.magnitude > 0.8f) return (1f, new Color(0.98f, 0.79f, 0.25f));
+                (float fill, Color colour) = Bus(p * 1.45f);
+                return (1f, fill > 0f && Box(p * 1.45f, Vector2.zero, Vector2.one * 0.84f, 0.24f) > 0f ? colour : Blue);
+            }
+
+            public static (float, Color) Drop(Vector2 p)
+            {
+                Vector2 q = p - new Vector2(0f, -0.25f);
+                return White(q.magnitude < 0.58f || p.y > -0.1f && p.y < 0.95f && Mathf.Abs(p.x) < (0.95f - p.y) * 0.56f);
+            }
+
+            public static (float, Color) Bolt(Vector2 p) => White(Edge(p, new(0.2f, 0.95f), new(-0.5f, -0.12f), new(0.05f, -0.12f)) || Edge(p, new(-0.2f, -0.95f), new(0.5f, 0.12f), new(-0.05f, 0.12f)));
+
+            // Inside a triangle, whichever way round its corners go.
+            static bool Edge(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+            {
+                float Side(Vector2 m, Vector2 n) => (n.x - m.x) * (p.y - m.y) - (n.y - m.y) * (p.x - m.x);
+                (float x, float y, float z) = (Side(a, b), Side(b, c), Side(c, a));
+                return x >= 0f && y >= 0f && z >= 0f || x <= 0f && y <= 0f && z <= 0f;
             }
 
             public static (float, Color) PlainStar(Vector2 p)

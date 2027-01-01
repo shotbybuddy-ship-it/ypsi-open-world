@@ -30,6 +30,8 @@ namespace LilYpsi.People
 
         /// <summary>Metres per second. Negative when walking backwards.</summary>
         public float Speed { get; private set; }
+        /// <summary>A sprint is this many times as fast. Good food makes it more, and being out of breath less.</summary>
+        public float SprintTimes { get; set; } = 1f;
         public bool OnGround => controller.isGrounded;
         /// <summary>Feet below this height means in the water. The map changes it, because lakes are at different heights.</summary>
         public float WaterHeight { get => waterHeight; set => waterHeight = value; }
@@ -70,7 +72,7 @@ namespace LilYpsi.People
             float dt = Time.deltaTime;
             transform.Rotate(0f, turn * turnSpeed * dt, 0f);
 
-            float wanted = forward > 0f && run ? runSpeed : forward * walkSpeed;
+            float wanted = forward > 0f && run ? runSpeed * SprintTimes : forward * walkSpeed;
             Speed = Mathf.Lerp(Speed, wanted, 1f - Mathf.Exp(-quickness * dt));
 
             if (controller.isGrounded)

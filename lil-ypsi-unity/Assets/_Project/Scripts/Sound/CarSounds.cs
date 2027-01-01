@@ -16,7 +16,7 @@ namespace LilYpsi.Sound
         GetInAndOut player;
         Rigidbody body;
         AudioSource idle, rev, road, screech, hit;
-        float turns = 0.2f, load, slide, on, lastSpeed, crashAt;
+        float turns = 0.2f, load, slide, on, lastSpeed, crashAt, alive = 1f;
 
         /// <summary>0 to 1: how hard the engine turns, and how much the tyres slide.</summary>
         public float Turns => turns;
@@ -60,8 +60,9 @@ namespace LilYpsi.Sound
             load = Mathf.MoveTowards(load, Mathf.Clamp01(pull / 4f), dt * 3f);
 
             float high = Mathf.InverseLerp(0.15f, 0.55f, turns);
-            Set(idle, (1f - high) * 0.42f * loud, 0.88f + turns * 0.9f);
-            Set(rev, high * (0.32f + 0.22f * load) * loud, 0.62f + turns * 0.72f);
+            alive = Mathf.MoveTowards(alive, car.EnginePower > 0f ? 1f : 0f, dt * 7f); // coughs, and falls silent without gas
+            Set(idle, (1f - high) * 0.42f * loud * alive, 0.88f + turns * 0.9f);
+            Set(rev, high * (0.32f + 0.22f * load) * loud * alive, 0.62f + turns * 0.72f);
             Set(road, Mathf.InverseLerp(3f, 28f, speed) * 0.26f * loud, 0.85f + speed * 0.010f);
 
             Vector3 way = body.linearVelocity;

@@ -82,7 +82,7 @@ namespace LilYpsi.Tests
                 Assert.Greater(Flat(body.position, hub.car), 15f, hub.name);
                 Assert.Greater(body.transform.up.y, 0.95f, hub.name);
                 yield return PullUp(hub);
-                Assert.AreEqual("E  Ypsi Bus   $5", Hint, hub.name);
+                Assert.AreEqual("E  Lil-YATA   $5", Hint, hub.name);
                 Assert.AreEqual(hub, Bus.Here);
             }
         }
@@ -139,7 +139,7 @@ namespace LilYpsi.Tests
             var person = Object.FindAnyObjectByType<WalkingPerson>();
             person.MoveTo(from.stop + Vector3.up * 0.05f, from.StopFacing);
             yield return Hold(0.4f);
-            Assert.AreEqual("E  Ypsi Bus   $5", Hint);
+            Assert.AreEqual("E  Lil-YATA   $5", Hint);
             yield return Tap(Key.E);
             Assert.IsTrue(Menu.Open);
             Menu.Buttons[System.Array.IndexOf(Bus.Hubs, to)].onClick.Invoke();

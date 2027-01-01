@@ -19,7 +19,7 @@ namespace LilYpsi.UI
         [SerializeField] Color off = new(0.125f, 0.19f, 0.275f), on = new(0.1f, 0.45f, 0.27f), quiet = new(0.98f, 0.79f, 0.25f), bad = new(1f, 0.55f, 0.45f), good = new(0.56f, 0.93f, 0.58f);
 
         const float RefreshEvery = 0.2f, NewsFor = 5f, ToastFor = 3.5f, Mile = 1609.34f, Near = 40f;
-        public const string GetBack = "Get back in your car to continue the Yber fare";
+        public const string GetBack = "Get back in your car to continue the Lil-Yber fare";
         float refreshAt, newsUntil, toastUntil, pickupAway;
         string newsTitle, newsLine, newsMore;
         RideRequest offered;
@@ -98,7 +98,7 @@ namespace LilYpsi.UI
         {
             refreshAt = Time.unscaledTime + RefreshEvery;
             YberShift shift = jobs.Shift;
-            Say(dutyWords, shift.OnDuty ? "Y  Yber: On Duty" : jobs.Blocked ? "Yber: not now" : jobs.CanSwitch ? "Y  Yber: Off Duty" : "Yber: get in a car");
+            Say(dutyWords, shift.OnDuty ? "Y  Lil-Yber: On Duty" : jobs.Blocked ? "Lil-Yber: not now" : jobs.CanSwitch ? "Y  Lil-Yber: Off Duty" : "Lil-Yber: get in a car");
             Color colour = shift.OnDuty ? on : off;
             if (duty.image.color != colour) duty.image.color = colour;
             if (duty.interactable != jobs.CanSwitch) duty.interactable = jobs.CanSwitch;

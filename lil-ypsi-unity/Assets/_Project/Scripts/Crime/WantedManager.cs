@@ -66,7 +66,7 @@ namespace LilYpsi.Crime
         {
             if (!yber.Shift.OnDuty) return;
             yber.Shift.GoOffDuty();
-            Said?.Invoke("Yber: you are off duty now", false);
+            Said?.Invoke("Lil-Yber: you are off duty now", false);
         }
 
         public void Clear()

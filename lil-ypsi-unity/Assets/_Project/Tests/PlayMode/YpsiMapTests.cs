@@ -147,7 +147,7 @@ namespace LilYpsi.Tests
         {
             Text[] Labels() => Map.GetComponentsInChildren<Text>();
             CityMap map = Gps.Map;
-            foreach (string name in new[] { "Water Tower", "Roy's Squeeze Inn", "Willow Run Airport", "YPD HQ & Jail" }) Assert.IsTrue(map.places.Any(p => p.name == name), name);
+            foreach (string name in new[] { "Water Tower", "Lil-Squeeze", "Willow Run Airport", "YPD HQ & Jail" }) Assert.IsTrue(map.places.Any(p => p.name == name), name);
             yield return Tap(Key.E);
             Assert.IsTrue(Object.FindAnyObjectByType<GetInAndOut>().Walking);
             yield return Tap(Key.M);

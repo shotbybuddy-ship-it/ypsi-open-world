@@ -4,8 +4,8 @@ using UnityEngine;
 namespace LilYpsi.Sound
 {
     /// <summary>
-    /// All sounds of the game. Engine, tyres, crashes, siren and alarm are real recordings. The chimes of Yber and the
-    /// menus are made with sums: each is worked out once, when first needed. Everything is handed over whole (no
+    /// All sounds of the game. Engine, tyres, crashes, siren and alarm are real recordings. The chimes of Lil-Yber, gas, food
+    /// and the menus are made with sums: each is worked out once, when first needed. Everything is handed over whole (no
     /// streaming), because that is what works in every browser.
     /// </summary>
     public static class SoundBank
@@ -13,7 +13,7 @@ namespace LilYpsi.Sound
         const int Rate = 22050;
         const float Turn = Mathf.PI * 2f;
 
-        static AudioClip click, test, offer, pickup, payout;
+        static AudioClip click, test, offer, pickup, payout, pump, ding, lowFuel, meal;
 
         static RealSounds real;
         static RealSounds Real => real != null ? real : real = Resources.Load<RealSounds>("RealSounds");
@@ -47,6 +47,28 @@ namespace LilYpsi.Sound
         public static AudioClip Pickup => Get(ref pickup, "Yber pickup", () => Notes(0.6f, 7f, 0.55f, (0f, 587.3f), (0.12f, 880f)));
         /// <summary>Money.</summary>
         public static AudioClip Payout => Get(ref payout, "Yber payout", () => Notes(1.2f, 5f, 0.65f, (0f, 1318.5f), (0.07f, 1568f), (0.14f, 2093f), (0.30f, 2637f), (0.36f, 3136f)));
+
+        /// <summary>A gas pump: a low hum with a soft tick for the meter. Loops.</summary>
+        public static AudioClip Pump => Get(ref pump, "Gas pump", Humming);
+        /// <summary>A full tank, or a gas can.</summary>
+        public static AudioClip Ding => Get(ref ding, "Ding", () => Notes(0.9f, 5f, 0.5f, (0f, 1046.5f), (0.16f, 1396.9f)));
+        /// <summary>Two soft beeps.</summary>
+        public static AudioClip LowFuel => Get(ref lowFuel, "Low fuel", () => Notes(0.7f, 9f, 0.45f, (0f, 740f), (0.25f, 587.3f)));
+        /// <summary>Order up.</summary>
+        public static AudioClip Meal => Get(ref meal, "Order up", () => Notes(1.3f, 4f, 0.6f, (0f, 783.99f), (0.1f, 987.77f), (0.2f, 1174.7f), (0.34f, 1568f)));
+
+        // Exactly one second with whole numbers of waves, so the end runs into the beginning.
+        static float[] Humming()
+        {
+            var s = new float[Rate];
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = (float)i / Rate, tick = Mathf.Repeat(t * 4f, 1f) / 4f;
+                s[i] = (0.5f * Mathf.Sin(Turn * 60f * t) + 0.35f * Mathf.Sin(Turn * 120f * t) + 0.16f * Mathf.Sin(Turn * 241f * t)) * (0.85f + 0.15f * Mathf.Sin(Turn * 3f * t))
+                       + 0.35f * Mathf.Sin(Turn * 1800f * tick) * Mathf.Exp(-tick * 120f);
+            }
+            return Level(s, 0.5f);
+        }
 
         static AudioClip Get(ref AudioClip clip, string name, Func<float[]> make)
         {

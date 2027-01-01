@@ -67,6 +67,7 @@ namespace LilYpsi.World
             lookAt = Time.unscaledTime + LookAgain;
             lamps.Clear();
             foreach (SceneryDrawer s in scenery) if (s != null) s.FindLamps(focus, Farthest, lamps);
+            foreach (NightLamp l in NightLamp.all) if ((l.transform.position - focus).sqrMagnitude < Farthest * Farthest) lamps.Add((l.transform.position, l.Reach));
             lamps.Sort((a, b) => (a.at - focus).sqrMagnitude.CompareTo((b.at - focus).sqrMagnitude));
         }
 

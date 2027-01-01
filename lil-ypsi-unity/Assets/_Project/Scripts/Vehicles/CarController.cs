@@ -57,7 +57,7 @@ namespace LilYpsi.Vehicles
         Rigidbody body;
         Vector3 startPosition;
         Quaternion startRotation;
-        float throttle, steer, steerAngle;
+        float throttle, steer, steerAngle, enginePower = 1f;
         bool brake, parked;
         float slideWay = 1f, settle;
         Vector3 heldVelocity, heldSpin;
@@ -75,6 +75,10 @@ namespace LilYpsi.Vehicles
         /// <summary>Where the car goes when it starts over.</summary>
         public Vector3 StartPosition => startPosition;
         public Quaternion StartRotation => startRotation;
+        /// <summary>1 is a healthy engine. Without gas it is 0, and the car rolls out with its brakes and steering still working.</summary>
+        public float EnginePower { get => enginePower; set => enginePower = Mathf.Clamp01(value); }
+        /// <summary>What the driver asks for, -1 to 1.</summary>
+        public float Throttle => throttle;
         /// <summary>True while the driver is slowing the car with the brakes. Not when parked.</summary>
         public bool Braking => !parked && (brake || ChangingDirection(ForwardSpeed));
 
@@ -186,7 +190,7 @@ namespace LilYpsi.Vehicles
             body.AddTorque(transform.up * Mathf.Clamp((wanted - now) * YawHold, -MostYawPush, MostYawPush), ForceMode.Acceleration);
 
             // With gas, part of the sideways speed becomes speed out of the corner, instead of all of it burning off.
-            if (Sliding || throttle <= 0f || speed < 0f) return;
+            if (Sliding || throttle * enginePower <= 0f || speed < 0f) return;
             float sideways = Mathf.Abs(Vector3.Dot(body.linearVelocity, transform.right));
             body.AddForce(transform.forward * Mathf.Min(sideways * CarryOut, MostCarry), ForceMode.Acceleration);
         }
@@ -229,14 +233,14 @@ namespace LilYpsi.Vehicles
 
         float WheelPush(float wheelSpeed, float speed, float share, float dt)
         {
-            if (Sliding) return SlowDown(wheelSpeed, throttle > 0f ? 0f : SlideDrag, share, dt);
+            if (Sliding) return SlowDown(wheelSpeed, throttle * enginePower > 0f ? 0f : SlideDrag, share, dt);
             if (ChangingDirection(speed)) return SlowDown(wheelSpeed, brakeStrength, share, dt);
             if (brake) return SlowDown(wheelSpeed, handbrakeStrength, share, dt);
-            if (Mathf.Approximately(throttle, 0f)) return SlowDown(wheelSpeed, coastSlowdown, share, dt);
+            if (Mathf.Approximately(throttle * enginePower, 0f)) return SlowDown(wheelSpeed, coastSlowdown, share, dt);
 
             (float limit, float pull) = throttle > 0f ? (topSpeed, acceleration) : (reverseSpeed, reverseAcceleration);
             float held = 1f - cornerLift * Mathf.InverseLerp(3f, 8f, Mathf.Abs(speed)) * Mathf.Clamp01(Mathf.Abs(steerAngle) / Mathf.Max(FullSteerAt(speed), 1f));
-            return throttle * pull * held * share * Torque(Mathf.Abs(speed) / limit);
+            return throttle * enginePower * pull * held * share * Torque(Mathf.Abs(speed) / limit);
         }
 
         // Strongest off the line, full for most of the way, and gone at top speed.

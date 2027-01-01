@@ -13,7 +13,7 @@ namespace LilYpsi.EditorTools
     /// <summary>
     /// Menu: Lil Ypsi > Make The City Map. Reads the finished chunks (and never changes them) and writes one
     /// small file for the GPS and the big map: roads joined at their junctions, water, and names.
-    /// Run it again after slicing, before Place The Yber Stops, and after Place The Crime Spots.
+    /// Run it again after slicing, before Place The Yber Stops, and after Place The Crime Spots and Place The Gas And Diners.
     /// </summary>
     public static class CityMapMaker
     {
@@ -22,7 +22,7 @@ namespace LilYpsi.EditorTools
         // Landmarks the owner asked for by name.
         static readonly CityMap.Place[] Landmarks =
         {
-            At("Water Tower", new(-1218.5f, -58.25f)), At("Roy's Squeeze Inn", new(2033.9f, -84.9f)), At("Chick-Inn", new(613.7f, 853.6f)), At("Signal Tower", new(89f, 9f)),
+            At("Water Tower", new(-1218.5f, -58.25f)), At("Chick-Inn", new(613.7f, 853.6f)), At("Signal Tower", new(89f, 9f)),
             At("Willow Run Airport", new(7300f, -900f)),
         };
 
@@ -33,6 +33,18 @@ namespace LilYpsi.EditorTools
             {
                 Vector3 at = AssetDatabase.LoadAssetAtPath<LilYpsi.Crime.CrimeSpots>(CrimeMaker.SpotsPath).jail.middle;
                 return At("YPD HQ & Jail", new(at.x, at.z), CityMap.PlaceKind.Police);
+            }
+        }
+
+        // Gas, food and the transit center. Each is on the street in front, so the GPS goes to the right side. See TownMaker.
+        static IEnumerable<CityMap.Place> Town
+        {
+            get
+            {
+                var places = AssetDatabase.LoadAssetAtPath<CityPlaces>(TownMaker.PlacesPath);
+                foreach (CityPlaces.Station s in places.stations) yield return At("Lil-Fill", new(s.road.x, s.road.z), CityMap.PlaceKind.Gas);
+                foreach (CityPlaces.Diner d in places.diners) yield return At(d.name, new(d.road.x, d.road.z), CityMap.PlaceKind.Diner);
+                yield return At("Lil-YATA Transit Center", new(places.transit.bay.x, places.transit.bay.z), CityMap.PlaceKind.Transit);
             }
         }
 
@@ -53,7 +65,7 @@ namespace LilYpsi.EditorTools
             List<Piece> pieces = Join(all, map.streets, out List<Node> nodes);
             Contract(map, pieces, nodes);
             MarkIslands(map);
-            map.places = AreaNames.Middles().Select(a => new CityMap.Place { name = a.name, at = a.at, size = a.size }).Concat(Landmarks).Append(Police).ToArray();
+            map.places = AreaNames.Middles().Select(a => new CityMap.Place { name = a.name, at = a.at, size = a.size }).Concat(Landmarks).Append(Police).Concat(Town).ToArray();
             Water(map, chunks);
             map.land = Land(all);
 

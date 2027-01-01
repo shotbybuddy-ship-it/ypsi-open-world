@@ -26,6 +26,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Visual Glow-Up Pass 1 (December 31, 2026):** 24-hour day and night, gritty materials, new cars and trees, film colours per preset, and sound with its own settings
 - [x] **Real Asset Upgrade and YPD fix (December 31, 2026):** free (CC0) car models, photo textures and recorded sounds, cruisers that stay on the road, and chases that get harder per star
 - [x] **Driving overhaul and breakout balance (December 31, 2026):** quick launch, tight steering, strong brakes, instant reverse, a real handbrake slide, and a head start for a jailbreak
+- [x] **Ypsi World & Economy Pass (December 31, 2026):** the "Lil-" names, the Lil-YATA Transit Center, five Lil-Fill gas stations with fuel, gas cans and roadside help, and three diners with energy and sprint boosts
 - [ ] **Next: the roadmap below**, one item at a time, in this order
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
@@ -53,10 +54,10 @@ The numbers are the owner's phases. "Phase 2" means item 2.
   - **Corner GPS minimap** on screen while playing. A tap on it, or M, opens the full map.
   - **Starter Neighborhood Picker on load:** the first thing a player sees once the map has loaded.
   - **The T quick-jump menu is for Admin/Dev mode only.** Normal players must not be able to open it.
-  - **Ypsi Bus Stops:** paid fast travel between neighborhoods, alongside Yber (Phase 3). This is how normal players get around quickly. $5 a ride, $100 starting cash.
+  - **Lil-YATA Bus Stops:** paid fast travel between neighborhoods, alongside Lil-Yber (Phase 3). This is how normal players get around quickly. $5 a ride, $100 starting cash.
 
 **3. Solo-first RP loop.** Everything works alone first, then with real players.
-- "Yber" rideshare/taxi job: AI passengers when solo, real players later. *The solo part is done, see "Yber" below. Real players plug in through `IRideSource`.*
+- "Lil-Yber" rideshare/taxi job: AI passengers when solo, real players later. *The solo part is done, see "Yber" below. Real players plug in through `IRideSource`.*
 - House robberies with dynamic AI police. When human cops clock in, real player cops take over from the AI. *The solo part is done, see "Crime and police" below. Real officers plug in through `IPoliceUnit`.*
 - Jail system: holding cell, countdown timer, bail. *Done, with a breakout and an ankle monitor.*
 
@@ -77,27 +78,29 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 *Our own note, from rule 6: jobs and robberies never name a real address, resident or business. House insides and owners are made up.*
 
 ## Master Roadmap & FiveM RP Design Notes (from the owner, December 31, 2026)
-Ideas for later. **Nothing here is built yet.** One at a time, when the owner asks. The frozen map stays frozen.
+Ideas for later. **Built so far: the names, gas, and food at the three diners (see "Gas, food and the Lil- names").** The rest one at a time, when the owner asks. The frozen map stays frozen.
 
 ### Names: the "Lil-" brand
 Parody names, so nothing carries a real company's name or logo. Own lettering, own colours, never a copied logo.
 
 | In the game | For |
 |---|---|
-| **Lil-Yber** | the rideshare job (called "Yber" on screen now) |
-| **Lil-YATA** or **Lil-Ride** | the city bus (called "Ypsi Bus" now) |
+| **Lil-Yber** | the rideshare job |
+| **Lil-YATA** | the city bus, and the Lil-YATA Transit Center |
 | **Lil-Bomber** | the breakfast place |
-| **Lil-Squeeze** | the squeeze-in burger place (Roy's now has its real name on it) |
-| **Lil-Bill's** | the drive-in |
+| **Lil-Squeeze** | the squeeze-in burger place (it was Roy's Squeeze Inn) |
+| **Lil-Bill's** | the drive-in, "cash only" |
 | **Lil-Fill** | the gas stations |
 
+- **On screen, on signs, on the map and in messages: always the Lil- name.** `YpsiBrandTests` looks through every text for an old one.
+- **In the code and in saved data the old names stay** (`YberJobs`, `BusStops`, "Yber pin", "Roys Squeeze Inn", "Place The Yber Stops", the keys of saved cash and settings). Renaming a saved key would take away what players have.
+
 ### Gas: five Lil-Fill stations
-- One each at Washtenaw, Clark Rd, Ecorse Rd / E Michigan Ave, Grove Rd, and Downtown Central. So one in every corner of town and one in the middle. Pick the exact lots with the owner.
-- A fuel gauge on screen, pumps that cost cash, and a portable gas can for whoever runs dry.
+- Done: one in every corner of town and one in the middle. See "Gas, food and the Lil- names".
 
 ### Real places and honest work
-- **220 Pearl St Transit Center:** the bus driver job starts here.
-- **Bill's Drive-In, Roy's Squeeze Inn, The Bomber:** food jobs and deliveries.
+- **220 Pearl St Transit Center:** the bus driver job starts here. *The place is built, the job is not.*
+- **Lil-Bill's, Lil-Squeeze, Lil-Bomber:** food jobs and deliveries. *You can eat there now, the jobs are not built.*
 - **Depot Town and the Auto Heritage Museum:** the car dealership.
 - **Ypsi Food Co-op**, **Frog Island and Riverside Park** (events, meeting up), **Willow Run Airport** (cargo work).
 - Rule 6 still holds: landmarks may be named because the owner asked, but never show a real person, and never let a crime happen at a named real business.
@@ -115,7 +118,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 3. **Never edit or delete the live web game** (`index.html`, `src/`, `data/`, `assets/`). Unity may read or copy `data/`, never write to it.
 4. **Explain in simple terms.** The owner is not a coder: plain English, exact things to click, and do the work for them where possible.
 5. Do not push to or merge into `main` without asking. That is what publishes the live site.
-6. Streets, building outlines, the river and the railroad are real. Shop names, building fronts, people and traffic are made up. Never imply anything about a real address. **Exception:** landmarks the owner asked for by name (see `LANDMARKS.md`) may show their real name, in our own plain lettering and never a copied logo.
+6. Streets, building outlines, the river and the railroad are real. Shop names, building fronts, people and traffic are made up. Never imply anything about a real address. **Exception:** landmarks the owner asked for by name (see `LANDMARKS.md`) may show their real name, in our own plain lettering and never a copied logo. Businesses get a Lil- name, see above.
 
 ## Unity project (`lil-ypsi-unity/`)
 - **Unity 6.7 LTS, version 6000.7.1f1**, Universal 3D (URP 17.7), new Input System only. Open it with this exact version.
@@ -135,14 +138,15 @@ lil-ypsi-unity/Assets/
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip, handbrake slide. CarLights: brake lights. TouchSteering: gentle steering for thumbs
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
-    Scripts/Jobs/        Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
+    Scripts/Jobs/        Lil-Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots, the siren itself is in PoliceCar
-    Scripts/World/       DayNight (sky, sun, moon), CityLight and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
+    Scripts/Town/        FuelTank, PumpMeter, Energy and Dish (the rules, no 3D), Supplies (gas, cans and energy, and saving them), FuelManager, DinerManager
+    Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
     Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
-    Scripts/Travel/      BusStops: Ypsi Bus and moving the player between neighborhoods
-    Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
+    Scripts/Travel/      BusStops: Lil-YATA and moving the player between neighborhoods
+    Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger
-    Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops (made by the importers)
+    Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops, YpsiTown (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
     Materials/           pictures painted by scripts (fronts, grass, asphalt, landmark surfaces), sky, plain colours
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
@@ -206,14 +210,14 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - `PickerLayout` puts the nine cards in 3, 2 or 1 columns, whichever shows them biggest. The other screens get smaller when the window is smaller than about 700 x 720 (836 x 470 with touch controls, see `TouchLayout`). `YpsiPickerSizeTests` checks 11 window sizes. `RaiseWhenNarrow` lifts the E hint over the minimap.
 
 ### Map and GPS
-- **Lil Ypsi > Make The City Map** (`CityMapMaker`) reads the finished chunks, never changes them, and writes `Data/Ypsi/YpsiCityMap.bytes` (under 200 KB): roads joined at their junctions, water, land and names. **After slicing, run in this order:** Place The Bus Stops, Place The Crime Spots, Make The City Map, Place The Yber Stops, Build The Menus And Minimap.
+- **Lil Ypsi > Make The City Map** (`CityMapMaker`) reads the finished chunks, never changes them, and writes `Data/Ypsi/YpsiCityMap.bytes` (under 200 KB): roads joined at their junctions, water, land and names. **After slicing, run in this order:** Place The Bus Stops, Place The Crime Spots, Place The Gas And Diners, Make The City Map, Place The Yber Stops, Build The Menus And Minimap.
 - **`FullMap`** (M, or a tap on the minimap) pauses like Settings: the car is held and goes on with the same speed. Drag, wheel, pinch or the + and - buttons. A tap puts the purple waypoint there, a tap on the pin takes it away. It only draws what can be seen, and draws again only when an edge would show.
 - **`Gps`** knows two goals: the one of a job (`SetJob`, `ClearJob`) and the waypoint. The newest gets the route. New jobs, police or missions later: call `SetJob` with a colour, and the route, both maps and the turn banner follow.
 - **`RoadGraph`** knows nothing about the scene (use it for police or traffic too). Costs are in metres: wide roads are cheaper, lots dearer, each turn costs a bit, turning around a lot. Highways and ramps are one way, in the direction the data is drawn. Overpasses do not join the freeway below them. A search takes about 2 ms.
-- Landmark names on the map are in `CityMapMaker.Landmarks`. Only add places the owner named. The police shield is our own drawing, not a real badge.
+- Landmark names on the map are in `CityMapMaker.Landmarks`. Only add places the owner named. The police shield is our own drawing, not a real badge. Gas, diners and the transit center come from `YpsiPlaces.asset`; a tap near one of them snaps to it.
 - Tests: `NavigationTests` (a made-up town, no game needed) and `YpsiMapTests`.
 
-### Yber
+### Yber (on screen: Lil-Yber)
 - **Steps** (`YberStage`): OffDuty, Searching, OfferPending, EnRouteToPickup, PassengerOnBoard, Completed, and back to Searching. `YberShift.Allowed` lists every step that exists; anything else is an error. **Riders are only looked for while Searching, so there is never a second offer during a ride. Keep it that way**; `YberRulesTests` checks it.
 - **How it goes:** Y on duty, a request after a few seconds (20 s to answer, F yes, N no), stop inside the yellow light, the passenger walks over and gets in, everything turns green, stop inside the green light, get paid, 5 s rest, then it searches again. N also cancels a ride. Cancelling pays nothing and costs nothing. Y waits until the ride is over.
 - Out of the car during a ride, the ride waits and the card says to get back in.
@@ -225,12 +229,39 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Lil Ypsi > Place The Yber Stops** (`YberMaker`) finds five clear curbs per neighborhood and saves `Data/Ypsi/YpsiRideSpots.asset`. It only reads the map. Run it again after slicing, then **Build The Menus And Minimap**. Riders' names and the spots are made up; the card names the neighborhood and the street, never a house number.
 - The AI passenger is only a picture that walks: no physics, nothing to hit.
 
+### Gas, food and the Lil- names
+- **Lil Ypsi > Place The Gas And Diners** (`TownMaker`) finds free lots beside real streets, builds the `YpsiTown` prefab and saves `Data/Ypsi/YpsiPlaces.asset`. It **only reads** the map chunks. Nothing it builds stands on a road, a tree, a building or another system's spot. **Rebuild Gas, Diners And Screens** runs it together with the map and the menus.
+- The wishes were real addresses, the lots are the closest free ground. Middle of each (x east, z north, metres):
+
+| Place | Near | x, z | Full tank |
+|---|---|---|---|
+| **Lil-Fill** Washtenaw Corridor (northwest) | 2169 Washtenaw Rd | -3135, 277 | $32 |
+| **Lil-Fill** Clark Rd (northeast) | 528 E Clark Rd | 606, 1642 | $24 |
+| **Lil-Fill** Ecorse & E Michigan (east, southeast) | 1396 Ecorse Rd | 2274, -1258 | $20 |
+| **Lil-Fill** S Grove Rd (south) | 2375 S Grove Rd | 3862, -3440 | $28 |
+| **Lil-Fill** Downtown (the middle), Pearl St near Huron St | S Huron St & E Michigan Ave | -325, -410 | $36 |
+| **Lil-Bill's** | 1292 E Michigan Ave | 1992, -148 | |
+| **Lil-Squeeze** | 1315 E Michigan Ave | 2034, -85 | |
+| **Lil-Bomber** | 306 E Michigan Ave | 438, -565 | |
+| **Lil-YATA Transit Center** | 220 Pearl St | -522, -418 | |
+
+- **Fuel** (`FuelTank`, in percent): rolling along costs 0.02 a second, the gas pedal up to 0.05 more, and up to 0.15 on top of that at top speed. Parked, on foot, in a menu: nothing. So about 15 to 40 minutes of normal driving, or 7 to 8 minutes flat out. Messages at 20% and 10%. At 0% the engine coughs for two seconds, then the car rolls out; brakes and steering keep working. `CarController.EnginePower` does that. Only the player's car needs gas, cruisers do not.
+- **Pumps:** stop in a yellow box and hold E. About seven seconds for a whole tank, one dollar at a time, $20 to $36 for a full one. What was paid but not pumped counts the next time (`PumpMeter`).
+- **Gas can:** $25 at any Lil-Fill (G, or E at the kiosk on foot), three fit in the trunk, each one is 30%. G pours one in when the tank is at 70% or less.
+- **Nobody is ever stranded. Keep it that way:** at 0% without a can, E calls Roadside Fuel: $30 for 40%, or 15% for free without the cash, as often as needed. `YpsiStrandedTests` checks it.
+- **Food** (`Dish`): prices, energy, and how long and how much faster the sprint gets. The Bomber Breakfast lasts longest (4 minutes, +25%). Eating twice keeps the best of both, it does not add up. Order on foot at the window, or from the car in front.
+- **Energy** (`Energy`): a minute of sprinting empties it, and then the player only jogs until 20% is back. It never hurts anybody. It is only used on foot.
+- **Saved** together by `Supplies` under `LilYpsi.Supplies`, through `Supplies.Store` (`ISuppliesStore`), just like cash. A player from before there was gas starts with a full tank. Tests use `MemorySuppliesStore`.
+- `NightLamp` is a lamp that hangs somewhere for good. It counts as a streetlight, so headlights and police lights still go first.
+- **The transit center** is a bus stop where you can go anywhere for the same $5, but it is not a place to ride to. Its route board shows the local route numbers (4, 42, 43, 44, 45, 47); they are signs, not bus lines in the game.
+- Tests: `TownRulesTests` (no game needed), `YpsiGasTests`, `YpsiStrandedTests`, `YpsiFoodTests`, `YpsiBrandTests`, and `YpsiTouchTests` for phones.
+
 ### Crime and police
 - **Rob a house:** 36 houses in 12 neighborhoods, amber icons on the full map and an amber light at the door. On foot, hold E (4 to 6.5 s). Jump forces the door: quicker, but louder. Easy, Medium and Tough houses pay $25-36, $34-48, $46-60 in cash and $120-180, $180-260, $260-350 in hot goods; the alarm goes off in 15, 30 or 50% of tries. After a robbery or an alarm that door is shut for 8 minutes. All numbers are in `Burglaries`.
 - **Never save or show a real address, name or house number for a robbery.** `CrimeSpots` holds only a neighborhood, a difficulty and a place. How hard a neighborhood is was made up for the game; on screen say only Easy, Medium and Tough.
 - **Hot goods** are worth nothing until sold at one of two Shady Fences, not while the police are watching. Busted first, and they are gone.
 - **Stars** (`WantedLevel`): 1 for an alarm, 2 for finishing with the alarm on, ramming a cruiser, evading or a breakout, 3 for more trouble after a breakout or a long chase with three offences. While a cruiser sees the player the stars flash and nothing cools down. Out of sight: 14 s for each star. Seen again: it starts over.
-- **Trouble means:** off duty from Yber, no Yber, no bus. R in the car only puts it back where it was a moment ago, or R would be the way out of every chase.
+- **Trouble means:** off duty from Lil-Yber, no Lil-Yber, no bus. R in the car only puts it back where it was a moment ago, or R would be the way out of every chase.
 - **Cruisers** (`PoliceDispatch`, `PoliceCar`): three cars in all, two patrol around the player, one comes per star. They drive on `RoadGraph` with the ordinary `CarController`. A cruiser sees 95 m ahead in a cone and 20 m all around, never through walls. Cars that are far away or stuck are put on another road, only where the player is not looking. So is one whose way to a call is long: a single star cools off after 28 s, so the police must be there sooner (they need 5 to 20 s). The dispatch remembers the last 6 places where a cruiser got stuck, and sends the next one another way.
 - **Harder per star** (`PoliceCar`): on patrol a cruiser drives like the starter car's big brother. At 1, 2 and 3 stars top speed goes 36, 40, 44 m/s, pull 10, 11.5, 13, grip 1.68, 1.71, 1.75, and it brakes later for bends (`PoliceDriver.Nerve`). The player's car has 30, 9 and 1.65, so nobody gets away on a straight road: turn, and get out of sight. A test checks that every star is harder, and another that a scripted driver can shake them off at 1, 2 and 3 stars (about one try in five at 3 stars, hard on purpose).
 - **Out of sight** the police only know the last place (`PoliceDispatch.LastKnown`). A sighting, call or ping moves it; it never follows the player by itself, and in the hunt for a monitor new cruisers come from around that place.
@@ -259,12 +290,12 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 
 - The left half is in Unity quality levels with the same names, made by **Lil Ypsi > Set Up The Graphics Presets** (`QualityMaker`). Run it after **Set Daylight**, because the other two are copies of Balanced. The right half is in `GraphicsPreset.Reaches`. The map must reach at least 100 m past the haze; a test checks it. Looking further waits until the map out there is loaded.
 - **Finish of each preset** (`LookOfPreset`, `Settings/Balanced_Look` and `High_Look`): Balanced has film colours (ACES) and a light glow, High also has dark corners (ambient occlusion), a stronger glow and a vignette. Performance has none of it, no bumps, and half as sharp relief pictures, for phones. Only things brighter than 1 glow: lamps, brake lights, police lights.
-- **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them. Driving: Left and Right pads or the stick (whatever Settings says), Gas, Brake/Reverse, Handbrake. On foot: stick and Jump. E and Y always. Nothing in menus or while loading.
+- **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them. Driving: Left and Right pads or the stick (whatever Settings says), Gas, Brake/Reverse, Handbrake. On foot: stick and Jump. E and Y always, and a gas can button when it is of use. Nothing in menus or while loading.
 - **`SteerPads`** is one area, so a thumb can slide from Left to Right. **`TouchSteering`** makes it gentle: it turns further the longer it is held (0.32 s to full), springs back in 0.14 s, and at speed never turns more than the tyres can hold, so the car does not spin. While the handbrake is held it gives all the steering, for a slide. Keyboard and controller steering do not go through it.
 - The ring of an `OnScreenStick` must have its pivot in the middle. It measures from there; with the pivot in a corner the stick always pulled up and right.
 - Pushing the stick all the way runs. Dragging a finger on the right side looks around (`LookPad`).
 - With touch controls on, the mouse is never caught, so they can be tested on a computer: Settings > Show Touch Controls.
-- `TouchLayout` makes the screens bigger for fingers, and moves the minimap, the turn banner and the Yber card to the top left, away from the thumbs. `BusLayout` uses two columns on a low screen. `YpsiTouchTests` checks on eight screen sizes that nothing is cut off or covers anything else. **Run it after moving anything on the screen.**
+- `TouchLayout` makes the screens bigger for fingers, and moves the minimap, the turn banner, the gauge and the Yber card to the top left, away from the thumbs. `BusLayout` uses two columns on a low screen. `YpsiTouchTests` checks on eight screen sizes that nothing is cut off or covers anything else. **Run it after moving anything on the screen.**
 - The phone's own keyboard is switched off (`TouchDevice.AllowKeyboard`). A chat box later must turn it on while it is open.
 
 ### Buttons and admin mode
@@ -307,17 +338,18 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Lil Ypsi > Dress The Practice Scene** gives the TestDrive blocks fronts, curbs and trees. The original cubes are still there, invisible, as the collision boxes.
 
 ### Diners
-- **Lil Ypsi > Build The Diners** (`DinerMaker`) makes Roy's Squeeze Inn and the Chick-Inn with their lots. `SignLetters` is our own lettering.
-- Both are at their real spots: Roy's at 1315 E Michigan Ave (2.4 m further from the street than the public map says, because street widths are estimates), the Chick-Inn at Holmes Rd and Prospect St.
+- **Lil Ypsi > Build The Diners** (`DinerMaker`) makes Lil-Squeeze (it was Roy's Squeeze Inn) and the Chick-Inn with their lots. `SignLetters` is our own lettering.
+- **Repaint The Diner Signs** changes only the lettering of Lil-Squeeze.
+- Both are at their real spots: Lil-Squeeze at 1315 E Michigan Ave (2.4 m further from the street than the public map says, because street widths are estimates), the Chick-Inn at Holmes Rd and Prospect St.
 
 ### Controls
-- **Driving:** W/S go and reverse, A/D steer, S brakes and goes straight into reverse, Space handbrake (with steering the tail slides around, see "How the car drives"), R start over, E get out (when nearly stopped) or take the bus (in a yellow bay).
+- **Driving:** W/S go and reverse, A/D steer, S brakes and goes straight into reverse, Space handbrake (with steering the tail slides around, see "How the car drives"), R start over, E get out (when nearly stopped) or take the bus (in a yellow bay), hold E to pump gas, E for the menu at a diner, G gas can.
 - **Map:** M opens and closes it (D-pad down on a controller), Esc closes. Click to set or clear the waypoint.
-- **Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
+- **Lil-Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
 - **Crime:** hold E at an amber door to rob it (Jump forces it). E also sells at a fence, pays bail and cuts off the monitor. On a phone it is the round E button.
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
-- **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu.
-- **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline.
+- **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu and a diner's menu.
+- **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline, X gas can.
 - **T (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
 - **Settings and pause:** Esc or the gear, Start on a controller. 1, 2, 3 choose a preset, 4 touch controls, 5 and 6 the steering style, Esc closes.
 - **Touch:** Left and Right pads (or the stick) to steer, Gas, Brake/Reverse, Handbrake; on foot the stick (all the way to run) and Jump. Drag on the right to look, tap the minimap for the map, E and Y buttons.

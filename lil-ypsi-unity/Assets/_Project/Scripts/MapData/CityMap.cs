@@ -12,7 +12,7 @@ namespace LilYpsi.MapData
     public class CityMap
     {
         public enum Kind : byte { Street, Main, Small, Ramp, Highway, Private }
-        public enum PlaceKind : byte { Area, Landmark, Police }
+        public enum PlaceKind : byte { Area, Landmark, Police, Gas, Diner, Transit }
 
         /// <summary>A piece of road from one junction to the next.</summary>
         public class Road

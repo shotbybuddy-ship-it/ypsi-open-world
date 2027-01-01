@@ -5,6 +5,7 @@ using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.MapData;
 using LilYpsi.Streaming;
+using LilYpsi.Town;
 using LilYpsi.UI;
 using LilYpsi.Vehicles;
 using NUnit.Framework;
@@ -38,6 +39,8 @@ namespace LilYpsi.Tests
         protected virtual bool Police => false;
         /// <summary>The trouble with the law from an earlier visit. None, like a first visit.</summary>
         protected virtual ICrimeStore Trouble => new MemoryCrimeStore();
+        /// <summary>Gas, gas cans and energy from an earlier visit. Full, like a first visit.</summary>
+        protected virtual ISuppliesStore Trunk => new MemorySuppliesStore();
         protected ChunkStreamer streamer;
 
         [UnitySetUp]
@@ -54,6 +57,7 @@ namespace LilYpsi.Tests
             foreach (JailManager old in Object.FindObjectsByType<JailManager>(FindObjectsInactive.Include)) old.enabled = false;
             JailManager.Store = Trouble;
             PoliceDispatch.Quiet = !Police;
+            Supplies.Store = Trunk;
             Wallet.Store = Savings; // never the real savings of whoever runs the tests
             GameSettings.Load(Choices, OnPhone); // and never their settings
             yield return SceneManager.LoadSceneAsync(SceneName);

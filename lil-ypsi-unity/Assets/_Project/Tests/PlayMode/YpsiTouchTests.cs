@@ -9,6 +9,7 @@ using LilYpsi.MapData;
 using LilYpsi.People;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
+using LilYpsi.Town;
 using LilYpsi.Travel;
 using LilYpsi.UI;
 using NUnit.Framework;
@@ -269,7 +270,7 @@ namespace LilYpsi.Tests
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () =>
                 {
-                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear" }, $"on foot at {w} x {h}");
+                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge" }, $"on foot at {w} x {h}");
                     Photo($"touch_walk_{w}x{h}", null, w, h);
                 });
         }
@@ -326,7 +327,7 @@ namespace LilYpsi.Tests
             for (float end = Time.time + 12f; jobs.Shift.Stage != YberStage.OfferPending && Time.time < end;) yield return null;
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(YberStage.OfferPending, jobs.Shift.Stage);
-            string[] parts = { "Gas", "Brake", "Handbrake", "E", "Y", "Steering pads", "Minimap", "Turn banner", "Row", "Cash", "Yber duty", "Clock", "Gear", "Yber card" };
+            string[] parts = { "Gas", "Brake", "Handbrake", "E", "Y", "Steering pads", "Minimap", "Turn banner", "Row", "Cash", "Yber duty", "Clock", "Gear", "Yber card", "Gauge" };
             Object.FindAnyObjectByType<Wayfinding.Gps>().SetWaypoint(new Vector2(-600f, -500f));
             yield return new WaitForSeconds(0.3f);
             foreach ((int w, int h) in Phones)
@@ -339,6 +340,68 @@ namespace LilYpsi.Tests
                 });
             Object.FindAnyObjectByType<YberHud>().AcceptButton.onClick.Invoke();
             Assert.AreEqual(YberStage.EnRouteToPickup, jobs.Shift.Stage);
+        }
+
+        /// <summary>A thumb pumps gas, buys a can, pours it and orders food, and nothing of that covers anything.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator GasAndFoodWorkWithThumbs()
+        {
+            var fuel = Object.FindAnyObjectByType<FuelManager>();
+            var wallet = Object.FindAnyObjectByType<Wallet>();
+            CityPlaces.Station s = fuel.City.stations[1];
+            Assert.IsFalse(Touch.GasCan.gameObject.activeSelf, "only when it is of use");
+            Vector3 at = s.middle + Quaternion.Euler(0f, s.facing, 0f) * new Vector3(0f, 0.3f, 2.85f);
+            streamer.Jump(new MapManifest.Spot { x = at.x, y = at.y, z = at.z, facing = s.facing + 90f });
+            yield return MapToLoad();
+            fuel.Tank.Burn(240f, 1f, 45f, 45f);
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual("Pump", Touch.UseWord);
+            string[] driving = { "Gas", "Brake", "Handbrake", "E", "Y", "G", "Steering pads", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge" };
+            Down(Touch.Use);
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(fuel.Pumping);
+            Object.FindAnyObjectByType<Wayfinding.Gps>().SetWaypoint(new Vector2(-600f, -500f));
+            yield return new WaitForSeconds(0.2f);
+            foreach ((int w, int h) in Phones)
+                InWindow(w, h, () => { Apart(driving.Concat(new[] { "Turn banner", "Pump bar" }).ToArray(), $"at the pump at {w} x {h}"); Photo($"pump_phone_{w}x{h}", null, w, h); });
+            Up(Touch.Use);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(fuel.Pumping);
+            int cash = wallet.Cash;
+            Assert.Less(cash, 100);
+            yield return Tap(Touch.GasCan);
+            Assert.AreEqual((1, cash - FuelManager.CanPrice), (fuel.Cans, wallet.Cash));
+            Object.FindAnyObjectByType<GaugeHud>().Button.onClick.Invoke(); // the gauge does the same
+            Assert.AreEqual((2, cash - 2 * FuelManager.CanPrice), (fuel.Cans, wallet.Cash));
+
+            var diners = Object.FindAnyObjectByType<DinerManager>();
+            CityPlaces.Diner d = diners.Diners[2];
+            streamer.Jump(new MapManifest.Spot { x = d.bay.x, y = d.bay.y, z = d.bay.z, facing = d.facing + 90f });
+            yield return MapToLoad();
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual("Eat", Touch.UseWord);
+            yield return Tap(Touch.Use);
+            var menu = Object.FindAnyObjectByType<DinerMenu>();
+            Assert.IsTrue(menu.Open);
+            Assert.IsFalse(Touch.Visible, "no pedals over a menu");
+            foreach ((int w, int h) in Phones.Append((390, 844)))
+                InWindow(w, h, () =>
+                {
+                    string where = $"diner menu at {w} x {h}";
+                    var panel = (RectTransform)menu.Buttons[0].transform.parent;
+                    OnScreen(panel, where);
+                    RectTransform[] rows = menu.Buttons.Select(b => (RectTransform)b.transform).Append((RectTransform)menu.CloseButton.transform).ToArray();
+                    foreach (RectTransform row in rows) Inside(row, panel);
+                    for (int i = 0; i < rows.Length; i++)
+                        for (int j = 0; j < i; j++) Assert.IsFalse(Place(rows[i]).Overlaps(Place(rows[j])), where);
+                    Photo($"food_phone_{w}x{h}", null, w, h);
+                });
+            cash = wallet.Cash;
+            menu.Buttons[1].onClick.Invoke();
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(cash - 3, wallet.Cash);
+            Assert.IsTrue(Touch.Visible && Touch.PedalsVisible);
         }
 
         /// <summary>A thumb robs a house, and nothing about crime covers a button or the map.</summary>
@@ -369,7 +432,7 @@ namespace LilYpsi.Tests
             Assert.Greater(crime.HotGoods, 0);
             Assert.AreEqual(2, wanted.Stars);
             yield return new WaitForSeconds(0.3f);
-            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear" };
+            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge" };
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () => { Apart(always.Concat(new[] { "Wanted stars", "Hot goods", "Crime banner", "Change" }).ToArray(), $"at {w} x {h}"); Photo($"crime_phone_{w}x{h}", null, w, h); });
 

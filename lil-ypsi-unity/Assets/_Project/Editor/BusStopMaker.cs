@@ -69,7 +69,7 @@ namespace LilYpsi.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static GameObject Part(Transform parent, string name, Mesh mesh)
+        internal static GameObject Part(Transform parent, string name, Mesh mesh)
         {
             var part = new GameObject(name) { isStatic = true, layer = ChunkStreamer.Layer };
             part.transform.SetParent(parent, false);
@@ -180,7 +180,7 @@ namespace LilYpsi.EditorTools
 
         // ---- The stop itself. The street is at +z, the floor is y 0. ----
 
-        static Mesh Solid()
+        internal static Mesh Solid()
         {
             var shape = new SolidShape();
             Colour(Paint.Gray);
@@ -196,7 +196,7 @@ namespace LilYpsi.EditorTools
             shape.Box(new Vector3(0f, 2.46f, -0.2f), new Vector3(3.5f, 0.12f, 1.6f));
             shape.Box(new Vector3(0f, 2.44f, 0.6f), new Vector3(3.5f, 0.34f, 0.06f));
             Colour(Paint.White);
-            SignLetters.Write(shape, "YPSI BUS", new Vector3(0f, 2.44f, 0.64f), 0.2f, 0.035f, Quaternion.Euler(0f, 180f, 0f));
+            SignLetters.Write(shape, "LIL-YATA", new Vector3(0f, 2.44f, 0.64f), 0.2f, 0.035f, Quaternion.Euler(0f, 180f, 0f));
             Colour(Paint.Brown);
             shape.Box(new Vector3(-0.2f, 0.46f, -0.52f), new Vector3(2.1f, 0.06f, 0.4f));
             shape.Box(new Vector3(-0.2f, 0.78f, -0.74f), new Vector3(2.1f, 0.3f, 0.05f));
@@ -208,7 +208,7 @@ namespace LilYpsi.EditorTools
         }
 
         // A tall blue sign, read from both ways along the street.
-        static Mesh Sign()
+        internal static Mesh Sign()
         {
             var shape = new SolidShape();
             var foot = new Vector3(-1.95f, 0f, 0.72f);
@@ -223,7 +223,7 @@ namespace LilYpsi.EditorTools
                 Vector3 face = foot + new Vector3(side * 0.045f, 0f, 0f);
                 Quaternion turn = Quaternion.Euler(0f, side * -90f, 0f);
                 shape.colour = LandmarkSheet.At(Paint.Yellow);
-                SignLetters.Write(shape, "YPSI", face + Vector3.up * 3.47f, 0.2f, 0.035f, turn);
+                SignLetters.Write(shape, "LIL-YATA", face + Vector3.up * 3.47f, 0.15f, 0.028f, turn);
                 shape.colour = LandmarkSheet.At(Paint.White);
                 SignLetters.Write(shape, "BUS", face + Vector3.up * 3.05f, 0.4f, 0.075f, turn);
             }
@@ -231,7 +231,7 @@ namespace LilYpsi.EditorTools
         }
 
         // A yellow box on the road where cars pull up. It follows the road's height.
-        static Mesh Bay(Chunks map, CityHubs.Hub hub)
+        internal static Mesh Bay(Chunks map, CityHubs.Hub hub)
         {
             var shape = new SolidShape { colour = LandmarkSheet.At(Paint.Yellow) };
             Vector2 middle = new(hub.bay.x, hub.bay.z), along = new(Mathf.Sin(hub.carFacing * Mathf.Deg2Rad), Mathf.Cos(hub.carFacing * Mathf.Deg2Rad)), right = new(along.y, -along.x);

@@ -79,7 +79,7 @@ namespace LilYpsi.Jobs
         public void Switch()
         {
             if (Controls.InMenu) return;
-            if (Blocked) { Said?.Invoke("Yber: not with the YPD after you", false); return; }
+            if (Blocked) { Said?.Invoke("Lil-Yber: not with the YPD after you", false); return; }
             if (Shift.Busy) { Said?.Invoke("Finish this ride first, or cancel it (N)", false); return; }
             if (!CanSwitch) return;
             if (Shift.OnDuty) Shift.GoOffDuty(); else Shift.GoOnDuty();

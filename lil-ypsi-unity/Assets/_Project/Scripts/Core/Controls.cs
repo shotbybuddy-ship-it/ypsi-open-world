@@ -22,14 +22,16 @@ namespace LilYpsi.Core
         public static readonly InputAction Turn = Axis("Turn", "a", "d", "leftArrow", "rightArrow", "leftStick/left", "leftStick/right");
         public static readonly InputAction Run = Button(play, "Run", "<Keyboard>/shift", "<Gamepad>/rightShoulder");
         public static readonly InputAction Jump = Button(play, "Jump", "<Keyboard>/space", "<Gamepad>/buttonSouth");
-        /// <summary>E: get in, get out, take the bus.</summary>
+        /// <summary>E: get in, get out, take the bus, pump gas, order food.</summary>
         public static readonly InputAction Use = Button(play, "Use", "<Keyboard>/e", "<Gamepad>/buttonNorth");
         public static readonly InputAction StartOver = Button(play, "Start over", "<Keyboard>/r", "<Gamepad>/select");
-        /// <summary>Y: go on and off duty as a Yber driver.</summary>
+        /// <summary>Y: go on and off duty as a Lil-Yber driver.</summary>
         public static readonly InputAction Yber = Button(play, "Yber", "<Keyboard>/y", "<Gamepad>/dpad/up");
         public static readonly InputAction AcceptRide = Button(play, "Accept ride", "<Keyboard>/f", "<Gamepad>/dpad/right");
         /// <summary>N: no to an offer, or cancel the ride. Far from the driving keys on purpose.</summary>
         public static readonly InputAction RefuseRide = Button(play, "Refuse ride", "<Keyboard>/n", "<Gamepad>/dpad/left");
+        /// <summary>G: buys a gas can at a station, and pours one in when the tank is low.</summary>
+        public static readonly InputAction GasCan = Button(play, "Gas can", "<Keyboard>/g", "<Gamepad>/buttonWest");
         /// <summary>Looking around with a stick. The mouse has its own rules, see MouseLook.</summary>
         public static readonly InputAction Look = play.AddAction("Look", InputActionType.Value, "<Gamepad>/rightStick");
         // Pushing the stick on the screen all the way runs. A phone has no Shift. Not for a real controller, that has a button.
@@ -54,7 +56,7 @@ namespace LilYpsi.Core
         static Vector2 dragged;
 
         /// <summary>What the buttons on the screen press (see TouchControls). To the game they are a controller.</summary>
-        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchSteer = "<Gamepad>/leftStick/x", TouchJump = "<Gamepad>/buttonSouth", TouchHandbrake = "<Gamepad>/buttonSouth", TouchYber = "<Gamepad>/dpad/up";
+        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchSteer = "<Gamepad>/leftStick/x", TouchJump = "<Gamepad>/buttonSouth", TouchHandbrake = "<Gamepad>/buttonSouth", TouchYber = "<Gamepad>/dpad/up", TouchGasCan = "<Gamepad>/buttonWest";
 
         public static bool Running => Run.IsPressed() || push.ReadValue<float>() > 0.9f;
 

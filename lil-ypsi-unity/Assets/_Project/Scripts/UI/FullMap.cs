@@ -37,10 +37,10 @@ namespace LilYpsi.UI
         [SerializeField] Image jobPin, waypointPin;
         [Tooltip("Copied for every name, landmark and bus stop.")]
         [SerializeField] Text areaName, streetName;
-        [SerializeField] RectTransform landmark, police, stop;
+        [SerializeField] RectTransform landmark, police, stop, gas, diner, transit;
         [SerializeField] Text status;
 
-        const float StartZoom = 0.16f, Closest = 1.4f, Step = 1.6f, PinReach = 26f, RouteWide = 7f, Spare = 0.35f;
+        const float StartZoom = 0.16f, Nearest = 1.4f, Step = 1.6f, PinReach = 26f, RouteWide = 7f, Spare = 0.35f;
         const int StreetNames = 26;
 
         class Label { public Text text; public CityMap.Place place; public Vector2 size, above; }
@@ -62,8 +62,8 @@ namespace LilYpsi.UI
         public Image JobPin => jobPin;
         public Image WaypointPin => waypointPin;
         public string Status => status.text;
-        /// <summary>Other places that a tap snaps to, such as a fence. See CrimeMarks.</summary>
-        public System.Func<Vector2, float, Vector2?> Snap { get; set; }
+        /// <summary>More places that a tap snaps to, such as a fence. See CrimeMarks. Gas, diners and the transit center always do.</summary>
+        public List<System.Func<Vector2, float, Vector2?>> Snaps { get; } = new();
         /// <summary>The names of areas that are shown now.</summary>
         public IEnumerable<string> AreaNames => areas.Where(a => a.text.gameObject.activeSelf).Select(a => a.text.text);
         public IEnumerable<string> StreetNamesShown => names.Where(n => n.text.gameObject.activeSelf).Select(n => n.text.text);
@@ -124,13 +124,30 @@ namespace LilYpsi.UI
             }
         }
 
-        void GoTo(float zoom) => (zoomGoal, around) = (Mathf.Clamp(zoom, Smallest, Closest), Vector2.zero);
+        void GoTo(float zoom) => (zoomGoal, around) = (Mathf.Clamp(zoom, Smallest, Nearest), Vector2.zero);
 
         /// <summary>A tap on the map: a new waypoint, or away with the one that is there.</summary>
         public void Tap(Vector2 spot)
         {
-            if (gps.Waypoint is Vector2 old && Vector2.Distance(old, spot) * Zoom < PinReach) gps.ClearWaypoint();
-            else if (map.land.Any(l => l.Contains(spot))) gps.SetWaypoint(Snap?.Invoke(spot, PinReach / Zoom) ?? spot);
+            Vector2? place = Closest(spot, PinReach / Zoom);
+            // Two diners are neighbors: the one that is closer to the finger counts, not the pin on the other.
+            if (gps.Waypoint is Vector2 old && Vector2.Distance(old, spot) * Zoom < PinReach && (place is not Vector2 other || Vector2.Distance(old, spot) <= Vector2.Distance(other, spot) + 1f)) gps.ClearWaypoint();
+            else if (map.land.Any(l => l.Contains(spot))) gps.SetWaypoint(place ?? spot);
+        }
+
+        // The closest place to a tap that has an icon of its own, so the route goes right there.
+        Vector2? Closest(Vector2 spot, float reach)
+        {
+            Vector2? best = null;
+            foreach (CityMap.Place place in map.places) if (place.kind >= CityMap.PlaceKind.Gas) Try(place.at);
+            foreach (System.Func<Vector2, float, Vector2?> snap in Snaps) Try(snap(spot, reach));
+            return best;
+
+            void Try(Vector2? at)
+            {
+                if (at is not Vector2 there || Vector2.Distance(there, spot) >= reach) return;
+                (best, reach) = (there, Vector2.Distance(there, spot));
+            }
         }
 
         // From pixels to units of this screen, from the middle.
@@ -144,7 +161,7 @@ namespace LilYpsi.UI
         // The spot under the fingers stays there.
         void ZoomTo(float zoom, Vector2 fixedSpot)
         {
-            zoom = Mathf.Clamp(zoom, Smallest, Closest);
+            zoom = Mathf.Clamp(zoom, Smallest, Nearest);
             Middle += fixedSpot / Zoom - fixedSpot / zoom;
             Zoom = zoom;
         }
@@ -170,7 +187,7 @@ namespace LilYpsi.UI
                 }
                 else
                 {
-                    RectTransform icon = Copy(place.kind == CityMap.PlaceKind.Police ? police : landmark);
+                    RectTransform icon = Copy(place.kind switch { CityMap.PlaceKind.Police => police, CityMap.PlaceKind.Gas => gas, CityMap.PlaceKind.Diner => diner, CityMap.PlaceKind.Transit => transit, _ => landmark });
                     icon.GetComponentInChildren<Text>().text = place.name;
                     icons.Add((icon, place.at));
                 }

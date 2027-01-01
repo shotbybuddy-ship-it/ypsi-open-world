@@ -6,7 +6,7 @@ One landmark at a time: build it, test it, tick it off. Models are made by scrip
 
 | # | Landmark | Status | Where in the game |
 |---|---|---|---|
-| 1 | Roy's Squeeze Inn | ✅ | Real spot, 1315 E Michigan Ave at Burbank Ave, turned to face the street |
+| 1 | Lil-Squeeze (was Roy's Squeeze Inn) | ✅ | Real spot, 1315 E Michigan Ave at Burbank Ave, turned to face the street |
 | 2 | The Chicken (Chick-Inn Drive-In) | ✅ | Real spot, by Holmes Rd at the north end of Prospect St. Holmes Rd is on the map now, so the lot moved about 10 m to sit beside it |
 | 3 | Ypsilanti Water Tower (1890) | 🟡 | Real spot, on the grass island between W Cross St, Washtenaw Ave and N Summit St. Shape comes from the web game, plain colours |
 | 4 | Depot Town | 🟡 | Real streets and building outlines, made-up fronts. Signal Tower is in |
@@ -15,7 +15,8 @@ One landmark at a time: build it, test it, tick it off. Models are made by scrip
 | 7 | Riverside Park | ⬜ | Real spot, south of Cross St by the river. Only grass and river so far |
 | 8 | WEMU radio sign (89.1 FM) | ⬜ | Location to confirm. The description we have is cut off |
 
-## 1. Roy's Squeeze Inn ✅
+## 1. Lil-Squeeze (was Roy's Squeeze Inn) ✅
+- [x] New "Lil-" name on its signs (December 31, 2026). You can order food here
 **Model**
 - [x] Low mid-century diner shell with its real rounded front
 - [x] Flat overhanging canopy

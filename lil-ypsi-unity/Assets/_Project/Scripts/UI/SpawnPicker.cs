@@ -40,7 +40,7 @@ namespace LilYpsi.UI
             // Nobody drives off before picking, not even while the map is still loading.
             Controls.SetMenu(this, Waiting);
             CityClock.Held = view.Showcase = Waiting;
-            if (wallet.Returning) start.text = $"Welcome back! You have ${wallet.Cash:N0} and your old beater car. Drive for Yber (Y) to earn more.";
+            if (wallet.Returning) start.text = $"Welcome back! You have ${wallet.Cash:N0} and your old beater car. Drive for Lil-Yber (Y) to earn more.";
             CrimeRecord trouble = JailManager.Store.Load();
             if (trouble.custody == (int)Custody.Jailed) start.text = "You are still locked up at the YPD. Pick any neighborhood to go back to your cell.";
             else if (trouble.custody == (int)Custody.OnTheRun) start.text = "You still wear an ankle monitor. The YPD will find you wherever you start.";

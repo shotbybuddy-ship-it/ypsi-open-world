@@ -36,6 +36,22 @@ namespace LilYpsi.EditorTools
         /// <summary>True on or close to a diner's lot, where no trees or lamps should go.</summary>
         public static bool NeedsRoom(Vector2 p) => Close(RoysLot, Roys + Turn(p - RoysReal, -RoysTurn)) || Close(ChickLot, p);
 
+        /// <summary>New lettering on the signs of the burger place. Its building, its lot and everything solid stay as they are.</summary>
+        [MenuItem("Lil Ypsi/Repaint The Diner Signs")]
+        public static void RepaintSigns()
+        {
+            Mesh old = AssetDatabase.LoadAllAssetsAtPath(MeshPath).OfType<Mesh>().First(m => m.name == "Roys Squeeze Inn Signs");
+            SolidShape body = new(), signs = new();
+            BuildRoys(body, signs);
+            EditorUtility.CopySerialized(signs.ToMesh(old.name), old);
+            EditorUtility.SetDirty(old);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>A spot beside the burger place as it stands on the map. South, to the street, is -z.</summary>
+        internal static Vector2 AtSqueeze(float x, float z) => RoysReal + Turn(new Vector2(x, z), RoysTurn);
+        internal const float SqueezeTurn = RoysTurn;
+
         static bool Close(Rect lot, Vector2 p) => new Rect(lot.min - Vector2.one * 4.5f, lot.size + Vector2.one * 9f).Contains(p);
 
         static Vector2 Turn(Vector2 p, float degrees) => Quaternion.Euler(0f, 0f, degrees) * p;
@@ -165,8 +181,8 @@ namespace LilYpsi.EditorTools
                 body.Tube(new Vector3(x, roof - 0.1f, -4.6f), new Vector3(x, 6.35f, -4.6f), 0.07f, 0.07f, 6);
                 body.Tube(new Vector3(x, 5.6f, -4.6f), new Vector3(x, roof, -2.9f), 0.05f, 0.05f, 6);
             }
-            Sign(signs, new Vector3(0f, 5.62f, -4.75f), 4.4f, 1.4f, Paint.Red, "ROY'S", 0.9f, 0.13f, Paint.WarmWhite, Paint.Yellow, South);
-            Sign(signs, new Vector3(0f, 4.5f, -4.75f), 4.4f, 0.65f, Paint.White, "SQUEEZE INN", 0.36f, 0.06f, Paint.Red, null, South);
+            Sign(signs, new Vector3(0f, 5.62f, -4.75f), 4.4f, 1.4f, Paint.Red, "LIL-", 0.9f, 0.13f, Paint.WarmWhite, Paint.Yellow, South);
+            Sign(signs, new Vector3(0f, 4.5f, -4.75f), 4.4f, 0.65f, Paint.White, "SQUEEZE", 0.4f, 0.065f, Paint.Red, null, South);
 
             // Pole sign by the street, facing traffic both ways.
             const float px = 24.5f, pz = -17.2f;
@@ -175,8 +191,8 @@ namespace LilYpsi.EditorTools
             foreach (Quaternion way in new[] { West, East })
             {
                 Vector3 o = way * Vector3.back * 0.14f + new Vector3(px, 0f, pz);
-                Sign(signs, o + Vector3.up * 6.2f, 3.6f, 1.4f, Paint.Red, "ROY'S", 0.85f, 0.12f, Paint.WarmWhite, Paint.Yellow, way);
-                Sign(signs, o + Vector3.up * 5.1f, 3.6f, 0.6f, Paint.White, "SQUEEZE INN", 0.31f, 0.055f, Paint.Red, null, way);
+                Sign(signs, o + Vector3.up * 6.2f, 3.6f, 1.4f, Paint.Red, "LIL-", 0.85f, 0.12f, Paint.WarmWhite, Paint.Yellow, way);
+                Sign(signs, o + Vector3.up * 5.1f, 3.6f, 0.6f, Paint.White, "SQUEEZE", 0.36f, 0.055f, Paint.Red, null, way);
                 Sign(signs, o + Vector3.up * 4.4f, 3.6f, 0.6f, Paint.Yellow, "CURB SERVICE", 0.29f, 0.05f, Paint.Black, null, way);
             }
         }
@@ -344,12 +360,12 @@ namespace LilYpsi.EditorTools
 
         // ---------------------------------------------------------------- building blocks
 
-        static List<Vector2> Box(float left, float front, float right, float back) => new() { new(left, front), new(right, front), new(right, back), new(left, back) };
+        internal static List<Vector2> Box(float left, float front, float right, float back) => new() { new(left, front), new(right, front), new(right, back), new(left, back) };
 
         static List<Vector2> Closed(List<Vector2> line) => line.Append(line[0]).ToList();
 
         /// <summary>A textured wall along a line, cut into panels so the picture keeps its size.</summary>
-        static void Wall(SolidShape shape, List<Vector2> line, float low, float high, Tile tile, float panel, Vector2 inside)
+        internal static void Wall(SolidShape shape, List<Vector2> line, float low, float high, Tile tile, float panel, Vector2 inside)
         {
             Rect picture = LandmarkSheet.At(tile);
             int rows = Mathf.Max(1, Mathf.RoundToInt((high - low) / panel));
@@ -398,7 +414,7 @@ namespace LilYpsi.EditorTools
         }
 
         /// <summary>A flat block with any outline. Sides are painted, or textured if a tile is given.</summary>
-        static void Slab(SolidShape shape, List<Vector2> outline, float low, float high, Tile? sides, Paint paint, Paint? under = null, Tile? top = null)
+        internal static void Slab(SolidShape shape, List<Vector2> outline, float low, float high, Tile? sides, Paint paint, Paint? under = null, Tile? top = null)
         {
             Vector2 middle = outline.Aggregate((a, b) => a + b) / outline.Count;
             if (sides is Tile tile) Wall(shape, Closed(outline), low, high, tile, 2f, middle);
@@ -413,20 +429,20 @@ namespace LilYpsi.EditorTools
             shape.Flat(new List<Vector2>(outline), p => new Vector3(p.x, high, p.y), Vector3.up);
         }
 
-        static void Block(SolidShape shape, Vector3 centre, Vector3 size, Tile tile)
+        internal static void Block(SolidShape shape, Vector3 centre, Vector3 size, Tile tile)
         {
             shape.colour = LandmarkSheet.At(tile).center;
             shape.Box(centre, size);
         }
 
         /// <summary>A flat picture on a wall. <paramref name="foot"/> is the middle of its bottom edge.</summary>
-        static void Panel(SolidShape shape, Vector3 foot, float width, float height, Tile tile, Quaternion turn)
+        internal static void Panel(SolidShape shape, Vector3 foot, float width, float height, Tile tile, Quaternion turn)
         {
             Vector3 side = turn * Vector3.right * (width / 2f), up = Vector3.up * height;
             shape.Quad(foot - side, foot - side + up, foot + side + up, foot + side, turn * Vector3.back, LandmarkSheet.At(tile));
         }
 
-        static void Sign(SolidShape signs, Vector3 centre, float width, float height, Paint board, string text, float letters, float thick, Paint ink, Paint? tubes, Quaternion turn)
+        internal static void Sign(SolidShape signs, Vector3 centre, float width, float height, Paint board, string text, float letters, float thick, Paint ink, Paint? tubes, Quaternion turn)
         {
             const float deep = 0.24f;
             signs.colour = LandmarkSheet.At(board);

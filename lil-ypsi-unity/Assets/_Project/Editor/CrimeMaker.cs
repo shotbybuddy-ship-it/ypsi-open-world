@@ -55,7 +55,7 @@ namespace LilYpsi.EditorTools
 
         static Vector2 Flat(Vector3 p) => new(p.x, p.z);
 
-        class Around
+        internal class Around
         {
             public readonly BusStopMaker.Chunks map;
             public readonly Piece[] roads, walks;
@@ -71,6 +71,19 @@ namespace LilYpsi.EditorTools
                 buildings = all.SelectMany(c => c.buildings).ToArray();
                 trees = all.SelectMany(c => c.scenery).Select(s => new Vector2(s.position.x, s.position.z)).ToArray();
             }
+
+            Around(Around all, Vector2 at, float within)
+            {
+                bool Close(Piece p) => BusStopMaker.Away(p, at) < within + p.width;
+                map = all.map;
+                roads = all.roads.Where(Close).ToArray();
+                walks = all.walks.Where(Close).ToArray();
+                buildings = all.buildings.Where(b => b.outline.Any(o => Vector2.Distance(o, at) < within + 40f)).ToArray();
+                trees = all.trees.Where(t => Vector2.Distance(t, at) < within).ToArray();
+            }
+
+            /// <summary>Only what is close to a spot, to look at it often.</summary>
+            public Around Only(Vector2 at, float within) => new(this, at, within);
 
             public string Street(Piece p) => map.manifest.streets[p.street];
             public bool OnRoad(Vector2 p, float room) => roads.Any(r => BusStopMaker.Away(r, p) < r.width / 2f + room);

@@ -51,7 +51,7 @@ namespace LilYpsi.UI
                 ShowSpots = !ShowSpots;
                 filterWords.text = ShowSpots ? "Crime spots: On" : "Crime spots: Off";
             });
-            full.Snap = SnapTo;
+            full.Snaps.Add(SnapTo);
         }
 
         static RectTransform Copy(RectTransform from)

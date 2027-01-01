@@ -9,12 +9,14 @@ using UnityEngine;
 namespace LilYpsi.Travel
 {
     /// <summary>
-    /// Ypsi Bus: walk or pull up to a stop, press E, pay the fare and go to another neighborhood. A driver
+    /// Lil-YATA, the city bus: walk or pull up to a stop, press E, pay the fare and go to another neighborhood. A driver
     /// brings the car along. On foot you get off at the stop and your car waits just down the street.
     /// </summary>
     public class BusStops : MonoBehaviour
     {
         [SerializeField] CityHubs city;
+        [Tooltip("For the transit center, a stop of its own.")]
+        [SerializeField] CityPlaces places;
         [SerializeField] ChunkStreamer streamer;
         [SerializeField] GetInAndOut player;
         [SerializeField] Wallet wallet;
@@ -32,10 +34,12 @@ namespace LilYpsi.Travel
         public CityHubs.Hub[] Hubs => city.hubs;
         public int Fare => fare;
         public Wallet Wallet => wallet;
+        /// <summary>220 Pearl St. You get on here for every neighborhood. It is not on the list of places to go to.</summary>
+        public CityHubs.Hub Center => places.transit;
         /// <summary>The stop the player is at, or null.</summary>
         public CityHubs.Hub Here { get; private set; }
 
-        void Awake() => offer = new GetInAndOut.Offer { words = $"E  Ypsi Bus   ${fare}", word = "Bus", accept = () => menu.Show(this) };
+        void Awake() => offer = new GetInAndOut.Offer { words = $"E  Lil-YATA   ${fare}", word = "Bus", accept = () => menu.Show(this) };
 
         void Update()
         {
@@ -46,13 +50,15 @@ namespace LilYpsi.Travel
 
         CityHubs.Hub StopNear(Vector3 at, bool walking)
         {
-            foreach (CityHubs.Hub hub in city.hubs)
+            foreach (CityHubs.Hub hub in city.hubs) if (Near(hub)) return hub;
+            return Near(Center) ? Center : null;
+
+            bool Near(CityHubs.Hub hub)
             {
                 Vector3 away = (walking ? hub.stop : hub.bay) - at;
                 float reach = walking ? walkReach : carReach;
-                if (Mathf.Abs(away.y) < OtherLevel && away.x * away.x + away.z * away.z < reach * reach) return hub;
+                return Mathf.Abs(away.y) < OtherLevel && away.x * away.x + away.z * away.z < reach * reach;
             }
-            return null;
         }
 
         /// <summary>Pays and goes. False, and nothing happens, without a stop or enough cash.</summary>
