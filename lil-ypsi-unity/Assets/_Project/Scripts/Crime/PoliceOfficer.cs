@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LilYpsi.Combat;
 using LilYpsi.People;
 using LilYpsi.Streaming;
 using LilYpsi.Wayfinding;
@@ -10,9 +11,10 @@ namespace LilYpsi.Crime
     /// The officer of a cruiser, on foot. Steps out on the driver's side, runs after the player, and makes the arrest by
     /// staying close to them. Around houses the officer follows the way the player went. When the call is over, or the
     /// player drives off, the officer walks back to the car. It walks with the same WalkingPerson as the player, so the
-    /// feet stay on the ground and stop at the same walls.
+    /// feet stay on the ground and stop at the same walls. When the player has a pistol, officers keep their distance and shoot:
+    /// they stand still, take aim long enough to be seen, and fire. Between shots SWAT moves in from the side.
     /// </summary>
-    public class PoliceOfficer : MonoBehaviour, IPoliceUnit
+    public class PoliceOfficer : MonoBehaviour, IPoliceUnit, ITarget
     {
         public enum Duty { Inside, Chasing, Searching, Returning }
 
@@ -21,6 +23,12 @@ namespace LilYpsi.Crime
         /// <summary>Metres per second at 1, 2 and 3 stars. The player runs 6, and faster after a good meal.</summary>
         public static readonly float[] Speeds = { 5.7f, 5.7f, 6f, 6.3f };
         const float StopAt = 1.25f, ArmedFrom = 9f, LookEvery = 0.12f, Remember = 5f, SearchFor = 22f, SearchReach = 14f, GiveUpReturning = 14f, TrailStep = 1.2f, Radius = 0.3f;
+
+        /// <summary>How much a patrol officer and SWAT can take. A bullet is 25, and the three punches together 49.</summary>
+        public const float Tough = 60f, SwatTough = 150f;
+        /// <summary>Seconds an officer takes aim, in which the player can see it and move.</summary>
+        public const float AimTime = 0.95f, SwatAimTime = 0.7f;
+        const float Gunfight = 32f, Settled = 0.16f, OnTheGround = 7f, BurstGap = 0.17f, Hurts = 9f, SwatHurts = 8f;
 
         readonly List<Vector3> trail = new();
         readonly RaycastHit[] hits = new RaycastHit[16];
@@ -31,7 +39,9 @@ namespace LilYpsi.Crime
         PoliceCar car;
         Vector3 goal, searchAt, still;
         float lookAt, seenAt, dutyAt, stillFor, sideUntil, aroundUntil, nextSearch;
-        int side = 1;
+        int side = 1, burst;
+        float stunnedUntil, downAt, rest, aimed, nextShot;
+        Vector3 aimAt;
 
         public string Name { get; private set; }
         public bool IsPlayer => false;
@@ -39,9 +49,17 @@ namespace LilYpsi.Crime
         public Vector3 Position => transform.position;
         public Vector3 Forward => transform.forward;
         public bool SeesSuspect { get; private set; }
-        public bool Responding => Now is Duty.Chasing or Duty.Searching;
+        public bool Responding => !Downed && Now is Duty.Chasing or Duty.Searching;
         public Duty Now { get; private set; }
         public PersonBody Body => body;
+        public Health Health { get; private set; } = new(Tough);
+        public bool Downed => Health.Down;
+        /// <summary>Just hit: cannot run, shoot or make an arrest.</summary>
+        public bool Stunned => Downed || Time.time < stunnedUntil;
+        public Vector3 Feet => transform.position;
+        public float Tall => body != null ? body.Height : 1.78f;
+        public bool CanBeHit => OnDuty && !Downed;
+        bool IsSwat => body.Uniform == PersonBody.Swat;
         public WalkingPerson Person => person;
         /// <summary>Seconds since the officer stepped out.</summary>
         public float Out { get; private set; }
@@ -67,6 +85,10 @@ namespace LilYpsi.Crime
             gameObject.SetActive(true);
             if (body == null) body = PersonBody.MakeOfficer(transform, uniform, person); else body.WearUniform(uniform);
             person.MoveTo(feet, yaw);
+            Health = new Health(uniform == PersonBody.Swat ? SwatTough : Tough);
+            body.Down = body.Fighting = false;
+            (stunnedUntil, rest, aimed, burst) = (0f, Random.Range(0.1f, 0.5f), 0f, 0);
+            Targets.Add(this);
             dispatch.PassThroughPlayersCar(shape);
             trail.Clear();
             (Out, stillFor, lookAt, nextSearch, SeesSuspect) = (0f, 0f, 0f, 0f, false);
@@ -82,8 +104,10 @@ namespace LilYpsi.Crime
             gameObject.SetActive(false);
         }
 
+        void OnDisable() => Targets.Remove(this);
+
         /// <summary>Back to the car.</summary>
-        internal void Recall() { if (OnDuty && Now != Duty.Returning) Go(Duty.Returning); }
+        internal void Recall() { if (OnDuty && !Downed && Now != Duty.Returning) Go(Duty.Returning); }
 
         /// <summary>The search is over and nobody was found.</summary>
         internal bool GaveUp => Now == Duty.Searching && Time.time - dutyAt > SearchFor;
@@ -106,9 +130,32 @@ namespace LilYpsi.Crime
             if (body != null && body.Rig != null) body.Rig.animator.speed = on ? 0f : 1f;
         }
 
+        /// <summary>Punched or shot by the player.</summary>
+        public void Take(HitKind kind, Vector3 way, float strength)
+        {
+            if (!CanBeHit) return;
+            Health.Damage(Hits.Damage(kind) * strength);
+            person.Push(way * (Hits.Push(kind) * (IsSwat ? 0.6f : 1f)));
+            body.Flinch(way, kind == HitKind.Elbow ? 1.4f : 1f);
+            stunnedUntil = Time.time + Hits.Stagger(kind) * (IsSwat ? 0.6f : 1f);
+            (aimed, burst) = (0f, 0);
+            if (Downed)
+            {
+                (downAt, SeesSuspect, body.Down, body.Armed) = (Time.time, false, true, false);
+                person.SetInput(0f, 0f, false, false);
+            }
+            dispatch.Hit(this, kind);
+        }
+
         internal void Think(float dt, Suspect suspect)
         {
             Out += dt;
+            if (Stunned)
+            {
+                if (!Downed) body.Armed = false;
+                person.SetInput(0f, 0f, false, false);
+                return;
+            }
             if (Time.time >= lookAt)
             {
                 lookAt = Time.time + LookEvery;
@@ -117,7 +164,10 @@ namespace LilYpsi.Crime
             Vector3 here = transform.position;
             bool busy = Now != Duty.Returning;
             float gap = Vector3.Distance(here, suspect.position);
-            bool has = busy && SeesSuspect && gap < StopAt + (stillFor > 0f ? 0.35f : 0f);
+            bool fights = busy && SeesSuspect && dispatch.Danger && suspect.onFoot && gap < Gunfight;
+            if (fights && Shoots(dt, suspect, gap)) return;
+            if (!fights) (aimed, burst) = (0f, 0);
+            bool has = !fights && busy && SeesSuspect && gap < StopAt + (stillFor > 0f ? 0.35f : 0f);
 
             // Out of the way of somebody who drives at the officer.
             Vector3 way = Flat(goal - here), from = Flat(here - suspect.position);
@@ -129,7 +179,7 @@ namespace LilYpsi.Crime
             }
             bool there = !dive && (has || way.magnitude < (Now == Duty.Chasing ? StopAt * 0.8f : 1f));
             // Stands still with a clear aim once the player has nowhere to go.
-            body.Armed = busy && SeesSuspect && gap < ArmedFrom && there;
+            body.Armed = fights || busy && SeesSuspect && gap < ArmedFrom && there;
             if (there)
             {
                 stillFor = has ? 1f : 0f;
@@ -148,6 +198,58 @@ namespace LilYpsi.Crime
             bool calm = Now == Duty.Searching && !SeesSuspect;
             person.SprintTimes = Speeds[dispatch.Stars] / 6f;
             person.SetInput(off > 80f ? 0f : 1f, 0f, !calm, hop);
+        }
+
+        // ---- Shooting ----
+
+        // True while standing still to shoot. False: goal is where to go in the meantime.
+        bool Shoots(float dt, Suspect suspect, float gap)
+        {
+            Vector3 here = transform.position, from = Flat(here - suspect.position), chest = suspect.position + Vector3.up * 1.2f;
+            rest -= dt;
+            float near = IsSwat ? 8f : 13f;
+            if (rest > 0f && burst == 0 && aimed <= 0f && gap > near)
+            {
+                // Closer, and not all of them from the same side.
+                Vector3 spot = suspect.position + Quaternion.Euler(0f, (IsSwat ? 38f : 12f) * side, 0f) * from.normalized * (near * 0.85f);
+                goal = Clear(here, spot) ? spot : suspect.position;
+                return false;
+            }
+            body.Armed = true;
+            person.SetInput(0f, 0f, false, false);
+            (stillFor, still) = (0f, here);
+            float off = Face(-from, dt);
+            if (rest > 0f) return true;
+
+            float takes = IsSwat ? SwatAimTime : AimTime;
+            if (burst == 0)
+            {
+                if (off > 15f || Mathf.Abs(person.Speed) > 0.8f) return true;
+                aimed += dt;
+                // The last moment it does not follow any more: whoever moves then is missed.
+                if (aimed < takes - Settled || aimAt == default) aimAt = chest;
+                dispatch.Aims(car, body.Muzzle, aimAt, Mathf.Clamp01(aimed / takes));
+                if (aimed < takes) return true;
+                (burst, nextShot) = (IsSwat ? 3 : Random.value < 0.35f ? 2 : 1, 0f);
+            }
+            nextShot -= dt;
+            if (nextShot > 0f) return true;
+            Fire(suspect);
+            (burst, nextShot) = (burst - 1, BurstGap);
+            if (burst == 0) (aimed, rest, aimAt) = (0f, IsSwat ? Random.Range(0.9f, 1.5f) : Random.Range(1.3f, 2.2f), default);
+            return true;
+        }
+
+        void Fire(Suspect suspect)
+        {
+            Vector3 from = body.Muzzle;
+            float wide = (IsSwat ? 1.5f : 2.2f) * (suspect.velocity.magnitude > 3f ? 1.7f : 1f);
+            Vector2 off = Random.insideUnitCircle * wide;
+            Vector3 way = Quaternion.LookRotation(aimAt - from) * Quaternion.Euler(off.y, off.x, 0f) * Vector3.forward;
+            float wall = Targets.Wall(from, way, Hits.Range, out _);
+            bool hit = Targets.Crosses(from, way, suspect.position, 1.78f, out float away) && away < wall;
+            body.Kick();
+            dispatch.Fires(car, from, from + way * (hit ? away : wall), hit ? IsSwat ? SwatHurts : Hurts : 0f);
         }
 
         // ---- Where to ----
@@ -245,7 +347,7 @@ namespace LilYpsi.Crime
         }
 
         /// <summary>Close enough to the door, or there is no way back.</summary>
-        internal bool AtTheCar => Now == Duty.Returning && (Flat(car.DoorSpot - transform.position).magnitude < 1.1f || Time.time - dutyAt > GiveUpReturning);
+        internal bool AtTheCar => Downed ? Time.time - downAt > OnTheGround : Now == Duty.Returning && (Flat(car.DoorSpot - transform.position).magnitude < 1.1f || Time.time - dutyAt > GiveUpReturning);
         internal float ReturningFor => Now == Duty.Returning ? Time.time - dutyAt : 0f;
     }
 }

@@ -153,6 +153,13 @@ namespace LilYpsi.Crime
             streamer.JumpOnFoot(new MapManifest.Spot { name = "YPD", x = yard.car.x, y = yard.car.y, z = yard.car.z, facing = yard.carFacing }, feet, facing);
         }
 
+        /// <summary>Knocked out in jail: back to the same yard.</summary>
+        public void BackToYard()
+        {
+            dispatch.StandDown();
+            Place(YardSpot, city.jail.facing + 180f);
+        }
+
         // ---- Out again ----
 
         void LetGo()

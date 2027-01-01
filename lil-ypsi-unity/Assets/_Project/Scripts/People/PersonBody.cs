@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace LilYpsi.People
 {
-    public enum Pose { Idle, Walk, Sprint, Jump, Seated }
+    public enum Pose { Idle, Walk, Sprint, Jump, Seated, Down }
 
     /// <summary>
     /// The body of somebody on foot or in a car. It shows the fit, colourway, hat, shades, chain and bag of a CharacterProfile,
-    /// and plays the animations from Mixamo: standing, walking, sprinting, jumping and sitting at the wheel. The same body
+    /// and plays the animations from Mixamo: standing, walking, sprinting, jumping, sitting at the wheel, and
+    /// fighting. Flinching from a hit is done with the bones, because there is no clip for it. The same body
     /// shows the player, other players, passengers, and the one in the Character Creator.
     /// </summary>
     public class PersonBody : MonoBehaviour
@@ -26,11 +27,17 @@ namespace LilYpsi.People
         public static readonly Vector2 ClipSpeeds = new(1.57f, 4.1f), HerClipSpeeds = new(1.57f, 3.54f);
 
         const float WalkUntil = 2.9f, SprintFrom = 4.1f, InAirAfter = 0.09f, HipsOverSeat = 0.28f, SeatedSize = 0.89f, Recline = 10f;
-        static readonly int blendId = Animator.StringToHash("Blend"), rateId = Animator.StringToHash("Rate"), jumpId = Animator.StringToHash("Jump"), seatedId = Animator.StringToHash("Seated"), armedId = Animator.StringToHash("Armed"), emoteId = Animator.StringToHash("Emote"), whichId = Animator.StringToHash("Which");
+        static readonly int blendId = Animator.StringToHash("Blend"), rateId = Animator.StringToHash("Rate"), jumpId = Animator.StringToHash("Jump"), seatedId = Animator.StringToHash("Seated"), armedId = Animator.StringToHash("Armed"), emoteId = Animator.StringToHash("Emote"), whichId = Animator.StringToHash("Which"), fightId = Animator.StringToHash("Fighting"), downId = Animator.StringToHash("Down"), swingId = Animator.StringToHash("Swing");
+        static readonly int[] punchIds = { Animator.StringToHash("Punch 0"), Animator.StringToHash("Punch 1"), Animator.StringToHash("Punch 2") };
+        /// <summary>Where the jab, hook and elbow begin in their clips, in seconds: without most of the slow wind-up.</summary>
+        static readonly float[] punchFrom = { 0.08f, 0.1f, 0.34f };
+        const float FlinchFor = 0.42f, KickFor = 0.16f;
 
         FitRig rig;
         float moving, running, offGround, lean;
         string worn;
+        Vector3 flinchWay;
+        float flinch, flinchLeft, kickLeft;
         CarController wheel;
         bool studio;
         Vector3 size = Vector3.one; // not every model from Mixamo is as big as the others
@@ -39,8 +46,17 @@ namespace LilYpsi.People
         public float Speed { get; set; }
         public bool Jumping { get; set; }
         public bool Seated { get => seated; set => seated = value; }
-        /// <summary>Officers only: stands with the pistol out, aiming ahead. Not while walking.</summary>
+        /// <summary>The pistol is out and aims ahead, standing or moving.</summary>
         public bool Armed { get; set; }
+        /// <summary>Fists up. Only seen while standing.</summary>
+        public bool Fighting { get; set; }
+        /// <summary>Knocked out: falls down and stays there.</summary>
+        public bool Down { get; set; }
+        /// <summary>How far down the pistol points, in degrees.</summary>
+        public float AimPitch { get; set; }
+        /// <summary>The end of the barrel, or about where it would be.</summary>
+        public Vector3 Muzzle => rig != null && rig.sidearm != null && rig.sidearm.activeInHierarchy ? rig.sidearm.transform.TransformPoint(FitRig.MuzzleAt) : transform.TransformPoint(new Vector3(0.12f, 1.42f, 0.6f));
+        public bool Flinching => flinchLeft > 0f;
         /// <summary>Which of Uniforms an officer wears, or -1 for everybody else.</summary>
         public int Uniform { get; private set; } = -1;
         /// <summary>The officers from Mixamo, in Resources/Officers: two for patrols, and SWAT for three stars.</summary>
@@ -144,7 +160,7 @@ namespace LilYpsi.People
         void Tell(float dt)
         {
             float speed = Mathf.Abs(Speed);
-            Pose = seated ? Pose.Seated : Jumping ? Pose.Jump : speed < 0.15f ? Pose.Idle : speed < (WalkUntil + SprintFrom) / 2f ? Pose.Walk : Pose.Sprint;
+            Pose = Down ? Pose.Down : seated ? Pose.Seated : Jumping ? Pose.Jump : speed < 0.15f ? Pose.Idle : speed < (WalkUntil + SprintFrom) / 2f ? Pose.Walk : Pose.Sprint;
             moving = Mathf.Lerp(moving, Mathf.Clamp01(speed / 0.9f), Ease(10f, dt));
             running = Mathf.Lerp(running, Mathf.InverseLerp(WalkUntil, SprintFrom, speed), Ease(9f, dt));
             lean = Mathf.Lerp(lean, Steer, Ease(8f, dt));
@@ -156,12 +172,13 @@ namespace LilYpsi.People
             a.SetFloat(rateId, moving < 0.05f ? 1f : rate);
             a.SetBool(jumpId, Jumping && !seated);
             a.SetBool(seatedId, seated);
-            if (Uniform >= 0)
-            {
-                bool aims = Armed && speed < 0.6f && !Jumping;
-                a.SetBool(armedId, aims);
-                if (rig.sidearm != null && rig.sidearm.activeSelf != aims) rig.sidearm.SetActive(aims);
-            }
+            bool drawn = Armed && !seated && !Down;
+            a.SetBool(armedId, drawn && !Jumping);
+            a.SetBool(fightId, Fighting && !drawn && !seated && !Down);
+            a.SetBool(downId, Down && !seated);
+            if (rig.sidearm != null && rig.sidearm.activeSelf != drawn) rig.sidearm.SetActive(drawn);
+            flinchLeft -= dt;
+            kickLeft -= dt;
             rig.BagHidden = seated;
         }
 
@@ -172,6 +189,25 @@ namespace LilYpsi.People
             rig.animator.Update(dt);
             LateUpdate();
         }
+
+        /// <summary>0 jab, 1 hook, 2 elbow.</summary>
+        /// <param name="speed">Slower when out of breath.</param>
+        public void Punch(int stage, float speed = 1f)
+        {
+            if (rig == null || !rig.animator.isActiveAndEnabled) return;
+            rig.animator.SetFloat(swingId, speed);
+            rig.animator.CrossFadeInFixedTime(punchIds[stage], 0.07f, 0, punchFrom[stage]);
+        }
+
+        /// <summary>Hit by something: the upper body snaps away from it and comes back.</summary>
+        public void Flinch(Vector3 way, float strength = 1f)
+        {
+            if (flinchLeft > FlinchFor * 0.6f) return; // the same hit, heard twice
+            (flinchWay, flinch, flinchLeft) = (new Vector3(way.x, 0f, way.z).normalized, strength, FlinchFor);
+        }
+
+        /// <summary>The pistol jumps up after a shot.</summary>
+        public void Kick() => kickLeft = KickFor;
 
         /// <summary>0 taunt, 1 taunt with a wave of the hand. Only while standing. For the emotes of a later milestone.</summary>
         public void Emote(int which)
@@ -186,7 +222,12 @@ namespace LilYpsi.People
             // The car is a bit small for people. Nobody notices that whoever sits in it is too, and a cap stays under the roof.
             rig.transform.localScale = size * (seated ? SeatedSize : 1f);
             rig.transform.localRotation = Quaternion.Euler(seated ? -Recline : 0f, 0f, 0f);
-            if (!seated) { rig.transform.localPosition = Vector3.up * rig.lift; return; }
+            if (!seated)
+            {
+                rig.transform.localPosition = Vector3.up * rig.lift;
+                if (rig.skin.isVisible && !Down) Lean();
+                return;
+            }
             // Everybody sits with their hips in the same place, however long their legs are.
             Vector3 hips = transform.InverseTransformPoint(rig.hips.position) - rig.transform.localPosition;
             rig.transform.localPosition = Vector3.up * HipsOverSeat - hips;
@@ -204,6 +245,23 @@ namespace LilYpsi.People
                 Reach(Of(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm), Of(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm), Of(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand),
                     transform.TransformPoint(Wheel + hold), transform.TransformDirection(new Vector3(side * 0.5f, -1f, 0f)));
             }
+        }
+
+        // On top of the clip: aiming up and down, the recoil, and flinching.
+        void Lean()
+        {
+            if (Armed && AimPitch != 0f) rig.chest.Rotate(transform.right, Mathf.Clamp(AimPitch, -40f, 40f), Space.World);
+            if (kickLeft > 0f)
+            {
+                float part = kickLeft / KickFor;
+                rig.chest.Rotate(transform.right, -3f * part, Space.World);
+                Of(HumanBodyBones.RightLowerArm).Rotate(transform.right, -11f * part, Space.World);
+            }
+            if (flinchLeft <= 0f || flinchWay == Vector3.zero) return;
+            float gone = 1f - flinchLeft / FlinchFor, much = flinch * (gone < 0.2f ? gone / 0.2f : 1f - Mathf.SmoothStep(0f, 1f, (gone - 0.2f) / 0.8f));
+            Vector3 axis = Vector3.Cross(Vector3.up, flinchWay);
+            rig.chest.Rotate(axis, 24f * much, Space.World);
+            rig.head.Rotate(axis, 18f * much, Space.World);
         }
 
         // Bends an arm or a leg so that its end is at a spot. The elbow or knee goes the way of "bend". The hand or foot keeps its turn.

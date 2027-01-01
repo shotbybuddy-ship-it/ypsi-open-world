@@ -42,6 +42,7 @@ namespace LilYpsi.Crime
         PoliceDriver driver;
         PoliceLights lights;
         PoliceOfficer officer;
+        float hurtUntil; // its officer was knocked out, and another car has to come
         float lookAt, askAt, room = 100f, onRoadsUntil, upsideDown;
         float stillFor, blockedUntil, noDoorUntil;
         Vector3 anchor;
@@ -77,7 +78,7 @@ namespace LilYpsi.Crime
         public bool NeedsHelp => !OfficerOut && (driver.Wedged || upsideDown > 2.5f || waiting > 6f);
 
         /// <summary>It can take a call at a place: not stuck, and its officer is not busy somewhere else.</summary>
-        internal bool CanTake(Vector3 place) => !NeedsHelp && (!OfficerOut || officer.SeesSuspect || Vector3.Distance(transform.position, place) < 90f);
+        internal bool CanTake(Vector3 place) => !NeedsHelp && Time.time >= hurtUntil && (!OfficerOut || officer.SeesSuspect || Vector3.Distance(transform.position, place) < 90f);
 
         /// <summary>On a call for a while and still not there, maybe on the wrong side of the river.</summary>
         internal bool Late => Responding && (late > 10f || late > 0.4f && driver.Route != null && driver.Left > 520f);
@@ -108,7 +109,7 @@ namespace LilYpsi.Crime
             car.ResetToStart();
             transform.SetPositionAndRotation(car.StartPosition, turn);
             driver.Forget();
-            late = waiting = 0f;
+            late = waiting = hurtUntil = 0f;
             nearest = float.MaxValue;
             (askAt, upsideDown, SeesSuspect, onRoadsUntil, before) = (0f, 0f, false, 0f, Vector3.zero);
             (stillFor, blockedUntil, noDoorUntil, anchor, Recoveries, blocked, reversedWay) = (0f, 0f, 0f, transform.position, 0, false, false);
@@ -217,7 +218,7 @@ namespace LilYpsi.Crime
         // True while it stops to let the officer out.
         bool StepsOut(Suspect suspect)
         {
-            if (Time.time < noDoorUntil || dispatch.Arrested || transform.up.y < 0.7f) return false;
+            if (Time.time < noDoorUntil || Time.time < hurtUntil || dispatch.Arrested || transform.up.y < 0.7f) return false;
             float gap = Vector3.Distance(suspect.position, transform.position);
             bool still = suspect.velocity.magnitude < 3f, close = suspect.onFoot && SeesSuspect && gap < FootFrom;
             bool scene = false;
@@ -247,6 +248,7 @@ namespace LilYpsi.Crime
             bool lost = !officer.SeesSuspect && Vector3.Distance(officer.Position, transform.position) > TooFarToWalk;
             if (!dispatch.Arrested && (!Responding || droveOff || lost || officer.GaveUp || dispatch.InWater(officer.Position))) officer.Recall();
             if (!officer.AtTheCar && !(officer.ReturningFor > 2.5f && !dispatch.Watched(officer.Position)) && !dispatch.InWater(officer.Position)) return;
+            if (officer.Downed) hurtUntil = Time.time + 25f;
             officer.GetIn();
             (askAt, lookAt, late, nearest) = (0f, 0f, 0f, float.MaxValue);
             noDoorUntil = Time.time + 2f;
@@ -412,6 +414,8 @@ namespace LilYpsi.Crime
             s.flags |= CopState.Flag.OfficerOut;
             if (officer.Body.Armed) s.flags |= CopState.Flag.Armed;
             if (officer.Body.Jumping) s.flags |= CopState.Flag.InAir;
+            if (officer.Downed) s.flags |= CopState.Flag.Down;
+            if (officer.Body.Flinching) s.flags |= CopState.Flag.Hurt;
             (s.uniform, s.feet, s.feetYaw, s.feetSpeed) = (officer.Body.Uniform, officer.Position, officer.transform.eulerAngles.y, officer.Person.enabled ? officer.Person.Speed : 0f);
             return s;
         }

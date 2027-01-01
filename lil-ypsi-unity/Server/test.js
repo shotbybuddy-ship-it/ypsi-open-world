@@ -7,7 +7,7 @@ const { start, Reader } = require('./relay.js');
 let time = 1e6;
 const made = () => new World({ pin: '4455', now: () => time });
 function join(world, name, address = name) {
-  const got = [], p = world.connect({ send: t => got.push('sc'.includes(t[0]) ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
+  const got = [], p = world.connect({ send: t => got.push('scf'.includes(t[0]) ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
   world.message(p, JSON.stringify({ t: 'hello', v: 2, look: { name, frame: 1, fit: 10, colourway: 4, hat: 1, hatColour: 9, shades: 2, chain: 1, bag: 2 } }));
   p.got = got;
   p.last = kind => got.filter(m => m.t === kind).pop();
@@ -60,6 +60,48 @@ const tests = {
     a.say('c|1200');
     assert.ok(b.got.includes('c|1|1200'), 'the chase is over');
     assert.ok(!join(w, 'Di').got.some(t => t[0] === 'c'));
+  },
+  'a fight is seen by everybody, and a hit only reaches who was hit'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), c = join(w, 'Cy'), heard = p => p.got.filter(m => m[0] === 'f');
+    const foot = (x, flags = 0) => `s|1000|0|${x}|2|0|90|0|0|0|0|0|${flags}|0|50|2|50|0`;
+    a.say('f|p|0');
+    assert.equal(heard(b).length, 0, 'not before it knows where');
+    a.say(foot(0)); b.say(foot(1.5)); c.say(foot(40));
+    a.say('f|p|2');
+    assert.deepEqual([heard(a), heard(b), heard(c)], [[], ['f|1|p|2'], ['f|1|p|2']]);
+    time += 1000;
+    a.say('f|h|2|0|1|0|0.6');
+    assert.deepEqual([heard(b).pop(), heard(c).length], ['f|1|h|0|1|0|0.6', 1]);
+    b.say('f|w|0|1|0');
+    assert.deepEqual([heard(a).pop(), heard(c).pop()], ['f|2|w|0|1|0', 'f|2|w|0|1|0']);
+    const before = heard(b).length + heard(c).length;
+    a.say('f|h|2|0|1|0|1'); // too fast
+    time += 1000;
+    for (const bad of ['f|h|3|1|1|0|1', 'f|h|1|0|1|0|1', 'f|h|99|0|1|0|1', 'f|h|2|4|1|0|1', 'f|h|2|0|1|0|9', 'f|h|2|3|1|0|1', 'f|s|0|3|0|30|3|0', 'f|p|3', 'f|x', 'f|r|1', 'f|p|0\n']) a.say(bad);
+    assert.equal(heard(b).length + heard(c).length, before, 'too far, nobody, no pistol, or nonsense');
+  },
+  'the pistol, knocked out, and the shots of officers'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), heard = p => p.got.filter(m => m[0] === 'f');
+    const foot = (x, flags = 0) => `s|1000|0|${x}|2|0|90|0|0|0|0|0|${flags}|0|50|2|50|0`;
+    a.say(foot(0, 8)); b.say(foot(30));
+    assert.ok(b.got.includes('s|1|' + foot(0, 8).slice(2)), 'the others see the pistol');
+    time += 2000;
+    a.say('f|h|2|3|1|0|1');
+    assert.equal(heard(b).length, 0, 'no hit without a shot');
+    a.say('f|s|0.5|3.4|0|30|3.2|0'); a.say('f|h|2|3|1|0|1');
+    assert.deepEqual(heard(b), ['f|1|s|0.5|3.4|0|30|3.2|0', 'f|1|h|3|1|0|1']);
+    b.say(foot(30, 16)); // knocked out
+    time += 1000;
+    a.say('f|s|0.5|3.4|0|30|3.2|0'); a.say('f|h|2|3|1|0|1');
+    assert.equal(heard(b).length, 3, 'nobody is hit on the ground');
+    b.say('f|p|0');
+    assert.equal(heard(a).length, 0);
+    b.say(foot(200)); // woke up somewhere else
+    b.say('f|c|1|210|3|0|200|3|0');
+    assert.deepEqual(heard(a), ['f|2|c|1|210|3|0|200|3|0']);
+    a.say(foot(0, 8).replace('|0|0|2', '|1|0|2').split('|').slice(0, 14).join('|')); // in a car
+    a.say('f|s|0.5|3.4|0|30|3.2|0');
+    assert.equal(heard(b).length, 3);
   },
   'chat'() {
     const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo');

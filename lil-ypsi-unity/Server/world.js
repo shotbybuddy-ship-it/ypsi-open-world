@@ -11,6 +11,14 @@ const STATE = /^s\|(\d{1,13})\|([01])((?:\|-?\d{1,6}(?:\.\d{1,4})?){11}|(?:\|-?\
 // The police after a player: c|time, and for each of at most 3 cruisers |slot|flags|uniform|x|y|z|yaw|pitch|roll|vx|vy|vz|steer, and the officer |x|y|z|yaw|speed
 const COPS = /^c\|(\d{1,13})((?:\|-?\d{1,6}(?:\.\d{1,4})?){18}){0,3}$/;
 
+// A fight: f|p|stage a punch, f|s|from|to a shot, f|c|cruiser|from|to an officer's shot, f|r a reload, f|w|kind|x|z was hit, f|h|player|kind|x|z|strength hit somebody
+const N = '\\|-?\\d{1,6}(?:\\.\\d{1,4})?';
+const FIGHT = new RegExp(`^f\\|(?:p\\|[0-2]|r|s(?:${N}){6}|c\\|[0-2](?:${N}){6}|w\\|[0-3](?:${N}){2}|h\\|\\d{1,6}\\|[0-3](?:${N}){2}\\|[01](?:\\.\\d{1,2})?)$`);
+// The flags of a player in STATE, as in PlayerState.Flag
+const PISTOL = 8, DOWN = 16;
+// For fists and for the pistol: metres (with room for a slow connection), and the least milliseconds between two hits
+const REACH = { fist: 5, bullet: 100 }, GAP = { fist: 250, bullet: 180 }, BULLET = 3;
+
 function cleanName(typed) {
   let name = '';
   for (const c of String(typed == null ? '' : typed)) {
@@ -66,7 +74,7 @@ class World {
 
   /** send(text, canSkip) and close(reason) belong to the connection. */
   connect({ send, close, address = '' }) {
-    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0 };
+    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0, hitAt: 0, shotAt: 0 };
   }
 
   leave(p) {
@@ -88,6 +96,7 @@ class World {
     if (typeof text !== 'string' || text.length > 2048 || !this.mayTalk(p)) return;
     if (text[0] === 's') return this.state(p, text);
     if (text[0] === 'c') return this.cops(p, text);
+    if (text[0] === 'f') return this.fight(p, text);
     let m;
     try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object') return;
@@ -143,6 +152,35 @@ class World {
     const over = text.split('|').length === 2, on = `c|${p.id}|${text.slice(2)}`;
     p.cops = over ? null : text.slice(2);
     for (const o of this.players.values()) if (o !== p) o.send(on, !over); // the end of a chase must always arrive
+  }
+
+  // Where somebody is on foot, or null: in a car, or not known yet.
+  static onFoot(p) {
+    const s = p.state ? p.state.split('|') : null; // time|mode|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer...
+    return s && s[1] === '0' ? { at: s.slice(2, 5).map(Number), flags: +s[11] } : null;
+  }
+
+  // Everybody sees the punches and shots. A hit goes only to the one who is hit, and only when it can be true.
+  fight(p, text) {
+    if (!p.id || !FIGHT.test(text)) return;
+    const parts = text.split('|'), me = World.onFoot(p), now = this.now();
+    const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    if (!me) return;
+    if (parts[1] !== 'h') {
+      if (me.flags & DOWN && parts[1] !== 'w' && parts[1] !== 'c') return;
+      if (parts[1] === 's') {
+        if (!(me.flags & PISTOL) || away(me.at, parts.slice(2, 5).map(Number)) > 8) return;
+        p.shotAt = now;
+      }
+      const on = `f|${p.id}|${text.slice(2)}`;
+      for (const o of this.players.values()) if (o !== p) o.send(on, true);
+      return;
+    }
+    const target = this.players.get(+parts[2]), you = target && target !== p ? World.onFoot(target) : null, how = +parts[3] === BULLET ? 'bullet' : 'fist';
+    if (!you || (me.flags | you.flags) & DOWN || away(me.at, you.at) > REACH[how] || now - p.hitAt < GAP[how]) return;
+    if (how === 'bullet' && (!(me.flags & PISTOL) || now - p.shotAt > 1000)) return;
+    p.hitAt = now;
+    target.send(`f|${p.id}|h|${parts.slice(3).join('|')}`);
   }
 
   chat(p, typed) {
@@ -212,4 +250,4 @@ class World {
   }
 }
 
-module.exports = { World, cleanName, cleanText, cleanLook, STATE, COPS, VERSION, MOST_PLAYERS };
+module.exports = { World, cleanName, cleanText, cleanLook, STATE, COPS, FIGHT, VERSION, MOST_PLAYERS };

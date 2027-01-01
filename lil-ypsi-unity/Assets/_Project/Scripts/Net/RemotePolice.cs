@@ -49,6 +49,7 @@ namespace LilYpsi.Net
         const float SeeFrom = 450f, OfficerFrom = 220f;
         readonly RemoteCruiser[] cars = new RemoteCruiser[CopState.Most];
         readonly PersonBody[] officers = new PersonBody[CopState.Most];
+        readonly bool[] wasHurt = new bool[CopState.Most];
         Peer peer;
         PoliceCar cruiser;
         Transform eye;
@@ -57,6 +58,8 @@ namespace LilYpsi.Net
         public IReadOnlyList<PersonBody> Officers => officers;
 
         internal void Begin(Peer peer, PoliceCar cruiser) => (this.peer, this.cruiser) = (peer, cruiser);
+
+        internal void Kick(int number) { if (officers[number] != null) officers[number].Kick(); }
 
         void Update()
         {
@@ -85,6 +88,10 @@ namespace LilYpsi.Net
                 who.Speed = Vector3.Dot(f.speed, who.transform.forward);
                 who.Jumping = one.last.Has(CopState.Flag.InAir);
                 who.Armed = one.last.Has(CopState.Flag.Armed);
+                who.Down = one.last.Has(CopState.Flag.Down);
+                bool hurt = one.last.Has(CopState.Flag.Hurt);
+                if (hurt && !wasHurt[i]) who.Flinch(-who.transform.forward);
+                wasHurt[i] = hurt;
             }
         }
 

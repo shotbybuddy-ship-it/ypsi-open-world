@@ -17,7 +17,8 @@ namespace LilYpsi.EditorTools
     /// </summary>
     public static class FitMaker
     {
-        const string Meshes = "Assets/_Project/Data/Fits/", Paints = "Assets/_Project/Materials/Fits/", Civilians = "Assets/_Project/Resources/Fits/", Officers = OfficerMaker.Folder;
+        internal const string Civilians = "Assets/_Project/Resources/Fits/";
+        const string Meshes = "Assets/_Project/Data/Fits/", Paints = "Assets/_Project/Materials/Fits/", Officers = OfficerMaker.Folder;
         const int Top = 1, Bottom = 2;
 
         public static Shader FitShader => AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Materials/Fit.shader");

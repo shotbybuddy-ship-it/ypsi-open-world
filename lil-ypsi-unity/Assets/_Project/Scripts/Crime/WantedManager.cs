@@ -35,6 +35,8 @@ namespace LilYpsi.Crime
         public float Cooling => Level.Cooling;
         /// <summary>0 to 1: how close the police are to having the player.</summary>
         public float Arresting => arrest.Progress;
+        /// <summary>The player is knocked out: no offences and no arrest until they are back on their feet.</summary>
+        public bool KnockedOut { get; set; }
         /// <summary>The player has trouble with the law: no bus, no Yber, no starting over.</summary>
         public bool InTrouble => Stars > 0 || jail.State != Custody.Free || jail.Arriving;
         /// <summary>The game goes on: a neighborhood was picked, the map is there and nothing is paused.</summary>
@@ -51,12 +53,12 @@ namespace LilYpsi.Crime
 
         public void Offend(Offence what, Vector3 where)
         {
-            if (jail.State == Custody.Jailed || jail.Arriving || !Level.Offend(what)) return;
+            if (KnockedOut || jail.State == Custody.Jailed || jail.Arriving || !Level.Offend(what)) return;
             OffDuty();
             dispatch.Call(what switch
             {
                 Offence.HouseAlarm or Offence.AlarmedBurglary => CallKind.HouseAlarm, Offence.BurglarySeen => CallKind.BurglarySeen, Offence.Burglary => CallKind.Burglary, Offence.RammedCruiser => CallKind.Ramming,
-                Offence.Jailbreak => CallKind.Jailbreak, _ => CallKind.Evading,
+                Offence.Jailbreak => CallKind.Jailbreak, Offence.Fighting => CallKind.Fight, Offence.GunFire or Offence.HitOfficer or Offence.OfficerDown => CallKind.Shots, _ => CallKind.Evading,
             }, where);
             if (what == Offence.RammedCruiser) Said?.Invoke("You rammed a YPD cruiser!", false);
         }
@@ -82,7 +84,7 @@ namespace LilYpsi.Crime
             player.MayStartOver = !trouble;
             yber.Blocked = trouble;
             KeepSafeSpot();
-            if (!Running || jail.State == Custody.Jailed || jail.Arriving) return;
+            if (!Running || KnockedOut || jail.State == Custody.Jailed || jail.Arriving) return;
             Suspect suspect = dispatch.Suspect;
             int before = Stars;
             Level.Tick(Time.deltaTime, dispatch.InSight, suspect.velocity.magnitude);
@@ -92,7 +94,8 @@ namespace LilYpsi.Crime
                 if (before > 0) Said?.Invoke("You lost the YPD!", true);
                 return;
             }
-            if (arrest.Tick(Time.deltaTime, dispatch.ClosestGap(), suspect.velocity.magnitude, suspect.onFoot)) jail.Arrest(Stars);
+            // Nobody walks up to an armed player with handcuffs: first they have to put the pistol away.
+            if (arrest.Tick(Time.deltaTime, dispatch.Danger ? float.MaxValue : dispatch.ClosestGap(), suspect.velocity.magnitude, suspect.onFoot)) jail.Arrest(Stars);
         }
 
         // In a chase, R and the river put the car back where it was a moment ago, not across the city.

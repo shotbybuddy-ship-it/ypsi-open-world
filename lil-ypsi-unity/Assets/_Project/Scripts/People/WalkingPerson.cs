@@ -25,6 +25,7 @@ namespace LilYpsi.People
 
         CharacterController controller;
         Vector3 safeSpot;
+        Vector3 shove;
         float forward, turn, fall;
         bool run, jump;
 
@@ -32,6 +33,10 @@ namespace LilYpsi.People
         public float Speed { get; private set; }
         /// <summary>A sprint is this many times as fast. Good food makes it more, and being out of breath less.</summary>
         public float SprintTimes { get; set; } = 1f;
+        /// <summary>No running for now: in the middle of a punch, or just after a shot.</summary>
+        public bool Steady { get; set; }
+        /// <summary>Part of the usual speed, while throwing a punch.</summary>
+        public float Pace { get; set; } = 1f;
         public bool OnGround => controller.isGrounded;
         /// <summary>Feet below this height means in the water. The map changes it, because lakes are at different heights.</summary>
         public float WaterHeight { get => waterHeight; set => waterHeight = value; }
@@ -56,6 +61,9 @@ namespace LilYpsi.People
         /// <summary>Turns at once, in degrees. Used by the mouse.</summary>
         public void Turn(float degrees) => transform.Rotate(0f, degrees, 0f);
 
+        /// <summary>Knocked back by a hit, in metres per second. It fades by itself and still stops at walls.</summary>
+        public void Push(Vector3 speed) => shove = Vector3.ClampMagnitude(shove + new Vector3(speed.x, 0f, speed.z), 8f);
+
         /// <summary>Puts the person somewhere at once, standing still.</summary>
         public void MoveTo(Vector3 feet, float yaw)
         {
@@ -65,6 +73,7 @@ namespace LilYpsi.People
             safeSpot = feet;
             Speed = forward = turn = fall = 0f;
             run = jump = false;
+            shove = Vector3.zero;
         }
 
         void Update()
@@ -72,7 +81,7 @@ namespace LilYpsi.People
             float dt = Time.deltaTime;
             transform.Rotate(0f, turn * turnSpeed * dt, 0f);
 
-            float wanted = forward > 0f && run ? runSpeed * SprintTimes : forward * walkSpeed;
+            float wanted = (forward > 0f && run && !Steady ? runSpeed * SprintTimes : forward * walkSpeed) * Pace;
             Speed = Mathf.Lerp(Speed, wanted, 1f - Mathf.Exp(-quickness * dt));
 
             if (controller.isGrounded)
@@ -83,7 +92,8 @@ namespace LilYpsi.People
             else fall -= gravity * dt;
             jump = false;
 
-            CollisionFlags hit = controller.Move((transform.forward * Speed + Vector3.up * fall) * dt);
+            CollisionFlags hit = controller.Move((transform.forward * Speed + shove + Vector3.up * fall) * dt);
+            shove *= Mathf.Exp(-6f * dt);
             if ((hit & CollisionFlags.Above) != 0 && fall > 0f) fall = 0f;
 
             if (transform.position.y < waterHeight) MoveTo(safeSpot, transform.eulerAngles.y + 180f);

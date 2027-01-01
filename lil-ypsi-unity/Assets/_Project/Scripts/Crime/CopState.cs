@@ -13,7 +13,7 @@ namespace LilYpsi.Crime
     /// </summary>
     public struct CopState
     {
-        [Flags] public enum Flag { None = 0, Lights = 1, Siren = 2, Yelp = 4, OfficerOut = 8, Armed = 16, InAir = 32, Braking = 64 }
+        [Flags] public enum Flag { None = 0, Lights = 1, Siren = 2, Yelp = 4, OfficerOut = 8, Armed = 16, InAir = 32, Braking = 64, Down = 128, Hurt = 256 }
 
         public const int Most = 3, Fields = 18;
 
@@ -62,7 +62,7 @@ namespace LilYpsi.Crime
                     if (!float.TryParse(parts[3 + i * Fields + k], NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out f[k]) || float.IsNaN(f[k]) || Mathf.Abs(f[k]) > 1e6f) { cops.Clear(); return false; }
                 var c = new CopState
                 {
-                    slot = (int)f[0], flags = (Flag)((int)f[1] & 127), uniform = Mathf.Clamp((int)f[2], 0, 2), at = new(f[3], f[4], f[5]), turn = new(f[7], f[6], f[8]), speed = new(f[9], f[10], f[11]),
+                    slot = (int)f[0], flags = (Flag)((int)f[1] & 511), uniform = Mathf.Clamp((int)f[2], 0, 2), at = new(f[3], f[4], f[5]), turn = new(f[7], f[6], f[8]), speed = new(f[9], f[10], f[11]),
                     steer = Mathf.Clamp(f[12], -1f, 1f), feet = new(f[13], f[14], f[15]), feetYaw = f[16], feetSpeed = Mathf.Clamp(f[17], -10f, 10f),
                 };
                 if (c.slot is >= 0 and < Most) cops.Add(c);

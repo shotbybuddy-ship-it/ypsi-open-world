@@ -34,6 +34,12 @@ namespace LilYpsi.Core
         public static readonly InputAction GasCan = Button(play, "Gas can", "<Keyboard>/g", "<Gamepad>/buttonWest");
         /// <summary>T or Enter: opens the chat.</summary>
         public static readonly InputAction Chat = Button(play, "Chat", "<Keyboard>/t", "<Keyboard>/enter", "<Keyboard>/numpadEnter");
+        /// <summary>On foot: a punch, or a shot with the pistol out. The mouse has its own, because its first click only catches it.</summary>
+        public static readonly InputAction Attack = Button(play, "Attack", "<Gamepad>/rightTrigger"), Click = Button(play, "Click", "<Mouse>/leftButton");
+        public static readonly InputAction Reload = Button(play, "Reload", "<Keyboard>/r", "<Gamepad>/rightStickPress");
+        /// <summary>Fists or pistol. 1 and 2 choose one, and the wheel and the button on the screen change to the other.</summary>
+        public static readonly InputAction Swap = Button(play, "Swap weapon", "<Gamepad>/leftShoulder"), Fists = Button(play, "Fists", "<Keyboard>/1"), Gun = Button(play, "Pistol", "<Keyboard>/2");
+        public static readonly InputAction Scroll = play.AddAction("Scroll", InputActionType.Value, "<Mouse>/scroll/y");
         /// <summary>Looking around with a stick. The mouse has its own rules, see MouseLook.</summary>
         public static readonly InputAction Look = play.AddAction("Look", InputActionType.Value, "<Gamepad>/rightStick");
         // Pushing the stick on the screen all the way runs. A phone has no Shift. Not for a real controller, that has a button.
@@ -67,7 +73,7 @@ namespace LilYpsi.Core
         static Vector2 dragged;
 
         /// <summary>What the buttons on the screen press (see TouchControls). To the game they are a controller.</summary>
-        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchSteer = "<Gamepad>/leftStick/x", TouchJump = "<Gamepad>/buttonSouth", TouchHandbrake = "<Gamepad>/buttonSouth", TouchYber = "<Gamepad>/dpad/up", TouchGasCan = "<Gamepad>/buttonWest";
+        public const string TouchStick = "<Gamepad>/leftStick", TouchGas = "<Gamepad>/rightTrigger", TouchBrake = "<Gamepad>/leftTrigger", TouchUse = "<Gamepad>/buttonNorth", TouchSteer = "<Gamepad>/leftStick/x", TouchJump = "<Gamepad>/buttonSouth", TouchHandbrake = "<Gamepad>/buttonSouth", TouchYber = "<Gamepad>/dpad/up", TouchGasCan = "<Gamepad>/buttonWest", TouchAttack = "<Gamepad>/rightTrigger", TouchSwap = "<Gamepad>/leftShoulder", TouchReload = "<Gamepad>/rightStickPress";
 
         public static bool Running => Run.IsPressed() || push.ReadValue<float>() > 0.9f;
 

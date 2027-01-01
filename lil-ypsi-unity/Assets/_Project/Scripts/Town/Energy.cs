@@ -60,6 +60,13 @@ namespace LilYpsi.Town
             if (BoostLeft <= 0f) (BoostLeft, BoostSpeed, BoostRest) = (0f, 1f, 1f);
         }
 
+        /// <summary>For one big effort, such as a punch. At 0 the player is out of breath, like after a long sprint.</summary>
+        public void Spend(float percent)
+        {
+            Level = Mathf.Max(0f, Level - Mathf.Max(0f, percent));
+            if (Level <= 0f) Winded = true;
+        }
+
         /// <summary>All of it back at once.</summary>
         public void Refill() => (Level, Winded) = (Full, false);
 

@@ -8,7 +8,7 @@ namespace LilYpsi.Crime
     // police car joins the dispatch as one more IPoliceUnit and hears the same calls.
 
     /// <summary>Something the police hear on the radio.</summary>
-    public enum CallKind { HouseAlarm, BurglarySeen, Ramming, Evading, Jailbreak, MonitorPing, Sighting, Burglary }
+    public enum CallKind { HouseAlarm, BurglarySeen, Ramming, Evading, Jailbreak, MonitorPing, Sighting, Burglary, Fight, Shots }
 
     public struct DispatchCall
     {

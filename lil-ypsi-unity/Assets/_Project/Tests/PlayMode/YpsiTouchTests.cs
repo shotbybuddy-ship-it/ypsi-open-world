@@ -270,9 +270,44 @@ namespace LilYpsi.Tests
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () =>
                 {
-                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge" }, $"on foot at {w} x {h}");
+                    Apart(new[] { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge", "Health", "Attack", "Swap", "Chat button" }, $"on foot at {w} x {h}");
                     Photo($"touch_walk_{w}x{h}", null, w, h);
                 });
+        }
+
+        /// <summary>Hit, the pistol, Fire and Reload with thumbs, also on a phone that stands upright.</summary>
+        [UnityTest]
+        public IEnumerator FightsWithThumbs()
+        {
+            var buttons = Object.FindAnyObjectByType<CombatButtons>();
+            var combat = Object.FindAnyObjectByType<Combat.PlayerCombat>();
+            Assert.IsFalse(buttons.Attack.gameObject.activeSelf, "not in the car");
+            yield return Tap(Touch.Use);
+            int swings = 0;
+            combat.Swung += _ => swings++;
+            Assert.AreEqual("Hit", buttons.AttackWord);
+            Assert.IsFalse(buttons.Reload.gameObject.activeSelf);
+            yield return Tap(buttons.Attack);
+            Assert.AreEqual(1, swings);
+            yield return new WaitForSeconds(0.5f);
+            yield return Tap(buttons.Swap);
+            Assert.IsTrue(combat.Armed);
+            yield return Tap(buttons.Attack);
+            Assert.AreEqual(11, combat.Pistol.Loaded);
+            StringAssert.Contains("11/48", buttons.ReloadWord);
+            string[] parts = { "Jump", "E", "Y", "Stick", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge", "Health", "Attack", "Swap", "Reload", "Chat button", "Wanted stars" };
+            foreach ((int w, int h) in Phones.Concat(new[] { (390, 844), (360, 640), (430, 932) }))
+                InWindow(w, h, () =>
+                {
+                    Apart(parts, $"with the pistol at {w} x {h}");
+                    Photo($"fight_phone_{w}x{h}", null, w, h);
+                });
+            yield return Tap(buttons.Reload);
+            Assert.IsTrue(combat.Pistol.Reloading);
+            yield return Tap(buttons.Swap);
+            Assert.IsFalse(combat.Armed);
+            yield return Tap(Touch.Use);
+            Assert.IsFalse(buttons.Attack.gameObject.activeSelf);
         }
 
         [UnityTest]

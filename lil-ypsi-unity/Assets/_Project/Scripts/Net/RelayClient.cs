@@ -61,6 +61,8 @@ namespace LilYpsi.Net
         /// <summary>Staff wants the player here: place, direction, and who asks.</summary>
         public event Action<Vector3, float, string> Brought;
         public event Action<string> Kicked;
+        /// <summary>Somebody fights: who, and what they did. A hit is always one on us.</summary>
+        public event Action<Peer, FightNews> Fought;
 
         /// <summary>Call this every frame with a clock that always goes on.</summary>
         public void Update(double now)
@@ -127,6 +129,7 @@ namespace LilYpsi.Net
         {
             LinkChanged = null;
             Joined = Left = LookChanged = null;
+            Fought = null;
             Stop();
         }
 
@@ -141,6 +144,11 @@ namespace LilYpsi.Net
             if (text[0] == 'c')
             {
                 if (CopState.TryDecode(text, out int id, out double time, cops) && peers.TryGetValue(id, out Peer chased)) chased.cops.Add(time, cops, now);
+                return;
+            }
+            if (text[0] == 'f')
+            {
+                if (FightNews.TryDecode(text, out int id, out FightNews news) && peers.TryGetValue(id, out Peer fighter)) Fought?.Invoke(fighter, news);
                 return;
             }
             Incoming m;
@@ -204,6 +212,8 @@ namespace LilYpsi.Net
         }
 
         public void SendState(PlayerState state) { if (Online) line.Send(state.Encode()); }
+
+        public void SendFight(FightNews news) { if (Online) line.Send(news.Encode()); }
 
         /// <summary>The cruisers and officers after us. An empty list when the case is closed.</summary>
         public void SendCops(double time, List<CopState> cops) { if (Online) line.Send(CopState.Encode(time, cops)); }

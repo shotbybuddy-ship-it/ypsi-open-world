@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using LilYpsi.Admin;
+using LilYpsi.Combat;
 using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.Jobs;
@@ -35,7 +37,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -87,6 +89,8 @@ namespace LilYpsi.EditorTools
             var diners = fuel.gameObject.AddComponent<DinerManager>();
             MakeTown(hud.transform, fuel, diners, player, gps);
             MakeTouch(streamer, player, yber, fuel, circle);
+            PlayerCombat combat = MakeCombat(hud.transform, player, streamer, diners, wallet, city, wanted, dispatch, jail);
+            MakeFightButtons(GameObject.Find("Touch controls").transform, combat, jail, circle);
             var net = new GameObject("Multiplayer").AddComponent<Multiplayer>();
             Set(net, ("player", player), ("car", driver), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("picker", picker), ("gps", gps), ("carPrefab", RemoteCarMaker.Make()), ("font", font));
             var staff = net.gameObject.AddComponent<AdminActions>();
@@ -104,7 +108,7 @@ namespace LilYpsi.EditorTools
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu", "Knocked out" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -868,24 +872,6 @@ namespace LilYpsi.EditorTools
                 return group;
             }
 
-            static OnScreenButton Press(Transform parent, string name, Sprite shape, Vector2 at, Vector2 size, string path, Color colour, out Text word)
-            {
-                Button look = MakeButton(parent, name, new(1f, 0f), at, size);
-                look.image.sprite = shape;
-                look.image.type = shape == round ? Image.Type.Sliced : Image.Type.Simple;
-                look.image.color = colour;
-                look.navigation = new Navigation { mode = Navigation.Mode.None };
-                ColorBlock colours = look.colors;
-                colours.highlightedColor = colours.selectedColor = Color.white;
-                colours.pressedColor = new Color(1.7f, 1.7f, 1.7f, 1.4f);
-                look.colors = colours;
-                word = Words(look.transform, "Word", name, 18, new Color(1f, 1f, 1f, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
-                Fill(word.rectTransform, 0f);
-                var button = look.gameObject.AddComponent<OnScreenButton>();
-                button.controlPath = path;
-                return button;
-            }
-
             static void WithLetter(Text word, string letter)
             {
                 word.fontSize = 15;
@@ -894,6 +880,97 @@ namespace LilYpsi.EditorTools
                 Fill(big.rectTransform, 0f);
                 big.rectTransform.offsetMin = new Vector2(0f, 22f);
             }
+        }
+
+        static OnScreenButton Press(Transform parent, string name, Sprite shape, Vector2 at, Vector2 size, string path, Color colour, out Text word)
+        {
+            Button look = MakeButton(parent, name, new(1f, 0f), at, size);
+            look.image.sprite = shape;
+            look.image.type = shape == round ? Image.Type.Sliced : Image.Type.Simple;
+            look.image.color = colour;
+            look.navigation = new Navigation { mode = Navigation.Mode.None };
+            ColorBlock colours = look.colors;
+            colours.highlightedColor = colours.selectedColor = Color.white;
+            colours.pressedColor = new Color(1.7f, 1.7f, 1.7f, 1.4f);
+            look.colors = colours;
+            word = Words(look.transform, "Word", name, 18, new Color(1f, 1f, 1f, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(word.rectTransform, 0f);
+            var button = look.gameObject.AddComponent<OnScreenButton>();
+            button.controlPath = path;
+            return button;
+        }
+
+        static void MakeFightButtons(Transform screen, PlayerCombat combat, JailManager jail, Sprite circle)
+        {
+            Transform all = screen.Find("All");
+            Color dark = new(Dark.r, Dark.g, Dark.b, 0.6f);
+            OnScreenButton attack = Press(all, "Attack", circle, Vector2.zero, Vector2.one * 96f, Controls.TouchAttack, new Color(0.6f, 0.14f, 0.12f, 0.62f), out Text attackWord);
+            OnScreenButton swap = Press(all, "Swap", circle, Vector2.zero, Vector2.one * 58f, Controls.TouchSwap, dark, out Text swapWord), reload = Press(all, "Reload", circle, Vector2.zero, Vector2.one * 58f, Controls.TouchReload, dark, out Text reloadWord);
+            Set(all.gameObject.AddComponent<CombatButtons>(), ("combat", combat), ("jail", jail), ("attack", attack), ("swap", swap), ("reload", reload), ("attackWord", attackWord), ("swapWord", swapWord), ("reloadWord", reloadWord));
+        }
+
+        // HP, the pistol, the crosshair, and everything behind them.
+        static PlayerCombat MakeCombat(Transform hud, GetInAndOut player, ChunkStreamer streamer, DinerManager diners, Wallet wallet, CityHubs city, WantedManager wanted, PoliceDispatch dispatch, JailManager jail)
+        {
+            var root = new GameObject("Combat");
+            var person = Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include);
+            var body = person.GetComponentInChildren<PersonBody>(true);
+            var health = root.AddComponent<PlayerHealth>();
+            Set(health, ("player", player), ("person", person), ("body", body), ("streamer", streamer), ("wanted", wanted), ("dispatch", dispatch), ("jail", jail), ("wallet", wallet), ("city", city));
+            const string shot = "Assets/_Project/Materials/ShotGlow.mat";
+            var glow = AssetDatabase.LoadAssetAtPath<Material>(shot);
+            if (glow == null) AssetDatabase.CreateAsset(glow = new Material(Shader.Find("LilYpsi/Glow")), shot);
+            var effects = new GameObject("Effects").AddComponent<CombatEffects>();
+            effects.transform.SetParent(root.transform, false);
+            Set(effects, ("glow", glow));
+            var combat = root.AddComponent<PlayerCombat>();
+            Set(combat, ("player", player), ("person", person), ("body", body), ("mouse", Object.FindAnyObjectByType<MouseLook>()), ("followCamera", Object.FindAnyObjectByType<FollowCamera>()), ("diners", diners), ("wanted", wanted), ("dispatch", dispatch), ("jail", jail), ("health", health), ("effects", effects));
+
+            Image edges = Picture(hud, "Hurt edges", IconOf("Edges"), Color.red);
+            Fill(edges.rectTransform, 0f);
+            edges.transform.SetAsFirstSibling();
+
+            // Top left, below the players online and the jump hint.
+            RectTransform bar = Box(hud, "Health", Vector2.up, new(22f, -82f), new(168f, 38f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            Text words = Words(bar, "Words", "", 16, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            (words.rectTransform.anchorMin, words.rectTransform.anchorMax, words.rectTransform.offsetMin, words.rectTransform.offsetMax) = (new(0f, 1f), Vector2.one, new(4f, -25f), new(-4f, -3f));
+            Image track = Picture(bar, "Track", null, new Color(1f, 1f, 1f, 0.16f));
+            (track.rectTransform.anchorMin, track.rectTransform.anchorMax, track.rectTransform.offsetMin, track.rectTransform.offsetMax) = (Vector2.zero, new(1f, 0f), new(8f, 5f), new(-8f, 11f));
+            Image part = Picture(track.transform, "Part", null, Color.red);
+            Fill(part.rectTransform, 0f);
+            RectTransform weapon = Box(hud, "Weapon", Vector2.up, new(22f, -126f), new(168f, 28f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            Text rounds = Words(weapon, "Words", "", 16, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(rounds.rectTransform, 0f);
+
+            var cross = new GameObject("Crosshair", typeof(RectTransform)).GetComponent<RectTransform>();
+            cross.SetParent(hud, false);
+            Put(cross, Vector2.one / 2f, Vector2.one / 2f, Vector2.zero, Vector2.one * 40f);
+            var ticks = new List<Object>();
+            foreach ((Vector2 at, Vector2 size) in new[] { (Vector2.zero, Vector2.one * 3f), (Vector2.up * 12f, new Vector2(2.5f, 9f)), (Vector2.down * 12f, new Vector2(2.5f, 9f)), (Vector2.left * 12f, new Vector2(9f, 2.5f)), (Vector2.right * 12f, new Vector2(9f, 2.5f)) })
+            {
+                Image tick = Picture(cross, "Tick", null, Color.white);
+                Put(tick.rectTransform, Vector2.one / 2f, Vector2.one / 2f, at, size);
+                var dark = tick.gameObject.AddComponent<Outline>();
+                (dark.effectColor, dark.effectDistance) = (new Color(0f, 0f, 0f, 0.55f), Vector2.one);
+                ticks.Add(tick);
+            }
+
+            // Like BUSTED, over everything but the menus.
+            Transform over = Screen("Knocked out", 11, false);
+            Image shade = Picture(over, "Shade", null, new Color(0.05f, 0.01f, 0.03f, 0.55f));
+            Fill(shade.rectTransform, 0f);
+            Text big = Words(shade.transform, "Big", "KNOCKED OUT", 84, new Color(1f, 0.27f, 0.2f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(big.rectTransform, Vector2.one / 2f, Vector2.one / 2f, new(0f, 130f), new(690f, 110f));
+            Shade(big);
+            Text why = Words(shade.transform, "Why", "", 24, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Put(why.rectTransform, Vector2.one / 2f, Vector2.one / 2f, new(0f, 48f), new(660f, 70f));
+            Shade(why);
+
+            var show = bar.gameObject.AddComponent<CombatHud>();
+            Set(show, ("combat", combat), ("player", player), ("news", hud.GetComponentInChildren<YberHud>(true)), ("part", part), ("edges", edges), ("words", words), ("rounds", rounds), ("weapon", weapon.gameObject), ("crosshair", cross.gameObject), ("knockedOut", shade.gameObject), ("big", big), ("why", why));
+            SetList(show, "ticks", ticks.ToArray());
+            foreach (GameObject o in new[] { edges.gameObject, weapon.gameObject, cross.gameObject, shade.gameObject }) o.SetActive(false);
+            return combat;
         }
 
         // Bigger with touch controls. The minimap and the Yber card go up, to make room for the thumbs.
@@ -914,7 +991,8 @@ namespace LilYpsi.EditorTools
                 ("Turn banner", Vector2.up, new(190f, -10f), new(268f, 60f), 0.82f),
                 ("Gauge", Vector2.up, new(190f, -64f), new(82f, 36f), 1f),
                 ("Pump bar", new(0.5f, 0f), new(0f, 214f), new(330f, 46f), 0.66f),
-                ("Toast", new(0.5f, 1f), new(40f, -74f), new(430f, 42f), 0.85f),
+                ("Toast", new(0.5f, 1f), new(95f, -74f), new(430f, 42f), 0.72f) /* beside the HP */,
+                ("Health", Vector2.up, new(278f, -64f), new(74f, 36f), 1f),
                 ("Yber card", Vector2.up, new(14f, -134f), new(336f, 194f), 0.86f),
                 ("Wanted stars", Vector2.one, new(-22f, -69f), new(132f, 34f), 1f),
                 ("Hot goods", Vector2.one, new(-22f, -106f), new(132f, 34f), 1f),

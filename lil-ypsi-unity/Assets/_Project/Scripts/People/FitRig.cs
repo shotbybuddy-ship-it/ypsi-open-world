@@ -33,8 +33,11 @@ namespace LilYpsi.People
         public Anchor[] bags;
         public Mesh chain;
         public Mesh[] straps;
-        [Tooltip("Officers only: the pistol in the right hand. Only shown while aiming.")]
+        [Tooltip("The pistol in the right hand. Only shown while it is out.")]
         public GameObject sidearm;
+
+        /// <summary>The end of the barrel, in the metres of the pistol's own mesh. See OfficerMaker.MakePistol.</summary>
+        public static readonly Vector3 MuzzleAt = new(0f, 0.058f, 0.165f);
 
         static readonly int topId = Shader.PropertyToID("_TopTint"), bottomId = Shader.PropertyToID("_BottomTint"), hatId = Shader.PropertyToID("_UnderHat"), studioId = Shader.PropertyToID("_Studio"), colourId = Shader.PropertyToID("_GearColour"), letterId = Shader.PropertyToID("_LetterTint");
         // A white letter does not show on a white cap.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LilYpsi.Combat;
 using LilYpsi.MapData;
 using LilYpsi.People;
 using LilYpsi.Player;
@@ -75,6 +76,14 @@ namespace LilYpsi.Crime
         internal bool Arrested => jail.Arriving;
         /// <summary>For showing the cruisers of other players.</summary>
         public PoliceCar Cruiser => cruiser;
+        /// <summary>The player is on foot with a pistol, or just fired one. Officers then shoot instead of making an arrest.</summary>
+        public bool Danger { get; set; }
+        /// <summary>An officer takes aim: which cruiser, from, to, and how far along from 0 to 1. Every frame until the shot.</summary>
+        public event Action<int, Vector3, Vector3, float> TakesAim;
+        /// <summary>An officer fired: which cruiser, from, to, and how much it hurts the player, or 0 for a miss.</summary>
+        public event Action<int, Vector3, Vector3, float> Fired;
+        /// <summary>The player hit an officer.</summary>
+        public event Action<PoliceOfficer, HitKind> OfficerHit;
         internal Vector3 PlayersSpeedBefore { get; private set; }
         public event Action<DispatchCall> Called;
 
@@ -123,6 +132,14 @@ namespace LilYpsi.Crime
         internal bool IsPlayersCar(Rigidbody body) => body != null && body == playerBody;
         internal void Rammed(PoliceCar car) => wanted.Offend(Offence.RammedCruiser, car.Position);
 
+        internal void Aims(PoliceCar car, Vector3 from, Vector3 to, float part) => TakesAim?.Invoke(cars.IndexOf(car), from, to, part);
+        internal void Fires(PoliceCar car, Vector3 from, Vector3 to, float damage) => Fired?.Invoke(cars.IndexOf(car), from, to, damage);
+        internal void Hit(PoliceOfficer who, HitKind kind)
+        {
+            wanted.Offend(who.Downed ? Offence.OfficerDown : Offence.HitOfficer, who.Position);
+            OfficerHit?.Invoke(who, kind);
+        }
+
         internal void PassThroughPlayersCar(Collider who) { foreach (Collider c in playerCar.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(who, c); }
 
         /// <summary>
@@ -133,7 +150,7 @@ namespace LilYpsi.Crime
         {
             float best = float.MaxValue;
             foreach (IPoliceUnit unit in units)
-                if (unit.OnDuty && unit.Responding && unit.SeesSuspect && !(Suspect.onFoot && unit is PoliceCar)) best = Mathf.Min(best, Vector3.Distance(unit.Position, Suspect.position));
+                if (unit.OnDuty && unit.Responding && unit.SeesSuspect && !(Suspect.onFoot && unit is PoliceCar) && unit is not PoliceOfficer { Stunned: true }) best = Mathf.Min(best, Vector3.Distance(unit.Position, Suspect.position));
             return best;
         }
 
@@ -175,7 +192,7 @@ namespace LilYpsi.Crime
             Suspect = new Suspect
             {
                 position = who.position, forward = who.forward, onFoot = player.Walking, velocity = player.Walking ? footSpeed : playerBody.linearVelocity,
-                hidden = jail.State == Custody.Jailed || streamer.Covered,
+                hidden = jail.State == Custody.Jailed || streamer.Covered || wanted.KnockedOut,
             };
         }
 

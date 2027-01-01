@@ -1,3 +1,4 @@
+using LilYpsi.Combat;
 using LilYpsi.Crime;
 using LilYpsi.People;
 using LilYpsi.Vehicles;
@@ -10,7 +11,7 @@ namespace LilYpsi.Net
     /// Another player in our city: their character, their car, and their name over it. It only shows what comes in over
     /// the line. It has no physics, so a bad connection can never push our car around.
     /// </summary>
-    public class RemotePlayer : MonoBehaviour
+    public class RemotePlayer : MonoBehaviour, ITarget
     {
         const float SeeFrom = 450f, NameFrom = 70f, ClosestName = 9f;
         static readonly Color Plain = new(1f, 1f, 1f, 0.95f), StaffGold = new(0.98f, 0.79f, 0.25f, 1f);
@@ -21,6 +22,8 @@ namespace LilYpsi.Net
         RemotePolice cops;
         Transform sign, eye;
         Text words;
+        bool down;
+        float struckAt = -100f;
 
         public Peer Peer => peer;
         public PersonBody Body => body;
@@ -31,6 +34,49 @@ namespace LilYpsi.Net
         public bool Driving { get; private set; }
         /// <summary>Where this player is now, feet or car.</summary>
         public Vector3 Position { get; private set; }
+
+        public Vector3 Feet => Position;
+        public float Tall => body.Height;
+        public bool CanBeHit => body.gameObject.activeInHierarchy && !Driving && !down;
+        /// <summary>Our player hit this one. Their own game decides what it does to them.</summary>
+        public event System.Action<HitKind, Vector3, float> Struck;
+
+        public void Take(HitKind kind, Vector3 way, float strength)
+        {
+            struckAt = Time.time;
+            body.Flinch(way, kind == HitKind.Elbow ? 1.4f : 1f);
+            Struck?.Invoke(kind, way, strength);
+        }
+
+        void OnEnable() => Targets.Add(this);
+        void OnDisable() => Targets.Remove(this);
+
+        /// <summary>Shows what this player or an officer after them just did.</summary>
+        internal void Fight(FightNews news, CombatEffects effects)
+        {
+            if (!body.gameObject.activeInHierarchy) return;
+            Vector3 chest = Position + Vector3.up * 1.3f;
+            switch (news.what)
+            {
+                case FightNews.What.Punch:
+                    body.Punch(news.number);
+                    effects.Play(Sound.SoundBank.Swing, chest, 0.5f);
+                    break;
+                case FightNews.What.Shot:
+                    body.Kick();
+                    effects.Shot(body.Armed ? body.Muzzle : news.from, news.to);
+                    break;
+                case FightNews.What.CopShot:
+                    cops.Kick(news.number);
+                    effects.Shot(news.from, news.to);
+                    break;
+                case FightNews.What.Reload: effects.Play(Sound.SoundBank.Reload, chest, 0.7f); break;
+                case FightNews.What.WasHit:
+                    body.Flinch(news.way, news.kind == HitKind.Elbow ? 1.4f : 1f);
+                    if (news.kind != HitKind.Bullet && Time.time - struckAt > 0.6f) effects.Blow(chest, news.kind == HitKind.Elbow); // ours was shown already
+                    break;
+            }
+        }
 
         public static RemotePlayer Make(Peer peer, RemoteCar carPrefab, Font font, PoliceCar cruiser = null)
         {
@@ -90,7 +136,7 @@ namespace LilYpsi.Net
         {
             if (peer.track.Count == 0) return;
             PlayerState s = peer.track.At(now);
-            (Driving, Position) = (s.driving, s.at);
+            (Driving, Position, down) = (s.driving, s.at, (s.flags & PlayerState.Flag.Down) != 0);
             if (eye == null) eye = Camera.main.transform;
             bool near = (eye.position - s.at).sqrMagnitude < SeeFrom * SeeFrom;
             Show(near && !s.driving, s.driving ? near : (eye.position - s.carAt).sqrMagnitude < SeeFrom * SeeFrom);
@@ -100,6 +146,10 @@ namespace LilYpsi.Net
                 body.transform.SetPositionAndRotation(s.at, Quaternion.Euler(0f, s.turn.y, 0f));
                 body.Speed = Vector3.Dot(s.speed, body.transform.forward);
                 body.Jumping = (s.flags & PlayerState.Flag.InAir) != 0;
+                body.Armed = (s.flags & PlayerState.Flag.Pistol) != 0;
+                body.Fighting = (s.flags & PlayerState.Flag.Fighting) != 0;
+                body.Down = (s.flags & PlayerState.Flag.Down) != 0;
+                body.AimPitch = s.turn.x;
                 car.Place(s.carAt, Quaternion.Euler(0f, s.carYaw, 0f), Vector3.zero, 0f, false);
             }
             if (driver.gameObject.activeSelf != s.driving) driver.gameObject.SetActive(s.driving);

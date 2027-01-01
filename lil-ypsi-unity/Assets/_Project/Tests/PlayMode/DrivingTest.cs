@@ -139,6 +139,7 @@ namespace LilYpsi.Tests
             // Layouts that follow the window need to hear about it.
             foreach (PickerLayout layout in Object.FindObjectsByType<PickerLayout>()) layout.SendMessage("LateUpdate");
             foreach (BusLayout layout in Object.FindObjectsByType<BusLayout>()) layout.SendMessage("LateUpdate");
+            foreach (CombatButtons layout in Object.FindObjectsByType<CombatButtons>()) layout.SendMessage("LateUpdate");
             Canvas.ForceUpdateCanvases();
             look();
             Camera.main.targetTexture = null;

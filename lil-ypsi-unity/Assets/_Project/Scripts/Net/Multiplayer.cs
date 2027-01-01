@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LilYpsi.Combat;
 using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.MapData;
@@ -51,6 +52,8 @@ namespace LilYpsi.Net
         Rigidbody body;
         readonly List<CopState> cops = new();
         PoliceDispatch dispatch;
+        PlayerCombat combat;
+        PlayerHealth health;
         float sendAt, stillAt, copsAt;
         bool copsOut;
         string sent;
@@ -66,13 +69,41 @@ namespace LilYpsi.Net
             body = car.GetComponent<Rigidbody>();
             dispatch = FindAnyObjectByType<PoliceDispatch>(FindObjectsInactive.Include);
             Relay = new RelayClient(MakeLine, MyCharacter.Mine);
-            Relay.Joined += p => others[p.id] = RemotePlayer.Make(p, carPrefab, font, dispatch != null ? dispatch.Cruiser : null);
+            Relay.Joined += Show;
             Relay.Left += p => { if (others.Remove(p.id, out RemotePlayer gone) && gone != null) Destroy(gone.gameObject); };
             Relay.LookChanged += p => { if (others.TryGetValue(p.id, out RemotePlayer there)) there.Refresh(); };
             Relay.ClockSet += CityClock.Share;
             Relay.LinkChanged += () => { if (!Relay.Online) CityClock.StopSharing(); };
             Relay.Brought += (at, yaw, who) => { if (!picker.Waiting) GoTo(Gps.Flat(at), yaw); };
             MyCharacter.Changed += SendLook;
+            ShareFights();
+        }
+
+        void Show(Peer p)
+        {
+            RemotePlayer other = others[p.id] = RemotePlayer.Make(p, carPrefab, font, dispatch != null ? dispatch.Cruiser : null);
+            other.Struck += (kind, way, strength) => Relay.SendFight(FightNews.Hit(p.id, kind, way, strength));
+        }
+
+        // What our player and the officers after us do in a fight, and what the others do. Everybody takes care of their own HP.
+        void ShareFights()
+        {
+            (combat, health) = (FindAnyObjectByType<PlayerCombat>(FindObjectsInactive.Include), FindAnyObjectByType<PlayerHealth>(FindObjectsInactive.Include));
+            if (combat == null || health == null) return;
+            combat.Swung += stage => Relay.SendFight(FightNews.Punch(stage));
+            combat.Shot += (from, to) => Relay.SendFight(FightNews.Shot(from, to));
+            combat.Reloaded += () => Relay.SendFight(FightNews.Reload());
+            health.Hurt += (kind, way) => Relay.SendFight(FightNews.WasHit(kind, way));
+            if (dispatch != null) dispatch.Fired += (cruiser, from, to, _) => Relay.SendFight(FightNews.CopShot(cruiser, from, to));
+            Relay.Fought += (who, news) =>
+            {
+                if (news.what == FightNews.What.Hit)
+                {
+                    health.Take(news.kind, news.way, news.strength);
+                    if (news.kind != HitKind.Bullet && player.Walking) combat.Effects.Blow(person.transform.position + Vector3.up * 1.3f, news.kind == HitKind.Elbow);
+                }
+                else if (others.TryGetValue(who.id, out RemotePlayer there)) there.Fight(news, combat.Effects);
+            };
         }
 
         void OnDestroy()
@@ -122,6 +153,13 @@ namespace LilYpsi.Net
                 Transform feet = person.transform;
                 (s.at, s.turn, s.speed) = (feet.position, feet.eulerAngles, feet.forward * person.Speed);
                 if (!person.OnGround) s.flags |= PlayerState.Flag.InAir;
+                if (health != null && health.Down) s.flags |= PlayerState.Flag.Down;
+                if (combat != null && combat.FistsUp) s.flags |= PlayerState.Flag.Fighting;
+                if (combat != null && combat.Armed)
+                {
+                    s.flags |= PlayerState.Flag.Pistol;
+                    s.turn.x = Mathf.Round(combat.AimPitch / 3f) * 3f; // how far down the pistol points. In steps, or standing still would never be quiet
+                }
                 (s.carAt, s.carYaw) = (car.transform.position, car.transform.eulerAngles.y);
                 return s;
             }

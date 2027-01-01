@@ -48,6 +48,9 @@ namespace LilYpsi.Player
         /// <summary>Off means the mouse always looks around, without catching it first. Used by the tests.</summary>
         public bool NeedsClick { get; set; } = true;
 
+        /// <summary>A click is for the game now. Not the one that catches the mouse, and never with touch controls.</summary>
+        public bool TakesClicks { get; private set; }
+
         void Awake() => player = GetComponent<GetInAndOut>();
 
         void OnDisable()
@@ -61,7 +64,7 @@ namespace LilYpsi.Player
             if (Controls.InMenu || GameSettings.TouchControls)
             {
                 if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
-                hint.enabled = hadMouse = false;
+                hint.enabled = hadMouse = TakesClicks = false;
                 if (Controls.InMenu) return;
             }
             Look(Controls.Look.ReadValue<Vector2>() * (stickSpeed * Time.deltaTime));
@@ -74,6 +77,7 @@ namespace LilYpsi.Player
             if (mouse == null) return;
 
             bool looking = !NeedsClick || Caught;
+            TakesClicks = looking && (!NeedsClick || hadMouse);
             LetGoIfRefused(looking, mouse);
             bool caught = NeedsClick && Caught, lost = hadMouse && !caught;
             hadMouse = caught;

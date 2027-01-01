@@ -61,6 +61,8 @@ namespace LilYpsi.Player
 
         /// <summary>Starting over is no way out of jail or a chase. In the car it only puts it back on its wheels then.</summary>
         public bool MayStartOver { get; set; } = true;
+        /// <summary>The pistol is out, and then R reloads it.</summary>
+        public bool Reloads { get; set; }
         public bool Walking { get; private set; }
         /// <summary>What E does right now, in one word for the button on the screen.</summary>
         public string UseWord => Walking ? OfferFirst || !CanReachCar() ? Nearby?.word ?? "Use" : "Enter" : Nearby?.accept != null && Mathf.Abs(car.ForwardSpeed) < getOutSpeed ? Nearby.word : "Exit";
@@ -83,7 +85,7 @@ namespace LilYpsi.Player
             {
                 bool near = !OfferFirst && CanReachCar();
                 Say(near ? "E  Get in" : Nearby != null ? Nearby.words : "");
-                if (Controls.StartOver.WasPressedThisFrame()) StartOver();
+                if (Controls.StartOver.WasPressedThisFrame() && !Reloads) StartOver();
                 else if (pressed && near) GetIn();
                 else if (pressed) Nearby?.accept?.Invoke();
             }

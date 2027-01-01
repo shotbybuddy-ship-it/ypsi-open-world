@@ -46,11 +46,18 @@ namespace LilYpsi.Player
         float yaw, yawSpeed, y, ySpeed, reach = float.MaxValue;
         float lookYaw, lookPitch, lastLook;
         Vector3 lastPosition;
+        // Over the right shoulder, so the crosshair in the middle is not on the player's own back.
+        static readonly View aimView = new() { distance = 2.7f, height = 2f, lookHeight = 1.6f };
+        const float Shoulder = 0.62f;
+        float aimPart;
 
         public View CurrentView => view;
 
         /// <summary>Shows off the car and the street from low in front, slowly swinging. For behind the neighborhood picker.</summary>
         public bool Showcase { get; set; }
+
+        /// <summary>Moves in over the shoulder, for the pistol.</summary>
+        public bool Aiming { get; set; }
 
         /// <summary>Switches to following something else, such as a person instead of a car.</summary>
         public void Follow(Transform newTarget, View newView)
@@ -62,6 +69,7 @@ namespace LilYpsi.Player
             ySpeed = 0f;
             reach = float.MaxValue;
             lookYaw = lookPitch = 0f;
+            aimPart = Aiming ? 1f : 0f;
             lastPosition = target.position;
         }
 
@@ -86,7 +94,9 @@ namespace LilYpsi.Player
         /// <summary>Turns at once instead of smoothly. Use when the target is turned by the same amount.</summary>
         public void TurnWithTarget(float degrees) => yaw += degrees;
 
-        float RestAngle => Mathf.Atan2(view.height - view.lookHeight, view.distance) * Mathf.Rad2Deg;
+        float RestAngle => Mathf.Atan2(Rise, Away) * Mathf.Rad2Deg;
+        float Rise => Mathf.Lerp(view.height - view.lookHeight, aimView.height - aimView.lookHeight, aimPart);
+        float Away => Mathf.Lerp(view.distance, aimView.distance, aimPart);
 
         void Awake() => lens = GetComponent<Camera>();
 
@@ -104,6 +114,7 @@ namespace LilYpsi.Player
             if (target == null) return;
             yaw = Mathf.SmoothDampAngle(yaw, target.eulerAngles.y, ref yawSpeed, turnSmoothTime);
             y = Mathf.SmoothDamp(y, target.position.y, ref ySpeed, heightSmoothTime);
+            aimPart = Mathf.MoveTowards(aimPart, Aiming ? 1f : 0f, Time.deltaTime * 6f);
             if (view.returnsBehind) ReturnBehind();
             Place();
         }
@@ -120,11 +131,16 @@ namespace LilYpsi.Player
 
         void Place()
         {
-            Vector3 look = new Vector3(target.position.x, y, target.position.z) + Vector3.up * (Showcase ? 1.05f : view.lookHeight);
+            Vector3 look = new Vector3(target.position.x, y, target.position.z) + Vector3.up * (Showcase ? 1.05f : Mathf.Lerp(view.lookHeight, aimView.lookHeight, aimPart));
             Vector3 back = Showcase
                 ? Quaternion.Euler(3.5f, yaw + 152f + Mathf.Sin(Time.time * 0.12f) * 9f, 0f) * Vector3.back
                 : Quaternion.Euler(RestAngle + lookPitch, yaw + lookYaw, 0f) * Vector3.back;
-            float wanted = Showcase ? 6.8f : new Vector2(view.distance, view.height - view.lookHeight).magnitude;
+            float wanted = Showcase ? 6.8f : new Vector2(Away, Rise).magnitude;
+            if (aimPart > 0f && !Showcase)
+            {
+                Vector3 side = Quaternion.Euler(0f, yaw + lookYaw, 0f) * Vector3.right;
+                look += side * ClearDistance(look, side, Shoulder * aimPart);
+            }
 
             // Move in at once so we never see through a wall, but ease back out.
             float clear = ClearDistance(look, back, wanted);

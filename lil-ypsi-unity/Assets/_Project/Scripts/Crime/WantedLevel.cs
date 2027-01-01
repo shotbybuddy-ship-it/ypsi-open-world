@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LilYpsi.Crime
 {
-    public enum Offence { HouseAlarm, BurglarySeen, AlarmedBurglary, RammedCruiser, Evading, Jailbreak, Burglary }
+    public enum Offence { HouseAlarm, BurglarySeen, AlarmedBurglary, RammedCruiser, Evading, Jailbreak, Burglary, Fighting, GunFire, HitOfficer, OfficerDown }
 
     /// <summary>
     /// The rules of the wanted stars, without anything 3D. Stars go up with offences. While the police see
@@ -16,11 +16,11 @@ namespace LilYpsi.Crime
         /// <summary>Seconds out of sight for each star, after a first wait.</summary>
         public const float CoolTime = 14f;
         public const float LongChase = 40f, FleeTime = 12f;
-        const float AfterOffence = 14f, AfterSeen = 1.5f, FleeSpeed = 6f, RamGap = 3f;
-        const int Repeated = 3;
+        const float AfterOffence = 14f, AfterSeen = 1.5f, FleeSpeed = 6f, RamGap = 3f, ShotGap = 1.5f;
+        const int Repeated = 3, RepeatedViolence = 4;
 
-        float wait, cooled, fleeing, sinceRam = RamGap;
-        bool saidEvading, brokeOut;
+        float wait, cooled, fleeing, sinceRam = RamGap, sinceShot = ShotGap;
+        bool saidEvading, brokeOut, violent;
 
         public int Stars { get; private set; }
         public int Lowest { get; private set; }
@@ -36,7 +36,7 @@ namespace LilYpsi.Crime
         /// <summary>The player drove away from the police for a while.</summary>
         public event Action Evaded;
 
-        static int StarsFor(Offence what) => what is Offence.HouseAlarm or Offence.BurglarySeen or Offence.Burglary ? 1 : 2;
+        static int StarsFor(Offence what) => what switch { Offence.HouseAlarm or Offence.BurglarySeen or Offence.Burglary or Offence.Fighting => 1, Offence.OfficerDown => Most, _ => 2 };
 
         /// <summary>False when it does not count, like the second bump of one crash.</summary>
         public bool Offend(Offence what)
@@ -46,6 +46,13 @@ namespace LilYpsi.Crime
                 if (sinceRam < RamGap) return false;
                 sinceRam = 0f;
             }
+            if (what == Offence.GunFire)
+            {
+                // A whole magazine at once is one offence, but shooting on is another.
+                if (sinceShot < ShotGap) return false;
+                sinceShot = 0f;
+            }
+            violent |= what is Offence.GunFire or Offence.HitOfficer or Offence.OfficerDown;
             Offences += what == Offence.Jailbreak ? 2 : 1;
             brokeOut |= what == Offence.Jailbreak;
             (wait, cooled) = (Mathf.Max(wait, AfterOffence), 0f);
@@ -54,10 +61,10 @@ namespace LilYpsi.Crime
             return true;
         }
 
-        // The third star: a long chase in which the player keeps going, or anything more after a jailbreak.
+        // The third star: a long chase in which the player keeps going, anything more after a jailbreak, or a shootout that goes on.
         void Escalate()
         {
-            if (Stars == 2 && Offences >= Repeated && (brokeOut || Chase >= LongChase)) Set(Most);
+            if (Stars == 2 && (Offences >= Repeated && (brokeOut || Chase >= LongChase) || violent && Offences >= RepeatedViolence)) Set(Most);
         }
 
         /// <param name="seen">Any police car sees the player.</param>
@@ -65,6 +72,7 @@ namespace LilYpsi.Crime
         public void Tick(float dt, bool seen, float speed)
         {
             sinceRam += dt;
+            sinceShot += dt;
             if (Stars == 0) { Seen = false; return; }
             if (Seen != seen)
             {
@@ -110,7 +118,7 @@ namespace LilYpsi.Crime
 
         public void Clear()
         {
-            (Offences, Chase, wait, cooled, fleeing, saidEvading, brokeOut, Seen) = (0, 0f, 0f, 0f, 0f, false, false, false);
+            (Offences, Chase, wait, cooled, fleeing, saidEvading, brokeOut, violent, Seen) = (0, 0f, 0f, 0f, 0f, false, false, false, false);
             Set(Lowest);
         }
 
