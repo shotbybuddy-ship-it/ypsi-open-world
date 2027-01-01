@@ -163,6 +163,20 @@ namespace LilYpsi.Tests
             yield return StandBy(0);
             Assert.AreEqual(("Grab", "E  Grab cash"), (Player.UseWord, Player.Nearby.words));
             PhotoOfScreen("crime_grab");
+            foreach ((int w, int h) in new[] { (1024, 768), (1280, 720), (1280, 800), (1920, 1080) })
+                InWindow(w, h, () =>
+                {
+                    Rect Place(string name)
+                    {
+                        var corners = new Vector3[4];
+                        Object.FindObjectsByType<RectTransform>().First(r => r.name == name && r.gameObject.activeInHierarchy).GetWorldCorners(corners);
+                        Vector2 low = Camera.main.WorldToViewportPoint(corners[0]), high = Camera.main.WorldToViewportPoint(corners[2]);
+                        return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+                    }
+                    foreach (string other in new[] { "Gear", "Yber duty", "Cash", "Clock", "Health", "Minimap" })
+                        Assert.IsFalse(Place("House clock").Overlaps(Place(other)), $"{other} covers the house clock at {w} x {h}");
+                    Photo($"house_clock_{w}", null, w, h);
+                });
             yield return Grab(0);
             Assert.IsFalse(Visits.Room.loot[0].thing.activeSelf, "the cash is gone from the table");
             Assert.AreEqual(1036, Wallet.Cash);

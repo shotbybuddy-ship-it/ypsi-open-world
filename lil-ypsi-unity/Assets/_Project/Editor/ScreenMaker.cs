@@ -418,8 +418,8 @@ namespace LilYpsi.EditorTools
             Image fill = Picture(track.transform, "Part", null, Gold);
             Fill(fill.rectTransform, 0f);
 
-            // Inside a house: how long it stays quiet. At the top, so the room can be seen.
-            RectTransform clock = Box(hud, "House clock", new(0.5f, 1f), new(0f, -16f), new(330f, 46f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            // Inside a house: how long it stays quiet. At the top beside the health, so the room can be seen, and clear of the gear also in a 4:3 window.
+            RectTransform clock = Box(hud, "House clock", new(0f, 1f), new(208f, -16f), new(330f, 46f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
             Text clockWords = Words(clock, "Words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             Put(clockWords.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -4f), new(320f, 25f));
             Shrink(clockWords);
