@@ -14,32 +14,37 @@ namespace LilYpsi.Tests
             return new Burglaries(3) { Dice = () => rolls.Count > 0 ? rolls.Dequeue() : 0.99f };
         }
 
-        static void Pick(Burglaries b, float seconds, bool holding = true, bool force = false)
+        static readonly LootKind[] all = { LootKind.Cash, LootKind.Jewelry, LootKind.Electronics, LootKind.Safe, LootKind.Cash };
+
+        static void Wait(Burglaries b, float seconds)
         {
-            for (float t = 0f; t < seconds; t += 0.05f) b.Tick(0.05f, holding, force);
+            for (float t = 0f; t < seconds; t += 0.05f) b.Tick(0.05f);
         }
 
         [Test]
         public void PayIsWhatWasAgreedAndGrowsWithTheHouse()
         {
             int lastCash = 0, lastGoods = 0;
-            float lastAlarm = 0f;
+            float lastQuiet = 999f;
             foreach (Toughness t in new[] { Toughness.Easy, Toughness.Medium, Toughness.Tough })
                 for (float roll = 0f; roll <= 1f; roll += 0.25f)
                 {
                     var b = new Burglaries(1) { Dice = () => roll };
                     Haul haul = default;
                     b.Done += h => haul = h;
-                    b.Begin(0, t);
-                    Pick(b, 10f);
-                    Assert.That(haul.cash, Is.InRange(25, 60), $"{t} {roll}");
+                    Assert.IsTrue(b.Enter(0, t, all));
+                    foreach (int i in new[] { 0, 1, 2, 4 }) { Assert.IsTrue(b.Grab(i)); Assert.Greater(b[i].value, 0); }
+                    Assert.IsFalse(b.Alarmed);
+                    Assert.That(b.Taken.cash, Is.InRange(25, 60), $"{t} {roll}");
+                    Assert.That(b[3].value, Is.InRange(Burglaries.Safe(t).low, Burglaries.Safe(t).high));
+                    b.Leave();
                     Assert.That(haul.goods, Is.InRange(120, 350), $"{t} {roll}");
                     Assert.AreEqual(haul.goods, b.HotGoods);
                     if (roll > 0f) continue;
                     Assert.Greater(haul.cash, lastCash);
                     Assert.Greater(haul.goods, lastGoods);
-                    Assert.Greater(Burglaries.AlarmChance(t), lastAlarm);
-                    (lastCash, lastGoods, lastAlarm) = (haul.cash, haul.goods, Burglaries.AlarmChance(t));
+                    Assert.Less(Burglaries.QuietTime(t), lastQuiet);
+                    (lastCash, lastGoods, lastQuiet) = (haul.cash, haul.goods, Burglaries.QuietTime(t));
                 }
             Assert.AreEqual(25, Burglaries.Cash(Toughness.Easy).low);
             Assert.AreEqual(60, Burglaries.Cash(Toughness.Tough).high);
@@ -51,63 +56,85 @@ namespace LilYpsi.Tests
         public void TheSameHouseHasToWait()
         {
             Burglaries b = Heist();
-            Assert.IsTrue(b.Begin(1, Toughness.Easy));
-            Pick(b, 5f);
+            Assert.IsTrue(b.Enter(1, Toughness.Easy, all));
+            Assert.IsFalse(b.Enter(2, Toughness.Easy, all), "in one house at a time");
+            Assert.IsTrue(b.Grab(0));
+            Assert.IsFalse(b.Grab(0), "nothing can be taken twice");
+            Assert.AreEqual(Burglaries.Cooldown, b.Waits()[1], "loading the page again does not fill it up");
+            b.Leave();
             Assert.IsFalse(b.Busy);
             Assert.IsFalse(b.IsOpen(1));
-            Assert.IsFalse(b.Begin(1, Toughness.Easy));
+            Assert.IsFalse(b.Enter(1, Toughness.Easy, all));
             Assert.IsTrue(b.IsOpen(2), "other houses stay open");
-            for (int i = 0; i < Burglaries.Cooldown - 5; i++) b.Tick(1f, false, false);
+            for (int i = 0; i < Burglaries.Cooldown - 5; i++) b.Tick(1f);
             Assert.IsFalse(b.IsOpen(1));
-            for (int i = 0; i < 6; i++) b.Tick(1f, false, false);
-            Assert.IsTrue(b.Begin(1, Toughness.Easy));
+            for (int i = 0; i < 6; i++) b.Tick(1f);
+            Assert.IsTrue(b.Enter(1, Toughness.Easy, all));
         }
 
         [Test]
-        public void LettingGoGivesNothing()
+        public void JustLookingAroundCostsNothing()
         {
             Burglaries b = Heist();
             int gaveUp = 0;
             b.GaveUp += () => gaveUp++;
-            b.Begin(0, Toughness.Easy);
-            Pick(b, 2f);
-            Assert.That(b.Progress, Is.InRange(0.4f, 0.6f));
-            b.Tick(0.05f, false, false);
-            Assert.AreEqual(1, gaveUp);
-            Assert.AreEqual(0, b.HotGoods);
-            Assert.IsTrue(b.IsOpen(0), "a quiet try can be done again");
+            b.Enter(0, Toughness.Easy, all);
+            Wait(b, 2f);
+            b.Leave();
+            Assert.AreEqual((1, 0), (gaveUp, b.HotGoods));
+            Assert.IsTrue(b.IsOpen(0), "a quiet look can be done again");
         }
 
         [Test]
-        public void AnAlarmGoesOffOnceAndClosesTheHouse()
+        public void StayingTooLongSetsOffTheAlarmOnce()
         {
-            Burglaries b = Heist(0f, 0f);
+            Burglaries b = Heist();
             int rang = 0;
             b.AlarmTripped += house => { rang++; Assert.AreEqual(2, house); };
-            b.Begin(2, Toughness.Tough);
-            Pick(b, 1.5f);
+            b.Enter(2, Toughness.Tough, all);
+            Wait(b, Burglaries.QuietTime(Toughness.Tough) - 1f);
             Assert.AreEqual(0, rang);
-            Pick(b, 2f);
+            Assert.That(b.QuietLeft, Is.InRange(0.5f, 1.1f));
+            Wait(b, 2f);
             Assert.AreEqual(1, rang);
-            b.Tick(0.05f, false, false);
+            b.Grab(3);
+            Assert.AreEqual(1, rang);
+            b.Leave();
             Assert.IsFalse(b.IsOpen(2), "after an alarm this door stays shut for a while");
-            Assert.AreEqual(1, rang);
         }
 
         [Test]
-        public void ForcingTheDoorIsQuickerButLouder()
+        public void TheSafeIsWired()
         {
-            Burglaries quiet = Heist(0.9f), loud = Heist(0.9f, 0.1f);
+            Burglaries b = Heist();
             int rang = 0;
-            loud.AlarmTripped += _ => rang++;
-            quiet.Begin(0, Toughness.Medium);
-            loud.Begin(0, Toughness.Medium);
-            loud.Tick(0.01f, true, true);
-            Pick(loud, 2.3f);
-            Pick(quiet, 2.3f);
-            Assert.IsFalse(loud.Busy);
-            Assert.IsTrue(quiet.Busy);
-            Assert.AreEqual(1, rang);
+            Haul haul = default;
+            b.AlarmTripped += _ => rang++;
+            b.Done += h => haul = h;
+            b.Enter(0, Toughness.Medium, all);
+            b.Grab(1);
+            Assert.AreEqual(0, rang);
+            b.Grab(3);
+            Assert.AreEqual((1, true, 0f), (rang, b.Alarmed, b.QuietLeft));
+            b.Leave();
+            Assert.IsTrue(haul.alarmed);
+            Assert.AreEqual(90, haul.cash, "a safe is paid in cash");
+        }
+
+        [Test]
+        public void WhatAnotherPlayerTookIsGone()
+        {
+            Burglaries b = Heist();
+            b.Enter(0, Toughness.Medium, all);
+            b.Gone(1);
+            Assert.IsFalse(b.Grab(1));
+            Assert.AreEqual(0, b.HotGoods);
+            b.Shut(1, 300f);
+            b.Shut(1, 20f);
+            Assert.AreEqual((300f, 0f), (b.WaitFor(1), b.WaitFor(2)), "the longest wait counts");
+            b.Shut(2, float.NaN);
+            b.Shut(7, 50f);
+            Assert.AreEqual(0f, b.WaitFor(2));
         }
 
         [Test]

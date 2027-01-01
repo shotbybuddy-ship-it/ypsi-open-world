@@ -82,7 +82,7 @@ namespace LilYpsi.Combat
         CityHubs.Hub Closest()
         {
             CityHubs.Hub best = city.hubs[0];
-            foreach (CityHubs.Hub hub in city.hubs) if ((hub.stop - player.Current.position).sqrMagnitude < (best.stop - player.Current.position).sqrMagnitude) best = hub;
+            foreach (CityHubs.Hub hub in city.hubs) if ((hub.stop - player.Outside).sqrMagnitude < (best.stop - player.Outside).sqrMagnitude) best = hub;
             return best;
         }
 

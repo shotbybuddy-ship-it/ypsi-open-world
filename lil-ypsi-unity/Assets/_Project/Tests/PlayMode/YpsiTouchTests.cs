@@ -447,29 +447,68 @@ namespace LilYpsi.Tests
             var crime = Object.FindAnyObjectByType<CrimeManager>();
             var wanted = Object.FindAnyObjectByType<WantedManager>();
             var jail = Object.FindAnyObjectByType<JailManager>();
-            float roll = 0.99f;
-            crime.Heist.Dice = () => roll;
+            crime.Heist.Dice = () => 0.99f;
+            HouseVisits visits = crime.Visits;
+            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge" };
+            (int, int)[] both = Phones.Concat(new[] { (390, 844), (360, 640), (430, 932) }).ToArray();
             Vector3 door = crime.City.houses.First(h => h.area == "Historic East Side").door;
             Player.WalkFrom(door, 0f);
             streamer.JumpOnFoot(new MapManifest.Spot { x = door.x + 15f, y = door.y + 1f, z = door.z }, door + Vector3.up * 0.05f, 0f);
             yield return MapToLoad();
             yield return new WaitForSeconds(0.5f);
-            Assert.AreEqual("Rob", Touch.UseWord);
-            Down(Touch.Use);
-            yield return new WaitForSeconds(1f);
-            Assert.IsTrue(crime.Heist.Busy, "holding the button works on the lock");
-            roll = 0f;
-            Down(Touch.Jump); // force it, loudly
-            yield return new WaitForSeconds(0.1f);
-            Up(Touch.Jump);
-            yield return new WaitForSeconds(2.4f);
-            Up(Touch.Use);
+            Assert.AreEqual("Enter", Touch.UseWord);
+            yield return Thumb();
+            for (float end = Time.time + 3f; (!visits.Inside || visits.Fading) && Time.time < end;) yield return null;
+            Assert.IsTrue(visits.Inside, "the button opens the door");
+            for (int i = visits.Room.loot.Length - 1; i >= 0; i--)
+            {
+                Player.WalkFrom(visits.Room.transform.TransformPoint(visits.Room.loot[i].at), 0f);
+                yield return new WaitForSeconds(0.3f);
+                yield return null; // taking the pictures was one very long frame
+                yield return null;
+                Assert.AreEqual("Grab", Touch.UseWord, $"thing {i}, {visits.AtLoot}, {visits.Inside}, {visits.Room?.transform.InverseTransformPoint(Player.Current.position)} wanted {visits.Room?.loot[i].at}");
+                // With the longest words there are, and right after the alarm, when there is the most on the screen.
+                if (i == visits.Room.loot.Length - 2 || visits.Room.loot[i].kind == LootKind.Safe)
+                    foreach ((int w, int h) in both)
+                        InWindow(w, h, () => { Apart(always.Append("House clock").ToArray(), $"in a house at {w} x {h}"); Words($"in a house at {w} x {h}"); Photo($"house_phone{i}_{w}x{h}", null, w, h); });
+                yield return Thumb();
+                Assert.IsTrue(crime.Heist[i].taken);
+                if (visits.Room.loot[i].kind != LootKind.Safe) continue;
+                yield return new WaitForSeconds(0.3f);
+                foreach ((int w, int h) in Phones)
+                    InWindow(w, h, () => { Apart(always.Concat(new[] { "House clock", "Wanted stars", "Crime banner", "Change" }).ToArray(), $"with the alarm at {w} x {h}"); Photo($"alarm_phone_{w}x{h}", null, w, h); });
+            }
+            Player.WalkFrom(visits.Room.transform.TransformPoint(new Vector3(0f, 0.05f, 0.7f)), 180f);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual("Exit", Touch.UseWord);
+            foreach ((int w, int h) in both) InWindow(w, h, () => Words($"at the way out at {w} x {h}"));
+            yield return Thumb();
+            for (float end = Time.time + 3f; (visits.Inside || visits.Fading) && Time.time < end;) yield return null;
+            Assert.IsFalse(visits.Inside);
             Assert.Greater(crime.HotGoods, 0);
             Assert.AreEqual(2, wanted.Stars);
             yield return new WaitForSeconds(0.3f);
-            string[] always = { "E", "Y", "Jump", "Minimap", "Row", "Cash", "Yber duty", "Clock", "Gear", "Gauge" };
             foreach ((int w, int h) in Phones)
                 InWindow(w, h, () => { Apart(always.Concat(new[] { "Wanted stars", "Hot goods", "Crime banner", "Change" }).ToArray(), $"at {w} x {h}"); Photo($"crime_phone_{w}x{h}", null, w, h); });
+
+            IEnumerator Thumb()
+            {
+                Down(Touch.Use);
+                yield return new WaitForSeconds(0.1f);
+                Up(Touch.Use);
+                yield return new WaitForSeconds(0.1f);
+            }
+            // The words of the prompt, only as big as they are, against everything a thumb needs.
+            void Words(string where)
+            {
+                Text hint = Find("Hint").GetComponent<Text>();
+                hint.SendMessage("LateUpdate");
+                Rect r = hint.rectTransform.rect, all = Place(hint.rectTransform);
+                var size = new Vector2(all.width * Mathf.Min(hint.preferredWidth / r.width, 1f), all.height * Mathf.Min(hint.preferredHeight / r.height, 1f));
+                var at = new Rect(all.center - size / 2f, size);
+                foreach (string name in new[] { "E", "Jump", "Stick", "Chat button", "Chat log", "House clock", "Minimap", "Attack" })
+                    Assert.IsFalse(at.Overlaps(Place(Find(name))), $"{name} covers '{hint.text}' {where}");
+            }
 
             jail.Arrest(3);
             for (float end = Time.time + 6f; jail.Arriving && Time.time < end;) yield return null;
@@ -536,7 +575,7 @@ namespace LilYpsi.Tests
         {
             Text hint = Find("Hint").GetComponent<Text>();
             RectTransform log = Find("Chat log"), chat = Find("Chat button");
-            foreach (string words in new[] { "E   Exit", "E   Lil-YATA $5", "Hold E   Force the door, or Jump to kick it in", "Hold E   Pump gas at Lil-Fill Washtenaw Corridor" })
+            foreach (string words in new[] { "E   Exit", "E   Lil-YATA $5", "E  Grab the safe  (wired to the alarm!)", "This house was just robbed. Try again in 8 min", "Hold E   Pump gas at Lil-Fill Washtenaw Corridor" })
                 foreach ((int w, int h) in Phones)
                     InWindow(w, h, () =>
                     {

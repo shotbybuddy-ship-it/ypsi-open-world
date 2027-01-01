@@ -15,7 +15,9 @@ const COPS = /^c\|(\d{1,13})((?:\|-?\d{1,6}(?:\.\d{1,4})?){18}){0,3}$/;
 const N = '\\|-?\\d{1,6}(?:\\.\\d{1,4})?';
 const FIGHT = new RegExp(`^f\\|(?:p\\|[0-2]|r|s(?:${N}){6}|c\\|[0-2](?:${N}){6}|w\\|[0-3](?:${N}){2}|h\\|\\d{1,6}\\|[0-3](?:${N}){2}\\|[01](?:\\.\\d{1,2})?)$`);
 // The flags of a player in STATE, as in PlayerState.Flag
-const PISTOL = 8, DOWN = 16;
+const PISTOL = 8, DOWN = 16, INSIDE = 256;
+// Robberies: as many houses and things in one house as there can be, and the milliseconds a robbed house stays shut. As in Burglaries.cs
+const HOUSES = 64, MOST_LOOT = 5, SHUT_FOR = 480000;
 // For fists and for the pistol: metres (with room for a slow connection), and the least milliseconds between two hits
 const REACH = { fist: 5, bullet: 100 }, GAP = { fist: 250, bullet: 180 }, BULLET = 3;
 
@@ -60,6 +62,7 @@ class World {
     this.nextId = 1;
     this.setClock(startHour, 0);
     this.wrongPins = new Map(); // by address, so a new connection does not give new tries
+    this.houses = new Map(); // by number: only the ones with somebody in them, or robbed a while ago
   }
 
   // ---- The clock ----
@@ -74,11 +77,12 @@ class World {
 
   /** send(text, canSkip) and close(reason) belong to the connection. */
   connect({ send, close, address = '' }) {
-    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0, hitAt: 0, shotAt: 0 };
+    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0, hitAt: 0, shotAt: 0, house: -1 };
   }
 
   leave(p) {
     if (!p.id || !this.players.delete(p.id)) return;
+    this.goOut(p);
     this.tell({ t: 'left', id: p.id });
     this.log(`${p.look.name} (${p.id}) left, ${this.players.size} here`);
     p.id = 0;
@@ -106,6 +110,7 @@ class World {
       p.look = cleanLook(m.look);
       this.tell({ t: 'look', id: p.id, look: p.look }, p);
     }
+    else if (m.t === 'house') this.house(p, m);
     else if (m.t === 'chat') this.chat(p, m.text);
     else if (m.t === 'login') this.login(p, m.pin);
     else if (m.t === 'admin') this.admin(p, m);
@@ -134,6 +139,7 @@ class World {
       if (o.state) p.send(`s|${o.id}|${o.state}`);
       if (o.cops) p.send(`c|${o.id}|${o.cops}`);
     }
+    for (const n of [...this.houses.keys()]) if (this.houseAt(n)) World.to(p, this.houseNews(n, 'state'));
     this.tell({ t: 'join', player: { id: p.id, staff: false, look: p.look } }, p);
     this.log(`${p.look.name} (${p.id}) joined, ${this.players.size} here`);
   }
@@ -152,6 +158,61 @@ class World {
     const over = text.split('|').length === 2, on = `c|${p.id}|${text.slice(2)}`;
     p.cops = over ? null : text.slice(2);
     for (const o of this.players.values()) if (o !== p) o.send(on, !over); // the end of a chase must always arrive
+  }
+
+  // ---- Houses ----
+
+  /** A house with something going on, or undefined. One that is open again is forgotten. */
+  houseAt(n) {
+    const h = this.houses.get(n);
+    if (h && !h.inside.size && h.shutUntil <= this.now()) { this.houses.delete(n); return undefined; }
+    return h;
+  }
+
+  /** The whole state of a house, so a lost message does no harm. id and act say what just happened. */
+  houseNews(n, act, id = 0, loot = 0) {
+    const h = this.houseAt(n);
+    return { t: 'house', id, act, house: n, loot, taken: h ? h.taken : 0, alarm: !!(h && h.alarm), wait: h ? Math.max(0, +((h.shutUntil - this.now()) / 1000).toFixed(1)) : 0 };
+  }
+
+  // Everybody works out their own pay. What counts here: who was first at a thing, and that a robbed house is shut for all.
+  house(p, m) {
+    const n = m.house;
+    if (!Number.isInteger(n) || n < 0 || n >= HOUSES) return;
+    if (m.act === 'in') {
+      if (p.house !== n) this.goOut(p);
+      let h = this.houseAt(n);
+      if (!h) this.houses.set(n, h = { taken: 0, alarm: false, shutUntil: 0, inside: new Set() });
+      // Somebody who was still on the way in when it was robbed finds it empty.
+      if (h.shutUntil > this.now()) h.taken = (1 << MOST_LOOT) - 1;
+      h.inside.add(p.id);
+      p.house = n;
+      return World.to(p, this.houseNews(n, 'state'));
+    }
+    if (p.house !== n) return;
+    const h = this.houses.get(n);
+    if (m.act === 'out') return this.goOut(p);
+    if (m.act === 'grab') {
+      if (!Number.isInteger(m.loot) || m.loot < 0 || m.loot >= MOST_LOOT) return;
+      if (h.taken & 1 << m.loot) return World.to(p, this.houseNews(n, 'state'));
+      h.taken |= 1 << m.loot;
+      return this.tell(this.houseNews(n, 'grab', p.id, m.loot));
+    }
+    if (m.act === 'alarm' && !h.alarm) {
+      h.alarm = true;
+      this.tell(this.houseNews(n, 'alarm', p.id));
+    }
+  }
+
+  // Out of the door, to jail, or gone from the session. The last one out shuts a house that was robbed.
+  goOut(p) {
+    const n = p.house, h = this.houses.get(n);
+    p.house = -1;
+    if (!h || !h.inside.delete(p.id) || h.inside.size) return;
+    if (!h.taken && !h.alarm) return void this.houses.delete(n);
+    if (h.shutUntil <= this.now()) h.shutUntil = this.now() + SHUT_FOR;
+    h.alarm = false;
+    this.tell(this.houseNews(n, 'out', p.id));
   }
 
   // Where somebody is on foot, or null: in a car, or not known yet.
@@ -177,7 +238,8 @@ class World {
       return;
     }
     const target = this.players.get(+parts[2]), you = target && target !== p ? World.onFoot(target) : null, how = +parts[3] === BULLET ? 'bullet' : 'fist';
-    if (!you || (me.flags | you.flags) & DOWN || away(me.at, you.at) > REACH[how] || now - p.hitAt < GAP[how]) return;
+    if (!you || (me.flags ^ you.flags) & INSIDE) return; // not through the floor of a house
+    if ((me.flags | you.flags) & DOWN || away(me.at, you.at) > REACH[how] || now - p.hitAt < GAP[how]) return;
     if (how === 'bullet' && (!(me.flags & PISTOL) || now - p.shotAt > 1000)) return;
     p.hitAt = now;
     target.send(`f|${p.id}|h|${parts.slice(3).join('|')}`);
@@ -250,4 +312,4 @@ class World {
   }
 }
 
-module.exports = { World, cleanName, cleanText, cleanLook, STATE, COPS, FIGHT, VERSION, MOST_PLAYERS };
+module.exports = { World, SHUT_FOR, cleanName, cleanText, cleanLook, STATE, COPS, FIGHT, VERSION, MOST_PLAYERS };

@@ -7,8 +7,8 @@ using UnityEngine;
 namespace LilYpsi.Crime
 {
     /// <summary>
-    /// Robbing houses in the game: walk up to a marked door, hold E to pick the lock (Jump forces it), and
-    /// take the cash and hot goods. A fence buys the goods. The rules are in Burglaries.
+    /// Robbing houses in the game: E at a marked door goes in, and what is taken inside is cash or hot goods. A fence
+    /// buys the goods. The rules are in Burglaries, and walking in and out is in HouseVisits.
     /// </summary>
     public class CrimeManager : MonoBehaviour, ICrime
     {
@@ -19,21 +19,26 @@ namespace LilYpsi.Crime
         [SerializeField] WantedManager wanted;
         [SerializeField] PoliceDispatch dispatch;
         [SerializeField] JailManager jail;
+        [SerializeField] HouseVisits visits;
         [SerializeField] AudioSource alarm;
         [Tooltip("The light at a door and at a fence. Copied for each.")]
         [SerializeField] Renderer doorLight, stopLight;
         [SerializeField] Color doorColour = new(1f, 0.62f, 0.1f), fenceColour = new(0.25f, 0.9f, 0.5f), cutColour = new(1f, 0.3f, 0.3f);
 
-        const float DoorReach = 2.8f, DoorKeep = 3.6f, LightFrom = 140f, StopLightFrom = 260f, AlarmFor = 22f;
+        const float DoorReach = 2.8f, LightFrom = 140f, StopLightFrom = 260f, AlarmFor = 22f;
         public const float StopReach = 7f;
         static readonly int Colour = Shader.PropertyToID("_Color");
 
         GetInAndOut.Offer rob, sell;
         Renderer[] doors, stops;
         float alarmUntil;
-        bool saw, caught;
+        int alarmHouse;
+        bool caught;
 
         public Burglaries Heist { get; private set; }
+        public HouseVisits Visits => visits;
+        /// <summary>The game goes on and the player is not in jail.</summary>
+        public bool Open => wanted.Running && jail.State != Custody.Jailed && !jail.Arriving;
         public CrimeSpots City => city;
         public int HotGoods => Heist.HotGoods;
         public bool AlarmRinging => Time.time < alarmUntil;
@@ -55,14 +60,13 @@ namespace LilYpsi.Crime
             Heist = new Burglaries(city.houses.Length);
             Heist.AlarmTripped += house =>
             {
-                alarmUntil = Time.time + AlarmFor;
-                alarm.transform.position = city.houses[house].door + Vector3.up * 2.5f;
-                wanted.Offend(Offence.HouseAlarm, city.houses[house].door);
+                Ring(house);
+                wanted.Offend(Offence.HouseAlarm, city.houses[house].door); // the porch, never the rooms below
                 AlarmTripped?.Invoke();
             };
-            Heist.Done += Take;
-            Heist.GaveUp += () => { if (!jail.Arriving && !caught) Said?.Invoke("You left the door. Hold E until the lock opens.", false); };
-            rob = new GetInAndOut.Offer { word = "Rob", order = 2, accept = Begin };
+            Heist.Grabbed += Pay;
+            Heist.Done += Report;
+            rob = new GetInAndOut.Offer { word = "Enter", order = 2, accept = Begin };
             sell = new GetInAndOut.Offer { word = "Sell", order = 2, accept = Sell };
             alarm.clip = LilYpsi.Sound.SoundBank.Alarm;
             alarm.loop = true;
@@ -86,23 +90,29 @@ namespace LilYpsi.Crime
             return light;
         }
 
-        void Begin()
+        void Begin() { if (AtDoor >= 0) visits.Enter(AtDoor); }
+
+        /// <summary>A house alarm that everybody around can hear. Also for the one another player set off.</summary>
+        public void Ring(int house) => (alarmHouse, alarmUntil) = (house, Time.time + AlarmFor);
+
+        /// <summary>News for the player, good or bad.</summary>
+        public void Tell(string words, bool good) => Said?.Invoke(words, good);
+
+        void Pay(int which, Loot got)
         {
-            if (AtDoor < 0 || !Heist.Begin(AtDoor, city.houses[AtDoor].toughness)) return;
-            saw = false;
-            wanted.OffDuty();
+            if (!got.IsGoods) wallet.Earn(got.value);
+            Said?.Invoke(got.IsGoods ? $"Hot goods worth ${got.value}. Find a fence!" : $"${got.value} cash", true);
         }
 
-        void Take(Haul haul)
+        void Report(Haul haul)
         {
-            wallet.Earn(haul.cash);
-            Said?.Invoke($"${haul.cash} cash and hot goods worth ${haul.goods}. Find a fence!", true);
+            if (caught) return;
             Vector3 door = city.houses[haul.house].door;
             if (haul.alarmed) wanted.Offend(Offence.AlarmedBurglary, door);
             else
             {
-                // Every robbery brings the police. Without an alarm they only hear of it once the thief is done.
-                wanted.Offend(saw ? Offence.BurglarySeen : Offence.Burglary, door);
+                // Every robbery brings the police. Without an alarm they only hear of it once the thief is out.
+                wanted.Offend(dispatch.InSight ? Offence.BurglarySeen : Offence.Burglary, door);
                 Reported?.Invoke();
             }
         }
@@ -118,7 +128,7 @@ namespace LilYpsi.Crime
         public int Confiscate()
         {
             caught = true;
-            Heist.Stop();
+            Heist.Leave();
             caught = false;
             alarmUntil = 0f;
             return Heist.TakeGoods();
@@ -126,49 +136,35 @@ namespace LilYpsi.Crime
 
         void Update()
         {
-            bool run = wanted.Running && jail.State != Custody.Jailed && !jail.Arriving;
+            bool run = Open;
             Vector3 here = player.Current.position;
             ShowLights(here, run);
             bool ring = AlarmRinging && wanted.Running;
+            if (ring) alarm.transform.position = visits.House == alarmHouse ? visits.FloorOf(alarmHouse) + new Vector3(0f, 2.4f, 4f) : city.houses[alarmHouse].door + Vector3.up * 2.5f;
             if (alarm.isPlaying != ring) { if (ring) alarm.Play(); else alarm.Pause(); }
             if (!run)
             {
-                // A pause in the middle of the lock is no reason to start again, unless the player was taken away.
                 (AtDoor, AtFence) = (-1, -1);
                 player.Offers(this, null);
                 return;
             }
-            if (Heist.Busy)
-            {
-                AtDoor = Near(here, city.houses[Heist.Target].door, DoorKeep) && player.Walking ? Heist.Target : -1;
-                saw |= dispatch.InSight;
-                Heist.Tick(Time.deltaTime, AtDoor >= 0 && Controls.Use.IsPressed(), Controls.Jump.WasPressedThisFrame());
-            }
-            else
-            {
-                AtDoor = player.Walking ? Array.FindIndex(city.houses, h => Near(here, h.door, DoorReach)) : -1;
-                Heist.Tick(Time.deltaTime, false, false);
-            }
+            AtDoor = player.Walking ? Array.FindIndex(city.houses, h => Near(here, h.door, DoorReach)) : -1;
+            Heist.Tick(Time.deltaTime);
             AtFence = Array.FindIndex(city.fences, f => Near(here, f.road, StopReach) || Near(here, f.curb, 3f));
             player.Offers(this, OfferNow());
         }
 
         GetInAndOut.Offer OfferNow()
         {
-            if (Heist.Busy)
-            {
-                rob.words = Heist.Rushing ? "Forcing the door..." : "Hold E   (Jump forces the door, but it is loud)";
-                return rob;
-            }
+            bool watched = dispatch.InSight && wanted.Stars > 0;
             if (AtDoor >= 0)
             {
                 bool open = Heist.IsOpen(AtDoor);
-                rob.words = open ? $"Hold E  Rob this house   ({city.houses[AtDoor].toughness})" : $"This house was just robbed. Try again in {Mathf.CeilToInt(Heist.WaitFor(AtDoor) / 60f)} min";
-                rob.accept = open ? Begin : null;
+                rob.words = !open ? $"This house was just robbed. Try again in {Mathf.CeilToInt(Heist.WaitFor(AtDoor) / 60f)} min" : watched ? "Not while the cops are watching!" : $"E  Enter house   ({city.houses[AtDoor].toughness})";
+                rob.accept = open && !watched ? Begin : null;
                 return rob;
             }
             if (AtFence < 0) return null;
-            bool watched = dispatch.InSight && wanted.Stars > 0;
             sell.words = HotGoods == 0 ? "Shady Fence: bring hot goods" : watched ? "Not while the cops are watching!" : $"E  Sell hot goods   ${HotGoods}";
             sell.accept = HotGoods > 0 && !watched ? Sell : null;
             return sell;

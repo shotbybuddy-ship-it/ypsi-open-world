@@ -24,9 +24,14 @@ namespace LilYpsi.UI
         [SerializeField] Image flash, barColour, bannerBack;
         [SerializeField] Text goodsWords, barWords, title, line, more, buttonWords, bannerWords, bustedWords;
         [SerializeField] Button goodsButton, cardButton;
+        [Tooltip("How long it stays quiet in a house, and the alarm.")]
+        [SerializeField] GameObject house;
+        [SerializeField] RectTransform houseFill;
+        [SerializeField] Image houseColour;
+        [SerializeField] Text houseWords;
 
         static readonly Color red = new(1f, 0.22f, 0.2f), blue = new(0.3f, 0.52f, 1f), gold = new(0.98f, 0.79f, 0.25f), empty = new(1f, 1f, 1f, 0.16f), amber = new(1f, 0.66f, 0.15f);
-        const float BannerFor = 4.5f, BustedFor = 3.4f, FlashEvery = 0.45f;
+        const float BannerFor = 4.5f, BustedFor = 3.4f, FlashEvery = 0.45f, Hurry = 10f;
         float bannerUntil, bustedUntil, refreshAt, coolingWide;
 
         public bool StarsShown => starRow.activeSelf;
@@ -35,6 +40,7 @@ namespace LilYpsi.UI
         public string Banner => banner.activeSelf ? bannerWords.text : "";
         public string Busted => busted.activeSelf ? bustedWords.text : "";
         public string Bar => bar.activeSelf ? barWords.text : "";
+        public string House => house.activeSelf ? houseWords.text : "";
         public string Card => card.activeSelf ? string.Join("\n", title.text, line.text, more.text) : "";
         public Button CardButton => cardButton;
         public Button GoodsButton => goodsButton;
@@ -100,14 +106,24 @@ namespace LilYpsi.UI
                 if (cools) cooling.sizeDelta = size;
             }
 
-            bool picking = crime.Heist.Busy, held = !picking && wanted.Arresting > 0.05f;
-            Show(bar, picking || held);
-            if (bar.activeSelf)
+            bool held = wanted.Arresting > 0.05f;
+            Show(bar, held);
+            if (held)
             {
-                float part = picking ? crime.Heist.Progress : wanted.Arresting;
-                barFill.anchorMax = new Vector2(Mathf.Clamp01(part), 1f);
-                Paint(barColour, picking && !crime.Heist.Alarmed ? amber : red);
-                Say(barWords, held ? "They have you! MOVE!" : crime.Heist.Alarmed ? "ALARM! Finish it or run" : crime.Heist.Rushing ? "Forcing the door..." : "Picking the lock...");
+                barFill.anchorMax = new Vector2(Mathf.Clamp01(wanted.Arresting), 1f);
+                Paint(barColour, red);
+                Say(barWords, "They have you! MOVE!");
+            }
+
+            Burglaries heist = crime.Heist;
+            Show(house, heist.Busy && playing);
+            if (heist.Busy)
+            {
+                // The last seconds blink, and after that it is all red.
+                bool soon = heist.QuietLeft < Hurry;
+                houseFill.anchorMax = new Vector2(heist.Alarmed ? 1f : heist.QuietPart, 1f);
+                Paint(houseColour, heist.Alarmed || soon && one ? red : amber);
+                Say(houseWords, heist.Alarmed ? "ALARM!  Get out, the YPD is coming" : $"Alarm in {Clock(heist.QuietLeft)}");
             }
 
             if (now < refreshAt) return;

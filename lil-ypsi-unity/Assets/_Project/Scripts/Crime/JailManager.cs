@@ -216,7 +216,7 @@ namespace LilYpsi.Crime
 
         void Ping()
         {
-            PingSpot = Sentence.Cut ? cutAt : player.Current.position;
+            PingSpot = Sentence.Cut ? cutAt : player.Outside;
             PingTime = Time.time;
             if (wanted.Level.Lowest < 2)
             {

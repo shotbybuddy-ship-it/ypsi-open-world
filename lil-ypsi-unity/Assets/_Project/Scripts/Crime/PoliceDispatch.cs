@@ -70,6 +70,11 @@ namespace LilYpsi.Crime
         public Suspect Suspect { get; private set; }
         /// <summary>The house the last burglary call was about, as long as somebody should still go and look there.</summary>
         public Vector3? Scene => scene != null && Time.time < sceneUntil && wanted.Stars > 0 ? scene : null;
+        /// <summary>
+        /// The porch of the house the player is in right now, when the police were called to it. They know where the
+        /// player is then: officers wait outside, and nobody gives up before the player comes out.
+        /// </summary>
+        public Vector3? StakeOut => player.Porch is Vector3 porch && wanted.Stars > 0 && scene is Vector3 place && Vector3.Distance(place, porch) < SameScene ? porch : null;
         /// <summary>An officer already stood at that door.</summary>
         internal bool SceneChecked { get; set; }
         /// <summary>They have the player, who is on the way to the yard.</summary>
@@ -178,6 +183,7 @@ namespace LilYpsi.Crime
             // Out of sight they only know the last place and which way the player went. It does not follow the
             // player: only a sighting, a ping or a call moves it.
             if (wanted.Stars == 0) LastKnown = null;
+            else if (StakeOut is Vector3 porch) (LastKnown, sceneUntil) = (porch, Time.time + SceneFor);
             else if (InSight) LastKnown = Suspect.position;
             else if (saw && LastKnown is Vector3 seen) LastKnown = seen + Suspect.velocity * Guess;
             else LastKnown ??= Suspect.position;
@@ -186,13 +192,15 @@ namespace LilYpsi.Crime
         void Watch(float dt)
         {
             Transform who = player.Current;
-            Vector3 step = (who.position - lastSpot) / Mathf.Max(dt, 1e-4f);
-            lastSpot = who.position;
+            // Somebody in a house is at its porch, and not to be seen. The rooms below the map are nobody's business.
+            bool inside = player.Porch != null;
+            Vector3 at = player.Outside, step = (at - lastSpot) / Mathf.Max(dt, 1e-4f);
+            lastSpot = at;
             footSpeed = step.magnitude < 15f ? Vector3.Lerp(footSpeed, step, 0.3f) : Vector3.zero;
             Suspect = new Suspect
             {
-                position = who.position, forward = who.forward, onFoot = player.Walking, velocity = player.Walking ? footSpeed : playerBody.linearVelocity,
-                hidden = jail.State == Custody.Jailed || streamer.Covered || wanted.KnockedOut,
+                position = at, forward = who.forward, onFoot = player.Walking, velocity = player.Walking ? footSpeed : playerBody.linearVelocity,
+                hidden = jail.State == Custody.Jailed || streamer.Covered || wanted.KnockedOut || inside,
             };
         }
 

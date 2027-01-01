@@ -19,7 +19,7 @@ All of these are free to use, change and sell, with no credit needed. We list th
 | Crashes | `CrashHeavy.wav`, `CrashGlass.wav` | "VEHCar-CRASH_Heavy short car crash" (`SSE_Library_VEHICLES`) and "DESTRCrsh_Big auto car crash with glass" (`SSE_Library_DESTRUCTION`), Internet Archive, CC0 |
 | House alarm | `HouseAlarm.wav` | "G20-24-Fire Alarm", Internet Archive, item `GOLD_TAPE_19_20_Bells_Buzzers`, CC0 |
 
-What we changed: the cars are repainted, fitted to our wheels and carry our own YPD lettering. The recordings are cut into loops, evened out and made mono. The photos are toned down and mixed into our own pictures.
+What we changed: the cars are repainted, fitted to our wheels and carry our own YPD lettering. The recordings are cut into loops, evened out and made mono. The two sirens also got less rumble, more bite and a short echo (`Tools/siren-punch.js`). The photos are toned down and mixed into our own pictures.
 
 ## Adobe Mixamo
 

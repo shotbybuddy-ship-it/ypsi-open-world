@@ -17,6 +17,20 @@ namespace LilYpsi.Net
         public readonly CopTracks cops = new();
     }
 
+    /// <summary>A house somebody is robbing, or robbed a while ago.</summary>
+    public struct HouseNews
+    {
+        /// <summary>Who did something there (0 is nobody), and what: in, grab, alarm, out or state.</summary>
+        public int who;
+        public string act;
+        public int house, loot;
+        /// <summary>A bit for each thing that is gone.</summary>
+        public int taken;
+        public bool alarm;
+        /// <summary>Seconds until it can be robbed again. 0 while it is open.</summary>
+        public float wait;
+    }
+
     public enum Link { Solo, Connecting, Online }
 
     /// <summary>
@@ -63,6 +77,9 @@ namespace LilYpsi.Net
         public event Action<string> Kicked;
         /// <summary>Somebody fights: who, and what they did. A hit is always one on us.</summary>
         public event Action<Peer, FightNews> Fought;
+
+        /// <summary>Something happened in a house, or the relay tells what happened before we came.</summary>
+        public event Action<HouseNews> HouseChanged;
 
         /// <summary>Call this every frame with a clock that always goes on.</summary>
         public void Update(double now)
@@ -130,6 +147,7 @@ namespace LilYpsi.Net
             LinkChanged = null;
             Joined = Left = LookChanged = null;
             Fought = null;
+            HouseChanged = null;
             Stop();
         }
 
@@ -176,6 +194,7 @@ namespace LilYpsi.Net
                     boss.staff = true;
                     LookChanged?.Invoke(boss);
                     break;
+                case "house": HouseChanged?.Invoke(new HouseNews { who = m.id, act = m.act ?? "state", house = m.house, loot = m.loot, taken = m.taken, alarm = m.alarm, wait = m.wait }); break;
                 case "clock": ClockSet?.Invoke(m.hour, m.day, m.rate); break;
                 case "chat": Said?.Invoke(m.id, CharacterProfile.CleanName(m.name), m.staff, ChatText.Clean(m.text)); break;
                 case "say": Said?.Invoke(0, "", false, ChatText.Clean(m.text)); break;
@@ -214,6 +233,9 @@ namespace LilYpsi.Net
         public void SendState(PlayerState state) { if (Online) line.Send(state.Encode()); }
 
         public void SendFight(FightNews news) { if (Online) line.Send(news.Encode()); }
+
+        /// <summary>In, grab, alarm or out. False when nobody can hear it.</summary>
+        public bool SendHouse(string act, int house, int loot = 0) => Tell(new HouseMessage { act = act, house = house, loot = loot });
 
         /// <summary>The cruisers and officers after us. An empty list when the case is closed.</summary>
         public void SendCops(double time, List<CopState> cops) { if (Online) line.Send(CopState.Encode(time, cops)); }

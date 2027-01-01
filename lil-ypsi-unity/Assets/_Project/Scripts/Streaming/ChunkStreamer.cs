@@ -315,7 +315,8 @@ namespace LilYpsi.Streaming
             {
                 MapChunk here = ChunkAt(at);
                 person.enabled = here != null;
-                if (here != null) person.WaterHeight = Lowest(here, at, 0.2f);
+                // The rooms of a house are far below the ground, and there is no river in there.
+                if (here != null) person.WaterHeight = player.Porch != null ? -10000f : Lowest(here, at, 0.2f);
             }
             Vector3 moved = at - lastSpot;
             lastSpot = at;

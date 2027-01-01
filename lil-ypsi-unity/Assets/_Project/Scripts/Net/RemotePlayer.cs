@@ -13,7 +13,7 @@ namespace LilYpsi.Net
     /// </summary>
     public class RemotePlayer : MonoBehaviour, ITarget
     {
-        const float SeeFrom = 450f, NameFrom = 70f, ClosestName = 9f;
+        const float SeeFrom = 450f, SameHouse = 25f, NameFrom = 70f, ClosestName = 9f;
         static readonly Color Plain = new(1f, 1f, 1f, 0.95f), StaffGold = new(0.98f, 0.79f, 0.25f, 1f);
 
         Peer peer;
@@ -32,6 +32,8 @@ namespace LilYpsi.Net
         public RemotePolice Cops => cops;
         public string NameShown => words.text;
         public bool Driving { get; private set; }
+        /// <summary>In a house. Only somebody in the same one sees them.</summary>
+        public bool Inside { get; private set; }
         /// <summary>Where this player is now, feet or car.</summary>
         public Vector3 Position { get; private set; }
 
@@ -138,7 +140,9 @@ namespace LilYpsi.Net
             PlayerState s = peer.track.At(now);
             (Driving, Position, down) = (s.driving, s.at, (s.flags & PlayerState.Flag.Down) != 0);
             if (eye == null) eye = Camera.main.transform;
-            bool near = (eye.position - s.at).sqrMagnitude < SeeFrom * SeeFrom;
+            Inside = (s.flags & PlayerState.Flag.Inside) != 0;
+            float from = Inside ? SameHouse : SeeFrom;
+            bool near = (eye.position - s.at).sqrMagnitude < from * from;
             Show(near && !s.driving, s.driving ? near : (eye.position - s.carAt).sqrMagnitude < SeeFrom * SeeFrom);
             if (s.driving) car.Place(s.at, s.Rotation, s.speed, s.steer, (s.flags & PlayerState.Flag.Braking) != 0);
             else
@@ -163,7 +167,7 @@ namespace LilYpsi.Net
             if (peer.track.Count == 0 || eye == null) { if (sign.gameObject.activeSelf) sign.gameObject.SetActive(false); return; }
             Vector3 over = Position + Vector3.up * (Driving ? 1.35f : body.Height + 0.28f);
             float away = Vector3.Distance(eye.position, over);
-            bool show = away < NameFrom;
+            bool show = away < (Inside ? SameHouse : NameFrom);
             if (sign.gameObject.activeSelf != show) sign.gameObject.SetActive(show);
             if (!show) return;
             sign.SetPositionAndRotation(over, eye.rotation);

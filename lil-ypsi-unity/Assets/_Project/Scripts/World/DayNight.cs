@@ -49,8 +49,25 @@ namespace LilYpsi.World
         public Look Now { get; private set; }
         public Light Sun => sun;
 
+        // Inside a house: no sun, and the same dim warm light in every corner at any hour. The lamps in the room do the rest.
+        static readonly Color roomAbove = new(0.33f, 0.29f, 0.25f), roomSide = new(0.27f, 0.235f, 0.20f), roomBelow = new(0.15f, 0.125f, 0.105f);
+        static bool indoors;
+        static DayNight shown;
+        /// <summary>Our player is in a house. Only this screen changes, the city goes on.</summary>
+        public static bool Indoors
+        {
+            get => indoors;
+            set
+            {
+                if (indoors == value) return;
+                indoors = value;
+                if (shown != null) shown.Paint();
+            }
+        }
+
         void Awake()
         {
+            (shown, indoors) = (this, false);
             CityClock.Set(CityClock.FirstHour);
             // A copy, or playing in the editor would change the project's sky.
             original = RenderSettings.skybox;
@@ -61,6 +78,7 @@ namespace LilYpsi.World
 
         void OnDestroy()
         {
+            if (shown == this) (shown, indoors) = (null, false);
             GameSettings.Changed -= Paint;
             if (RenderSettings.skybox == sky) RenderSettings.skybox = original;
             Destroy(sky);
@@ -96,6 +114,12 @@ namespace LilYpsi.World
             RenderSettings.ambientGroundColor = look.ground * plain;
             RenderSettings.reflectionIntensity = look.mirror * plain;
             RenderSettings.fogColor = look.horizon;
+
+            if (indoors)
+            {
+                sun.intensity = 0f;
+                (RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor, RenderSettings.reflectionIntensity) = (roomAbove * plain, roomSide * plain, roomBelow * plain, 0.12f);
+            }
 
             sky.SetColor(skyIds[0], look.horizon);
             sky.SetColor(skyIds[1], look.middle);

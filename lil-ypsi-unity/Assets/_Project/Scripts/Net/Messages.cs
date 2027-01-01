@@ -12,7 +12,7 @@ namespace LilYpsi.Net
     /// </summary>
     public struct PlayerState
     {
-        [Flags] public enum Flag { None = 0, Braking = 1, InAir = 2, Headlights = 4, Pistol = 8, Down = 16, Fighting = 32, Sitting = 64, Eating = 128 }
+        [Flags] public enum Flag { None = 0, Braking = 1, InAir = 2, Headlights = 4, Pistol = 8, Down = 16, Fighting = 32, Sitting = 64, Eating = 128, Inside = 256 }
 
         /// <summary>Seconds on the clock of whoever sent it.</summary>
         public double time;
@@ -86,6 +86,9 @@ namespace LilYpsi.Net
     [Serializable] class LoginMessage { public string t = "login"; public string pin; }
     [Serializable] class AdminMessage { public string t = "admin"; public string action; public int target; public float hour; public string text; }
 
+    /// <summary>In, grab, alarm or out, in which house. The relay answers everybody with the whole state of that house.</summary>
+    [Serializable] class HouseMessage { public string t = "house"; public string act; public int house, loot; }
+
     // ---- What it gets. One class with everything any message can have. ----
 
     [Serializable] class PlayerCard { public int id; public bool staff; public CharacterProfile look; }
@@ -93,10 +96,10 @@ namespace LilYpsi.Net
     [Serializable]
     class Incoming
     {
-        public string t, name, text, reason, action;
-        public int id, day;
-        public bool ok, staff;
-        public float hour, rate, x, y, z, yaw;
+        public string t, name, text, reason, action, act;
+        public int id, day, house, loot, taken;
+        public bool ok, staff, alarm;
+        public float hour, rate, x, y, z, yaw, wait;
         public CharacterProfile look;
         public PlayerCard player;
         public PlayerCard[] players;

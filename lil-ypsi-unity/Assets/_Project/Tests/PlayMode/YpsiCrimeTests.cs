@@ -55,6 +55,41 @@ namespace LilYpsi.Tests
             yield return new WaitForSeconds(0.4f);
         }
 
+        protected static HouseVisits Visits => Crime.Visits;
+
+        /// <summary>From the porch through the front door, with the real key.</summary>
+        protected IEnumerator GoIn(int house)
+        {
+            yield return StandAt(Crime.City.houses[house].door);
+            yield return Tap(Key.E);
+            yield return Until(() => Visits.Inside && !Visits.Fading, 3f, "never got in");
+            yield return new WaitForSeconds(0.2f);
+        }
+
+        /// <summary>In front of something in the room.</summary>
+        protected IEnumerator StandBy(int loot, float yaw = 0f)
+        {
+            Player.WalkFrom(Visits.Room.transform.TransformPoint(Visits.Room.loot[loot].at) + Vector3.up * 0.05f, yaw);
+            yield return new WaitForSeconds(0.25f);
+            Assert.AreEqual(loot, Visits.AtLoot, "cannot reach it");
+        }
+
+        protected IEnumerator Grab(int loot)
+        {
+            yield return StandBy(loot);
+            yield return Tap(Key.E);
+            Assert.IsTrue(Crime.Heist[loot].taken, "did not take it");
+        }
+
+        protected IEnumerator GoOut()
+        {
+            Player.WalkFrom(Visits.Room.transform.TransformPoint(new Vector3(0f, 0.05f, 0.7f)), 180f);
+            yield return new WaitForSeconds(0.25f);
+            Assert.AreEqual(("Exit", "E  Exit house"), (Player.UseWord, Player.Nearby.words));
+            yield return Tap(Key.E);
+            yield return Until(() => !Visits.Inside, 3f, "never got out");
+        }
+
         /// <summary>In the car, standing on a road.</summary>
         protected IEnumerator ParkAt(Vector3 road, Vector2 way)
         {
@@ -108,40 +143,50 @@ namespace LilYpsi.Tests
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator HoldEToRobThenSell()
+        public IEnumerator GoInTakeThingsGoOutAndSell()
         {
             DispatchCall? call = null;
             Radio.Called += c => call = c;
             YberJobs yber = The<YberJobs>();
             yield return Tap(Key.Y);
             Assert.IsTrue(yber.Shift.OnDuty);
-            Crime.Heist.Dice = () => 0.99f; // no alarm
-            yield return StandAt(Crime.City.houses[0].door);
-            StringAssert.Contains("Rob this house", Player.Nearby.words);
-            Assert.AreEqual("Rob", Player.UseWord);
-            Press(Key.E);
-            yield return new WaitForSeconds(1f);
-            Assert.IsTrue(Crime.Heist.Busy);
+            Crime.Heist.Dice = () => 0.99f;
+            Vector3 door = Crime.City.houses[0].door;
+            yield return StandAt(door);
+            StringAssert.Contains("E  Enter house", Player.Nearby.words);
+            Assert.AreEqual("Enter", Player.UseWord);
+            yield return GoIn(0);
             Assert.IsFalse(yber.Shift.OnDuty, "a burglar is off duty");
-            StringAssert.Contains("Picking", Hud.Bar);
-            PhotoOfScreen("crime_pick");
-            yield return new WaitForSeconds(3.5f);
-            Press();
-            yield return null;
-            Assert.IsFalse(Crime.Heist.Busy);
+            Assert.Less(Player.Current.position.y, door.y - HouseVisits.Depth + 1f, "down in the room");
+            Assert.Less(Vector3.Distance(Player.Outside, door), 0.01f, "for the city it is the porch");
+            StringAssert.Contains("Alarm in", Hud.House);
+            yield return StandBy(0);
+            Assert.AreEqual(("Grab", "E  Grab cash"), (Player.UseWord, Player.Nearby.words));
+            PhotoOfScreen("crime_grab");
+            yield return Grab(0);
+            Assert.IsFalse(Visits.Room.loot[0].thing.activeSelf, "the cash is gone from the table");
             Assert.AreEqual(1036, Wallet.Cash);
+            yield return Grab(1);
+            yield return Grab(2);
             Assert.AreEqual(180, Crime.HotGoods);
+            Assert.AreEqual(0, Wanted.Stars, "nobody heard a thing yet");
+            yield return GoOut();
+            Assert.Less(Vector3.Distance(Player.Current.position, door), 0.6f, "back on the same porch");
+            Assert.IsFalse(Crime.Heist.Busy);
+            Assert.IsNull(Visits.Room);
             // No alarm, and still the police hear of it, with the exact door.
             Assert.AreEqual(1, Wanted.Stars, "a quiet robbery is reported too");
             Assert.AreEqual((CallKind.Burglary, 1), (call.Value.kind, call.Value.stars));
-            Assert.Less(Vector3.Distance(call.Value.where, Crime.City.houses[0].door), 0.1f);
-            Assert.Less(Vector3.Distance(Radio.Scene.Value, Crime.City.houses[0].door), 0.1f);
-            yield return new WaitForSeconds(0.3f);
+            Assert.Less(Vector3.Distance(call.Value.where, door), 0.1f);
+            Assert.Less(Vector3.Distance(Radio.Scene.Value, door), 0.1f);
+            yield return new WaitForSeconds(0.6f);
+            PhotoOfScreen("crime_porch");
             StringAssert.Contains("YPD IS ON THE WAY", Hud.Banner);
             StringAssert.Contains("180", Hud.Goods);
             StringAssert.Contains("just robbed", Player.Nearby.words);
             yield return Tap(Key.E);
-            Assert.IsFalse(Crime.Heist.Busy, "the same door again");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(Visits.Inside, "the same door again");
 
             // The button with the goods shows the way to a fence.
             Hud.GoodsButton.onClick.Invoke();
@@ -157,28 +202,92 @@ namespace LilYpsi.Tests
             Assert.AreEqual((0, 1216), (Crime.HotGoods, Wallet.Cash));
         }
 
+        /// <summary>All three houses: solid, lit, and everything in them can be walked to.</summary>
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator AnAlarmCallsThePolice()
+        public IEnumerator TheRoomsAreSolidAndEverythingCanBeReached([Values(0, 1, 2)] int house)
+        {
+            Crime.Heist.Dice = () => 0.5f;
+            yield return GoIn(house);
+            HouseInside room = Visits.Room;
+            Assert.That(room.loot.Length, Is.InRange(3, Burglaries.MostLoot));
+            Assert.AreEqual(1, room.loot.Count(l => l.kind == LootKind.Safe));
+            // Spread over the floor from the front door in small steps, as wide as a person.
+            const float step = 0.15f;
+            bool Free(Vector2Int c)
+            {
+                Vector3 at = room.transform.TransformPoint(new Vector3(c.x * step, 0f, c.y * step));
+                return !Physics.CheckCapsule(at + Vector3.up * 0.45f, at + Vector3.up * 1.5f, 0.3f, 1 << ChunkStreamer.Layer, QueryTriggerInteraction.Ignore);
+            }
+            var start = new Vector2Int(0, Mathf.RoundToInt(room.start.z / step));
+            var seen = new System.Collections.Generic.HashSet<Vector2Int> { start };
+            var next = new System.Collections.Generic.Queue<Vector2Int>(seen);
+            while (next.Count > 0)
+            {
+                Vector2Int c = next.Dequeue();
+                Assert.IsTrue(room.Holds(room.transform.TransformPoint(new Vector3(c.x * step, 0f, c.y * step))), "a hole in the wall at " + (Vector2)c * step);
+                foreach (Vector2Int d in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                    if (!seen.Contains(c + d) && Free(c + d)) { seen.Add(c + d); next.Enqueue(c + d); }
+            }
+            float Closest(Vector3 to) => seen.Min(c => Vector2.Distance((Vector2)c * step, new Vector2(to.x, to.z)));
+            Assert.Less(Closest(new Vector3(0f, 0f, 0.6f)), 0.25f, "the way out");
+            foreach (HouseInside.Spot l in room.loot) Assert.Less(Closest(l.at), 0.25f, l.thing.name + " cannot be reached");
+            PhotoOfScreen($"house{house}_in");
+            for (int i = 0; i < room.loot.Length; i++)
+            {
+                Vector3 to = room.loot[i].thing.transform.localPosition - room.loot[i].at;
+                yield return StandBy(i, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+                yield return new WaitForSeconds(0.4f);
+                PhotoOfScreen($"house{house}_loot{i}");
+            }
+            // Real steps against the back wall and the front wall.
+            foreach (float yaw in new[] { 180f, 0f, 90f })
+            {
+                Player.WalkFrom(room.transform.TransformPoint(room.start), yaw);
+                The<FollowCamera>().SnapBehind();
+                yield return Hold(2.5f, Key.W);
+                Press();
+                Assert.IsTrue(room.Holds(Player.Current.position) && Visits.Inside, "walked through a wall");
+                Assert.That(room.transform.InverseTransformPoint(Player.Current.position).y, Is.InRange(-0.1f, 0.2f), "feet on the floor");
+            }
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator AnAlarmCallsThePoliceToThePorch()
         {
             DispatchCall? call = null;
             Radio.Called += c => call = c;
-            Crime.Heist.Dice = () => 0f; // always an alarm, early
+            Crime.Heist.Dice = () => 0f;
             int house = System.Array.FindIndex(Crime.City.houses, h => h.toughness == Toughness.Medium);
-            yield return StandAt(Crime.City.houses[house].door);
-            Press(Key.E);
-            yield return new WaitForSeconds(2.4f);
+            Vector3 door = Crime.City.houses[house].door;
+            yield return GoIn(house);
+            int safe = System.Array.FindIndex(Visits.Room.loot, l => l.kind == LootKind.Safe), jewelry = System.Array.FindIndex(Visits.Room.loot, l => l.kind == LootKind.Jewelry);
+            yield return Grab(jewelry);
+            Assert.IsNull(call);
+            yield return StandBy(safe);
+            StringAssert.Contains("safe", Player.Nearby.words);
+            yield return Tap(Key.E);
+            yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(1, Wanted.Stars);
             Assert.AreEqual((CallKind.HouseAlarm, 1), (call.Value.kind, call.Value.stars));
-            Assert.Less(Vector3.Distance(call.Value.where, Crime.City.houses[house].door), 1f);
+            Assert.Less(Vector3.Distance(call.Value.where, door), 0.1f, "the porch, not the room");
+            Assert.Less(Vector3.Distance(Radio.Scene.Value, door), 0.1f);
+            Assert.Less(Vector3.Distance(Radio.StakeOut.Value, door), 0.1f);
+            Assert.Less(Vector3.Distance(Radio.LastKnown.Value, door), 1f);
             Assert.IsTrue(Crime.AlarmRinging);
             StringAssert.Contains("ALARM", Hud.Banner);
+            StringAssert.Contains("ALARM", Hud.House);
             Assert.IsTrue(Hud.StarsShown);
             PhotoOfScreen("crime_alarm");
             yield return new WaitForSeconds(3f);
-            Press();
-            Assert.AreEqual(2, Wanted.Stars, "finished it with the alarm on");
+            Assert.AreEqual(1, Wanted.Stars, "nothing cools down in there");
+            Assert.IsFalse(Player.MayStartOver);
+            yield return GoOut();
+            Assert.AreEqual(2, Wanted.Stars, "got away with things and the alarm on");
+            Assert.Less(Vector3.Distance(Player.Current.position, door), 0.6f);
             Assert.Greater(Crime.HotGoods, 0);
+            yield return Until(() => !Visits.Fading, 2f, "still dark");
             // No way around the police: no bus, no Yber, no starting over.
             Vector3 here = Player.Current.position;
             yield return Tap(Key.R);

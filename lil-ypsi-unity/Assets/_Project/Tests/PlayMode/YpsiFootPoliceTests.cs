@@ -25,12 +25,11 @@ namespace LilYpsi.Tests
         {
             DispatchCall? call = null;
             Radio.Called += c => call ??= c;
-            Crime.Heist.Dice = () => 0.99f; // no alarm
+            Crime.Heist.Dice = () => 0.99f;
             Vector3 door = Crime.City.houses[house].door;
-            yield return StandAt(door);
-            Press(Key.E);
-            yield return Until(() => Crime.HotGoods > 0, 9f, "never robbed it");
-            Press();
+            yield return GoIn(house);
+            yield return Grab(System.Array.FindIndex(Visits.Room.loot, l => l.kind is LootKind.Jewelry or LootKind.Electronics));
+            yield return GoOut();
             Assert.GreaterOrEqual(Wanted.Stars, 1);
             Assert.IsTrue(call.Value.kind is CallKind.Burglary or CallKind.BurglarySeen);
             Assert.Less(Vector3.Distance(call.Value.where, door), 0.1f);
@@ -48,22 +47,59 @@ namespace LilYpsi.Tests
             Assert.IsTrue(cruiser.RedLight || cruiser.BlueLight);
             Assert.Less(officer.Body.Uniform, PersonBody.Swat, "a patrol officer");
             Assert.IsNotNull(officer.Body.Rig, "the Mixamo officer is not there");
-            bool photo = false;
+            bool photo = false, runs = Vector3.Distance(officer.Position, Player.Current.position) > 8f;
             float top = 0f, lift = 0f;
             for (float end = Time.time + 45f; Time.time < end && Jail.State == Custody.Free && !Jail.Arriving;)
             {
                 yield return null;
                 if (!officer.OnDuty) continue;
                 top = Mathf.Max(top, officer.Person.Speed);
-                if (officer.Person.OnGround && Physics.Raycast(officer.Position + Vector3.up * 0.5f, Vector3.down, out RaycastHit ground, 3f, ~0, QueryTriggerInteraction.Ignore)) lift = Mathf.Max(lift, officer.Position.y - ground.point.y);
+                if (officer.Person.OnGround && Physics.Raycast(officer.Position + Vector3.up * 0.5f, Vector3.down, out RaycastHit ground, 3f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    float over = officer.Position.y - ground.point.y;
+                    if (over > 0.35f && over > lift) Debug.Log($"[Foot] {over:F2} m over {ground.collider.name}, beside {string.Join(", ", Physics.OverlapSphere(officer.Position, 0.5f).Select(c => c.name))}, {officer.Now}, {Vector3.Distance(officer.Position, cruiser.Position):F1} m from the cruiser, {Vector3.Distance(officer.Position, Player.Current.position):F1} m from the player");
+                    lift = Mathf.Max(lift, over);
+                }
                 if (photo || !officer.Body.Armed || Wanted.Arresting < 0.4f) continue;
                 photo = true;
                 Shoot("foot_arrest" + house, officer);
             }
             Assert.AreEqual(Custody.Jailed, Jail.State, "no arrest: " + Where);
-            Assert.Greater(top, 2f);
+            if (runs) Assert.Greater(top, 2f);
             Assert.Less(lift, 0.35f, "feet on the ground");
             Assert.AreEqual(0, Crime.HotGoods);
+        }
+
+        /// <summary>The alarm goes off while the player is inside: cruisers and officers come to the house, and nobody to the room below.</summary>
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator TheyWaitOutsideForSomebodyInAHouse()
+        {
+            Crime.Heist.Dice = () => 0.99f;
+            Vector3 door = Crime.City.houses[13].door;
+            yield return GoIn(13);
+            yield return Grab(System.Array.FindIndex(Visits.Room.loot, l => l.kind == LootKind.Safe));
+            Assert.AreEqual(1, Wanted.Stars);
+            float from = Time.time;
+            PoliceOfficer Waiting() => Radio.Cars.Where(c => c.OfficerOut).Select(c => c.Officer).FirstOrDefault(o => Vector3.Distance(o.Position, door) < PoliceOfficer.PostAway + 2.5f && o.Person.Speed < 0.5f);
+            while (Time.time - from < 75f && Waiting() == null)
+            {
+                yield return null;
+                foreach (PoliceCar c in Radio.Cars.Where(c => c.OnDuty)) Assert.Greater(c.Position.y, door.y - 30f, "a cruiser went for the room");
+            }
+            PoliceOfficer officer = Waiting();
+            Assert.IsNotNull(officer, "nobody waits outside: " + Where);
+            Debug.Log($"[Foot] waiting at the porch after {Time.time - from:F0} s");
+            yield return new WaitForSeconds(12f);
+            Assert.AreEqual((1, Custody.Free, true), (Wanted.Stars, Jail.State, Visits.Inside), "they wait, and nobody is arrested through a wall");
+            Assert.Less(Vector3.Distance(officer.Position, door), PoliceOfficer.PostAway + 3f, "still there");
+            Assert.Greater(Vector3.Dot(officer.Person.transform.forward, (door - officer.Position).normalized), 0.6f, "eyes on the door");
+            yield return GoOut();
+            Assert.Less(Vector3.Distance(Player.Current.position, door), 0.6f);
+            yield return Until(() => !Visits.Fading, 2f, "still dark");
+            Shoot("foot_waiting", officer);
+            yield return Until(() => officer.SeesSuspect || Radio.InSight, 3f, "did not notice: " + Where);
+            Assert.AreEqual(Custody.Free, Jail.State, "a fair moment to run");
         }
 
         [UnityTest]

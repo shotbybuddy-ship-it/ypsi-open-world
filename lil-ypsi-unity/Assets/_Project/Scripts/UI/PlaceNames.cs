@@ -52,7 +52,7 @@ namespace LilYpsi.UI
             if (Time.unscaledTime >= lookAt)
             {
                 lookAt = Time.unscaledTime + LookEvery;
-                (string newStreet, string newArea) = streamer.NamesAt(player.Current.position);
+                (string newStreet, string newArea) = streamer.NamesAt(player.Outside);
                 if (newStreet != wantedStreet || newArea != wantedArea)
                 {
                     (wantedStreet, wantedArea) = (newStreet, newArea);

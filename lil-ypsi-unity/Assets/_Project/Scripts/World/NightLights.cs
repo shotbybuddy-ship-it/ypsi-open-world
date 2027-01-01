@@ -14,7 +14,7 @@ namespace LilYpsi.World
         const int Most = 24; // the same number is in City.hlsl
         /// <summary>In the order of QualityPreset.</summary>
         public static readonly int[] Limits = { 8, 16, 24 };
-        const float Farthest = 150f, LookAgain = 0.4f, Ahead = 28f;
+        const float Farthest = 150f, Room = 30f, LookAgain = 0.4f, Ahead = 28f;
         static readonly int atId = Shader.PropertyToID("_CityLightAt"), colourId = Shader.PropertyToID("_CityLightColour"), wayId = Shader.PropertyToID("_CityLightWay"), countId = Shader.PropertyToID("_CityLightCount");
         static readonly Color sodium = new(1f, 0.66f, 0.34f);
 
@@ -38,16 +38,19 @@ namespace LilYpsi.World
             if (eye == null) return;
             int limit = Limits[(int)GameSettings.Quality];
             count = Lamps = 0;
-            Vector3 focus = eye.transform.position + Vector3.ProjectOnPlane(eye.transform.forward, Vector3.up).normalized * Ahead;
+            // In a house only its own lamps, or the lights of the street above would use up the few a phone gets.
+            bool indoors = DayNight.Indoors;
+            float farthest = indoors ? Room : Farthest;
+            Vector3 focus = eye.transform.position + Vector3.ProjectOnPlane(eye.transform.forward, Vector3.up).normalized * (indoors ? 0f : Ahead);
 
             foreach (CityLight light in CityLight.all)
             {
                 float away = Vector3.Distance(light.transform.position, focus);
-                if (count == limit || light.Strength <= 0.001f || away > Farthest) continue;
-                Add(light.transform.position, light.Reach, light.Colour * (light.Strength * Fade(away, Farthest)), light.transform.forward, light.Beam);
+                if (count == limit || light.Strength <= 0.001f || away > farthest) continue;
+                Add(light.transform.position, light.Reach, light.Colour * (light.Strength * Fade(away, farthest)), light.transform.forward, light.Beam);
             }
 
-            if (DayNight.Night > 0.01f)
+            if (DayNight.Night > 0.01f && !indoors)
             {
                 if (Time.unscaledTime >= lookAt) FindLamps(focus);
                 int room = limit - count;

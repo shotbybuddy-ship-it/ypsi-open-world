@@ -48,7 +48,7 @@ namespace LilYpsi.Crime
         void Awake()
         {
             Level.Changed += () => Changed?.Invoke();
-            Level.Evaded += () => dispatch.Call(CallKind.Evading, player.Current.position);
+            Level.Evaded += () => dispatch.Call(CallKind.Evading, player.Outside);
         }
 
         public void Offend(Offence what, Vector3 where)
@@ -81,11 +81,20 @@ namespace LilYpsi.Crime
         void Update()
         {
             bool trouble = InTrouble;
-            player.MayStartOver = !trouble;
-            yber.Blocked = trouble;
+            bool inside = player.Porch != null;
+            player.MayStartOver = !trouble && !inside;
+            yber.Blocked = trouble || inside;
             KeepSafeSpot();
             if (!Running || KnockedOut || jail.State == Custody.Jailed || jail.Arriving) return;
             Suspect suspect = dispatch.Suspect;
+            // They stand outside the house and wait: nothing cools down in there.
+            if (dispatch.StakeOut != null)
+            {
+                Level.Tick(0f, false, 0f);
+                Level.Reveal(WantedLevel.CoolTime);
+                arrest.Reset();
+                return;
+            }
             int before = Stars;
             Level.Tick(Time.deltaTime, dispatch.InSight, suspect.velocity.magnitude);
             if (Stars == 0)

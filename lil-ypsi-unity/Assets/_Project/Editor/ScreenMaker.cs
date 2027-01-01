@@ -37,7 +37,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "House fade", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -80,6 +80,10 @@ namespace LilYpsi.EditorTools
             SpawnPicker picker = MakePicker(streamer, bus, wallet, hud, city.hubs.Length);
             (CrimeManager crime, WantedManager wanted, PoliceDispatch dispatch, JailManager jail) = CrimeMaker.AddToScene();
             Set(crime, ("player", player), ("car", driver), ("wallet", wallet));
+            // Black while walking through a front door. Under the menus, over the game.
+            Transform dark = Screen("House fade", 9, false);
+            Fill(Picture(dark, "Black", null, Color.black).rectTransform, 0f);
+            Set(crime.GetComponent<HouseVisits>(), ("player", player), ("followCamera", Object.FindAnyObjectByType<FollowCamera>()), ("gps", gps), ("fade", dark.gameObject.AddComponent<CanvasGroup>()));
             Set(wanted, ("picker", picker), ("streamer", streamer), ("player", player), ("car", driver), ("yber", yber));
             Set(dispatch, ("streamer", streamer), ("player", player), ("playerCar", driver), ("gps", gps));
             Set(jail, ("streamer", streamer), ("player", player), ("car", driver), ("wallet", wallet), ("gps", gps));
@@ -414,6 +418,16 @@ namespace LilYpsi.EditorTools
             Image fill = Picture(track.transform, "Part", null, Gold);
             Fill(fill.rectTransform, 0f);
 
+            // Inside a house: how long it stays quiet. At the top, so the room can be seen.
+            RectTransform clock = Box(hud, "House clock", new(0.5f, 1f), new(0f, -16f), new(330f, 46f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
+            Text clockWords = Words(clock, "Words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(clockWords.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -4f), new(320f, 25f));
+            Shrink(clockWords);
+            Image clockTrack = Picture(clock, "Track", null, new Color(1f, 1f, 1f, 0.15f));
+            Put(clockTrack.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 6f), new(306f, 9f));
+            Image clockFill = Picture(clockTrack.transform, "Part", null, Gold);
+            Fill(clockFill.rectTransform, 0f);
+
             RectTransform card = Box(hud, "Crime card", Vector2.one, new(-22f, -112f), new(336f, 150f), new Color(Dark.r, Dark.g, Dark.b, 0.88f));
             Text title = Line("Title", -8f, 21, new Color(1f, 0.55f, 0.45f), FontStyle.Bold), line = Line("Line", -38f, 17, Color.white, FontStyle.Normal), more = Line("More", -63f, 15, Soft, FontStyle.Normal);
             Button act = MakeButton(card, "Crime button", new(0.5f, 0f), new(0f, 10f), new(304f, 44f));
@@ -423,7 +437,8 @@ namespace LilYpsi.EditorTools
 
             RectTransform banner = Box(hud, "Crime banner", new(0.5f, 1f), new(0f, -170f), new(540f, 66f), Color.red);
             Text bannerWords = Words(banner, "Words", "", 25, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Fill(bannerWords.rectTransform, 4f);
+            Fill(bannerWords.rectTransform, 10f);
+            Shrink(bannerWords);
 
             // BUSTED goes over everything but the menus.
             Transform over = Screen("Busted", 11, false);
@@ -439,10 +454,10 @@ namespace LilYpsi.EditorTools
             var show = row.parent.gameObject.AddComponent<CrimeHud>();
             Set(show, ("crime", crime), ("wanted", wanted), ("jail", jail), ("news", hud.GetComponentInChildren<YberHud>(true)), ("starRow", row.gameObject), ("goods", goods.gameObject), ("bar", bar.gameObject), ("card", card.gameObject), ("banner", banner.gameObject), ("busted", shade.gameObject),
                 ("cooling", cooling.rectTransform), ("barFill", fill.rectTransform), ("flash", flash), ("barColour", fill), ("bannerBack", banner.GetComponent<Image>()), ("goodsWords", goodsWords), ("barWords", barWords), ("title", title), ("line", line), ("more", more), ("buttonWords", actWords), ("bannerWords", bannerWords), ("bustedWords", why),
-                ("goodsButton", goods), ("cardButton", act));
+                ("goodsButton", goods), ("cardButton", act), ("house", clock.gameObject), ("houseFill", clockFill.rectTransform), ("houseColour", clockFill), ("houseWords", clockWords));
             SetList(show, "stars", stars);
             SetList(hud.GetComponentInChildren<CashHud>(true), "under", new Object[] { row, (RectTransform)goods.transform });
-            foreach (GameObject o in new[] { flash.gameObject, row.gameObject, goods.gameObject, bar.gameObject, card.gameObject, banner.gameObject, shade.gameObject }) o.SetActive(false);
+            foreach (GameObject o in new[] { flash.gameObject, row.gameObject, goods.gameObject, bar.gameObject, clock.gameObject, card.gameObject, banner.gameObject, shade.gameObject }) o.SetActive(false);
 
             // The maps. The marks go under the pins and the player.
             Minimap mini = hud.GetComponentInChildren<Minimap>(true);
@@ -1004,6 +1019,7 @@ namespace LilYpsi.EditorTools
                 ("Crime card", Vector2.up, new(14f, -134f), new(336f, 158f), 0.86f),
                 ("Crime card/Crime button", new(0.5f, 0f), new(0f, 8f), new(312f, 54f), 1f),
                 ("Crime banner", new(0.5f, 1f), new(84f, -116f), new(540f, 66f), 0.62f),
+                ("House clock", new(0.5f, 1f), new(84f, -162f), new(330f, 46f), 0.74f),
                 ("Yber card/Accept", Vector2.zero, new(12f, 8f), new(152f, 56f), 1f),
                 ("Yber card/Refuse", Vector2.right, new(-12f, 8f), new(152f, 56f), 1f),
             };

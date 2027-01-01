@@ -430,7 +430,8 @@ namespace LilYpsi.EditorTools
             CityLight redBeam = SedanMaker.Light(body, "Red glow", new(-0.45f, 1.25f, -0.3f), Quaternion.identity, new Color(1f, 0.05f, 0.03f), 24f, 0f), blueBeam = SedanMaker.Light(body, "Blue glow", new(0.45f, 1.25f, -0.3f), Quaternion.identity, new Color(0.06f, 0.16f, 1f), 24f, 0f);
 
             AudioSource siren = car.AddComponent<AudioSource>();
-            (siren.playOnAwake, siren.spatialBlend, siren.volume, siren.minDistance, siren.maxDistance, siren.rolloffMode, siren.dopplerLevel) = (false, 1f, 0.42f, 9f, 190f, AudioRolloffMode.Linear, 0.4f);
+            (siren.playOnAwake, siren.spatialBlend, siren.volume, siren.minDistance, siren.maxDistance, siren.rolloffMode, siren.dopplerLevel) = (false, 1f, 0.36f, 10f, SirenReach, AudioRolloffMode.Custom, 0.6f);
+            siren.SetCustomCurve(AudioSourceCurveType.CustomRolloff, SirenFade());
             var engine = new SerializedObject(car.GetComponent<CarController>());
             // Its computer driver is tuned to these. PoliceCar.tunes changes the first three with the stars.
             foreach ((string field, float value) in new[] { ("topSpeed", 33f), ("acceleration", 8.5f), ("grip", 1.35f), ("reverseSpeed", 8f), ("reverseAcceleration", 7f), ("brakeStrength", 14f), ("handbrakeStrength", 13f), ("coastSlowdown", 1.5f), ("steerAngleSlow", 32f), ("steerSpeed", 8f), ("cornerLift", 0f) })
@@ -441,6 +442,26 @@ namespace LilYpsi.EditorTools
             fields.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(car, CarPath);
             PrefabUtility.UnloadPrefabContents(car);
+        }
+
+        /// <summary>A siren carries three to four blocks.</summary>
+        public const float SirenReach = 340f;
+
+        // Full beside the car, then down quickly and ever more slowly, like a real one, and down to nothing without a step at the
+        // end. Unity works it out itself on the web too. 0 to 1 along the reach.
+        internal static AnimationCurve SirenFade()
+        {
+            const float full = 10f, half = 62f;
+            var keys = new List<Keyframe>();
+            for (int i = 0; i <= 16; i++)
+            {
+                float part = i / 16f, metres = part * part * SirenReach, tail = 1f - Mathf.SmoothStep(0.45f, 1f, metres / SirenReach);
+                keys.Add(new Keyframe(part * part, metres <= full ? 1f : tail / (1f + (metres - full) / half)));
+            }
+            var curve = new AnimationCurve(keys.ToArray());
+            for (int i = 0; i < curve.length; i++) AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
+            for (int i = 0; i < curve.length; i++) AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
+            return curve;
         }
 
         // ---- The scene ----
@@ -459,8 +480,16 @@ namespace LilYpsi.EditorTools
             var wanted = root.AddComponent<WantedManager>();
             var dispatch = root.AddComponent<PoliceDispatch>();
             var jail = root.AddComponent<JailManager>();
+            var visits = root.AddComponent<HouseVisits>();
             var spots = AssetDatabase.LoadAssetAtPath<CrimeSpots>(SpotsPath);
-            Set(crime, ("city", spots), ("alarm", alarm), ("doorLight", Light(door)), ("stopLight", Light(stop)), ("wanted", wanted), ("dispatch", dispatch), ("jail", jail));
+            Set(crime, ("city", spots), ("alarm", alarm), ("doorLight", Light(door)), ("stopLight", Light(stop)), ("wanted", wanted), ("dispatch", dispatch), ("jail", jail), ("visits", visits));
+            Set(visits, ("crime", crime), ("wanted", wanted));
+            var rooms = new SerializedObject(visits);
+            HouseInside[] layouts = InteriorMaker.Load();
+            SerializedProperty list = rooms.FindProperty("layouts");
+            list.arraySize = layouts.Length;
+            for (int i = 0; i < layouts.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = layouts[i];
+            rooms.ApplyModifiedPropertiesWithoutUndo();
             Set(wanted, ("dispatch", dispatch), ("jail", jail));
             Set(dispatch, ("cruiser", AssetDatabase.LoadAssetAtPath<GameObject>(CarPath).GetComponent<PoliceCar>()), ("wanted", wanted), ("jail", jail));
             Set(jail, ("city", spots), ("crime", crime), ("wanted", wanted), ("dispatch", dispatch));

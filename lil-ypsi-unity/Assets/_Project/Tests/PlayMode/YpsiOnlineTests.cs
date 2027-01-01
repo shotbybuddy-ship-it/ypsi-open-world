@@ -3,6 +3,7 @@ using System.Linq;
 using LilYpsi.Admin;
 using LilYpsi.Core;
 using LilYpsi.Crime;
+using LilYpsi.MapData;
 using LilYpsi.Net;
 using LilYpsi.People;
 using LilYpsi.Player;
@@ -440,6 +441,93 @@ namespace LilYpsi.Tests
             yield return null;
             yield return null;
             Assert.IsFalse(cruiser.gameObject.activeSelf || officer.gameObject.activeSelf, "the chase is over");
+        }
+
+        /// <summary>Two players and one house: who takes what, who sees whom, and the door that is shut afterwards.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator HousesAreSharedWithEverybody()
+        {
+            yield return Join();
+            var crime = The<CrimeManager>();
+            HouseVisits visits = crime.Visits;
+            var wanted = The<WantedManager>();
+            void News(int who, string act, int house, int loot, int taken, bool alarm, float wait) =>
+                line.coming.Add($"{{\"t\":\"house\",\"id\":{who},\"act\":\"{act}\",\"house\":{house},\"loot\":{loot},\"taken\":{taken},\"alarm\":{(alarm ? "true" : "false")},\"wait\":{wait}}}");
+            Vector3 door = crime.City.houses[0].door;
+            RoadGraph.OnRoad on = The<Gps>().Roads.Snap(Gps.Flat(door));
+            Player.WalkFrom(door + Vector3.up * 0.05f, 0f);
+            streamer.JumpOnFoot(new MapManifest.Spot { x = on.spot.x, y = door.y + 1f, z = on.spot.y }, door + Vector3.up * 0.05f, 0f);
+            yield return MapToLoad();
+            yield return new WaitForSeconds(0.4f);
+
+            // She is in there already, and was quicker with the cash. From the porch nobody sees her.
+            Vector3 floor = visits.FloorOf(0);
+            yield return Moves(0.6f, false, _ => floor + new Vector3(-1f, 0f, 3.9f), Vector3.zero, PlayerState.Flag.Inside);
+            RemotePlayer her = Net.Others[3];
+            Assert.IsTrue(her.Inside);
+            Assert.IsFalse(her.Body.gameObject.activeSelf, "a ghost under the street");
+            yield return Tap(Key.E);
+            for (float end = Time.time + 3f; (!visits.Inside || visits.Fading) && Time.time < end;) yield return null;
+            Assert.IsTrue(visits.Inside);
+            Assert.IsTrue(line.Words.Any(t => t.Contains("\"t\":\"house\"") && t.Contains("\"act\":\"in\"") && t.Contains("\"house\":0")));
+            News(0, "state", 0, 0, 1, false, 0);
+            yield return Moves(0.8f, false, _ => floor + new Vector3(-1f, 0f, 3.9f), Vector3.zero, PlayerState.Flag.Inside);
+            Assert.IsTrue(her.Body.gameObject.activeSelf, "in the same room we see her");
+            Assert.Less(Vector3.Distance(her.Position, floor + new Vector3(-1f, 0f, 3.9f)), 0.3f);
+            Assert.IsTrue(crime.Heist[0].taken);
+            Assert.IsFalse(visits.Room.loot[0].thing.activeSelf);
+            PhotoOfScreen("net_house");
+            Assert.IsTrue(PlayerState.TryDecode(line.sent.Last(t => t[0] == 's').Insert(2, "1|"), out _, out PlayerState mine));
+            Assert.AreNotEqual((PlayerState.Flag)0, mine.flags & PlayerState.Flag.Inside);
+
+            // We ask, and only the answer puts it in the bag.
+            Player.WalkFrom(visits.Room.transform.TransformPoint(visits.Room.loot[1].at), 0f);
+            yield return new WaitForSeconds(0.25f);
+            yield return Tap(Key.E);
+            Assert.IsTrue(line.Words.Last().Contains("\"act\":\"grab\"") && line.Words.Last().Contains("\"loot\":1"));
+            Assert.IsFalse(crime.Heist[1].taken, "not before the answer");
+            News(7, "grab", 0, 1, 3, false, 0);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(crime.Heist[1].taken);
+            int goods = crime.HotGoods;
+            Assert.Greater(goods, 0);
+            // The next one she gets.
+            Player.WalkFrom(visits.Room.transform.TransformPoint(visits.Room.loot[2].at), 0f);
+            yield return new WaitForSeconds(0.25f);
+            yield return Tap(Key.E);
+            News(3, "grab", 0, 2, 7, false, 0);
+            yield return new WaitForSeconds(1.3f);
+            Assert.AreEqual(goods, crime.HotGoods, "never both");
+            Assert.IsTrue(crime.Heist[2].taken);
+            // An old relay that does not answer: then it is ours after a second.
+            int cash = The<Wallet>().Cash;
+            Player.WalkFrom(visits.Room.transform.TransformPoint(visits.Room.loot[3].at), 0f);
+            yield return new WaitForSeconds(0.25f);
+            yield return Tap(Key.E);
+            yield return new WaitForSeconds(1.1f);
+            Assert.Greater(The<Wallet>().Cash, cash);
+            Assert.IsTrue(line.Said("\"act\":\"alarm\""));
+            Assert.AreEqual(1, wanted.Stars);
+
+            Player.WalkFrom(visits.Room.transform.TransformPoint(new Vector3(0f, 0.05f, 0.7f)), 180f);
+            yield return new WaitForSeconds(0.25f);
+            yield return Tap(Key.E);
+            for (float end = Time.time + 3f; visits.Inside && Time.time < end;) yield return null;
+            Assert.IsTrue(line.Said("\"act\":\"out\""));
+            yield return Moves(0.6f, false, _ => floor + new Vector3(-1f, 0f, 3.9f), Vector3.zero, PlayerState.Flag.Inside);
+            Assert.IsFalse(her.Body.gameObject.activeSelf, "out of the house, out of sight");
+
+            // Her own robbery somewhere else: it rings there, that door is shut here too, and nobody is after us for it.
+            int stars = wanted.Stars;
+            News(3, "alarm", 5, 0, 8, true, 0);
+            News(3, "out", 5, 0, 8, false, 300);
+            News(3, "out", 999, 0, 8, false, 300);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(crime.Heist.IsOpen(5));
+            Assert.AreEqual(stars, wanted.Stars);
         }
 
         [UnityTest]

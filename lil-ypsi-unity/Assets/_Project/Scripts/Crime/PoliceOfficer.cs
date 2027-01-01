@@ -28,6 +28,8 @@ namespace LilYpsi.Crime
         public const float Tough = 60f, SwatTough = 150f;
         /// <summary>Seconds an officer takes aim, in which the player can see it and move.</summary>
         public const float AimTime = 0.95f, SwatAimTime = 0.7f;
+        /// <summary>Metres from the front door where officers wait for somebody inside. Enough for the player to get going.</summary>
+        public const float PostAway = 7f;
         const float Gunfight = 32f, Settled = 0.16f, OnTheGround = 7f, BurstGap = 0.17f, Hurts = 9f, SwatHurts = 8f;
 
         readonly List<Vector3> trail = new();
@@ -42,6 +44,7 @@ namespace LilYpsi.Crime
         int side = 1, burst;
         float stunnedUntil, downAt, rest, aimed, nextShot;
         Vector3 aimAt;
+        Vector3? post; // where this officer waits in front of a house
 
         public string Name { get; private set; }
         public bool IsPlayer => false;
@@ -91,6 +94,7 @@ namespace LilYpsi.Crime
             Targets.Add(this);
             dispatch.PassThroughPlayersCar(shape);
             trail.Clear();
+            post = null;
             (Out, stillFor, lookAt, nextSearch, SeesSuspect) = (0f, 0f, 0f, 0f, false);
             (seenAt, still, goal) = (Time.time, feet, feet);
             Go(Duty.Chasing);
@@ -184,7 +188,7 @@ namespace LilYpsi.Crime
             {
                 stillFor = has ? 1f : 0f;
                 still = here;
-                Face(has ? Flat(suspect.position - here) : transform.forward, dt);
+                Face(has || post != null ? Flat(suspect.position - here) : transform.forward, dt); // at a post: eyes on the door
                 person.SetInput(0f, 0f, false, false);
                 return;
             }
@@ -195,7 +199,7 @@ namespace LilYpsi.Crime
             if (stillFor > 2.2f) { side = -side; sideUntil = aroundUntil = Time.time + 1.5f; stillFor = 0.01f; }
             Vector3 to = dive ? way : Around(way);
             float off = Face(to, dt);
-            bool calm = Now == Duty.Searching && !SeesSuspect;
+            bool calm = Now == Duty.Searching && !SeesSuspect && post == null;
             person.SprintTimes = Speeds[dispatch.Stars] / 6f;
             person.SetInput(off > 80f ? 0f : 1f, 0f, !calm, hop);
         }
@@ -258,7 +262,17 @@ namespace LilYpsi.Crime
         {
             Vector3 here = transform.position;
             SeesSuspect = Now != Duty.Returning && Sees(suspect);
-            if (Now == Duty.Returning) { goal = car.DoorSpot; return; }
+            if (Now == Duty.Returning) { goal = car.DoorSpot; post = null; return; }
+            if (dispatch.StakeOut is Vector3 porch)
+            {
+                // Waiting for somebody in a house, for as long as it takes.
+                Go(Duty.Searching);
+                (dutyAt, nextSearch) = (Time.time, 0f);
+                trail.Clear();
+                goal = post ??= Post(porch);
+                return;
+            }
+            post = null;
             if (SeesSuspect) { seenAt = Time.time; Go(Duty.Chasing); }
             // Just around a corner the officer still knows which way they went.
             bool fresh = Time.time - seenAt < Remember;
@@ -288,6 +302,19 @@ namespace LilYpsi.Crime
                 Vector2 spot = Random.insideUnitCircle * SearchReach;
                 (goal, nextSearch) = (new Vector3(searchAt.x + spot.x, here.y, searchAt.z + spot.y), Time.time + 4f);
             }
+        }
+
+        // In front of the door with nothing in between, on the side where the cruiser stands.
+        Vector3 Post(Vector3 porch)
+        {
+            Vector3 way = Flat(car.Position - porch).normalized;
+            float lean = car.Number * 24f;
+            foreach (float turn in new[] { 0f, 25f, -25f, 50f, -50f, 75f, -75f })
+            {
+                Vector3 to = Quaternion.Euler(0f, turn + lean, 0f) * way;
+                if (Free(porch, to, PostAway)) return porch + to * PostAway;
+            }
+            return porch + way * PostAway;
         }
 
         bool Sees(Suspect suspect)

@@ -28,6 +28,9 @@ namespace LilYpsi.Player
         [SerializeField] float getOutSpeed = 1.5f;
         [SerializeField] FollowCamera.View walkingView = new()
             { distance = 4.2f, height = 2.2f, lookHeight = 1.45f, wallGap = 0.25f, nearClip = 0.15f };
+        // Closer, and below the ceiling.
+        static readonly FollowCamera.View indoorView = new()
+            { distance = 2.7f, height = 2.05f, lookHeight = 1.5f, wallGap = 0.2f, nearClip = 0.1f };
 
         // Spots around the car to step out to, driver's side first. x is right, z is forward.
         static readonly Vector2[] StepOut = { new(-1.6f, 0.2f), new(1.6f, 0.2f), new(0f, -2.9f), new(0f, 2.9f) };
@@ -67,6 +70,10 @@ namespace LilYpsi.Player
         /// <summary>What E does right now, in one word for the button on the screen.</summary>
         public string UseWord => Walking ? OfferFirst || !CanReachCar() ? Nearby?.word ?? "Use" : "Enter" : Nearby?.accept != null && Mathf.Abs(car.ForwardSpeed) < getOutSpeed ? Nearby.word : "Exit";
         bool OfferFirst => Nearby is { order: > 0, accept: not null };
+        /// <summary>The front door of the house the player is in, or null outdoors. See HouseVisits.</summary>
+        public Vector3? Porch { get; set; }
+        /// <summary>Where the player is for the city: the porch while inside a house. The police, the map and the calls use this one.</summary>
+        public Vector3 Outside => Porch ?? Current.position;
         /// <summary>The car, or the person when on foot.</summary>
         public Transform Current => Walking ? person.transform : car.transform;
 
@@ -137,7 +144,7 @@ namespace LilYpsi.Player
             if (driver != null) driver.SetActive(false);
             person.gameObject.SetActive(true);
             person.MoveTo(feet, yaw);
-            followCamera.Follow(person.transform, walkingView);
+            followCamera.Follow(person.transform, Porch != null ? indoorView : walkingView);
         }
 
         // The first spot beside the car with ground to stand on and nothing in the way.

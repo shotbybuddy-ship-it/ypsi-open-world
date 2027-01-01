@@ -78,6 +78,27 @@ namespace LilYpsi.Net
             Relay.Brought += (at, yaw, who) => { if (!picker.Waiting) GoTo(Gps.Flat(at), yaw); };
             MyCharacter.Changed += SendLook;
             ShareFights();
+            ShareHouses();
+        }
+
+        // The rooms are at the same place in everybody's game, so players in one house see each other by themselves. The
+        // relay keeps what was taken there: two players can never take the same thing, and a robbed house is shut for all.
+        void ShareHouses()
+        {
+            var crime = FindAnyObjectByType<CrimeManager>(FindObjectsInactive.Include);
+            if (crime == null) return;
+            HouseVisits visits = crime.Visits;
+            visits.Did += (act, house) => Relay.SendHouse(act switch { HouseAct.In => "in", HouseAct.Alarm => "alarm", _ => "out" }, house);
+            visits.Ask = (house, loot) => Relay.SendHouse("grab", house, loot);
+            Relay.HouseChanged += n =>
+            {
+                bool ours = n.who != 0 && n.who == Relay.Id;
+                // Somebody else's alarm rings here too, but it is them the police want.
+                if (!ours && n.act == "alarm" && n.house >= 0 && n.house < crime.City.houses.Length && visits.House != n.house) crime.Ring(n.house);
+                visits.Hear(n.house, n.taken, n.alarm, n.wait, ours && n.act == "grab" ? n.loot : -1);
+            };
+            // The line came back while we are in a house.
+            Relay.LinkChanged += () => { if (Relay.Online && visits.Inside) Relay.SendHouse("in", visits.House); };
         }
 
         void Show(Peer p)
@@ -155,6 +176,7 @@ namespace LilYpsi.Net
                 Transform feet = person.transform;
                 (s.at, s.turn, s.speed) = (feet.position, feet.eulerAngles, feet.forward * person.Speed);
                 if (!person.OnGround) s.flags |= PlayerState.Flag.InAir;
+                if (player.Porch != null) s.flags |= PlayerState.Flag.Inside;
                 if (health != null && health.Down) s.flags |= PlayerState.Flag.Down;
                 if (diners != null && diners.Sitting) s.flags |= PlayerState.Flag.Sitting;
                 if (diners != null && diners.Eating) s.flags |= PlayerState.Flag.Eating;

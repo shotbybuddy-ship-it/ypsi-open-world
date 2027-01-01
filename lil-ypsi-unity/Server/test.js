@@ -1,7 +1,7 @@
 // Checks the relay. Run it with: node test.js
 'use strict';
 const assert = require('assert'), net = require('net');
-const { World, cleanName, cleanText, cleanLook } = require('./world.js');
+const { World, cleanName, cleanText, cleanLook, SHUT_FOR } = require('./world.js');
 const { start, Reader } = require('./relay.js');
 
 let time = 1e6;
@@ -154,6 +154,59 @@ const tests = {
     for (const target of [1, 99, 'x', undefined]) { boss.say({ t: 'admin', action: 'kick', target }); assert.equal(boss.last('admin').ok, false); }
     boss.say({ t: 'admin', action: 'kick', target: 2 });
     assert.deepEqual([b.last('kicked') != null, b.closed, c.last('left').id, w.players.size], [true, 'kicked', 2, 2]);
+  },
+  'robbed houses are the same for everybody'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), c = join(w, 'Cy');
+    const act = (p, act, house = 7, loot = 0) => p.say({ t: 'house', act, house, loot }), news = p => { const h = p.last('house'); return h && [h.id, h.act, h.house, h.taken, h.alarm, h.wait]; };
+    act(c, 'grab');
+    act(c, 'alarm');
+    assert.equal(news(a), undefined, 'nobody robs a house from the street');
+    act(a, 'in');
+    assert.deepEqual([news(a), news(c)], [[0, 'state', 7, 0, false, 0], undefined]);
+    act(b, 'in');
+    act(a, 'grab', 7, 2);
+    for (const p of [a, b, c]) assert.deepEqual([news(p), p.last('house').loot], [[1, 'grab', 7, 4, false, 0], 2]);
+    act(b, 'grab', 7, 2);
+    assert.deepEqual([news(b), news(a)], [[0, 'state', 7, 4, false, 0], [1, 'grab', 7, 4, false, 0]], 'the second one gets nothing');
+    act(b, 'alarm');
+    const heard = c.got.length;
+    act(a, 'alarm');
+    assert.deepEqual([news(c), c.got.length], [[2, 'alarm', 7, 4, true, 0], heard], 'one alarm, once');
+    act(a, 'out');
+    assert.equal(c.got.length, heard, 'somebody is still in there');
+    w.leave(b); // the line broke
+    assert.deepEqual(news(c), [2, 'out', 7, 4, false, SHUT_FOR / 1000]);
+    time += 100000;
+    const late = join(w, 'Di');
+    assert.deepEqual(news(late), [0, 'state', 7, 4, false, SHUT_FOR / 1000 - 100], 'also somebody who comes later knows');
+    act(late, 'in');
+    assert.equal(news(late)[3], 31, 'nothing left in there');
+    act(late, 'out');
+    time += SHUT_FOR;
+    assert.equal(join(w, 'Ed').last('house'), undefined, 'open again');
+    act(c, 'in', 9);
+    act(c, 'out', 9);
+    assert.equal(w.houses.size, 0, 'just looking does not shut it');
+    const before = a.got.length;
+    for (const bad of [-1, 64, 1.5, '7', null]) act(c, 'in', bad);
+    act(c, 'in', 9);
+    for (const bad of [-1, 5, '1', null]) act(c, 'grab', 9, bad);
+    assert.equal(a.got.length, before);
+    time = 1e6;
+  },
+  'nobody is hit through the floor'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo');
+    const at = (y, flags) => `s|1000|0|10|${y}|-30|90|0|0|0|0|0|${flags}|0|5|2|-30|0`;
+    a.say(at(2, 8));
+    b.say(at(-70, 256));
+    a.say('f|s|10|3|-30|10|-70|-30');
+    a.say('f|h|2|3|0|1|1');
+    assert.ok(!b.got.some(t => typeof t === 'string' && t.startsWith('f|1|h')));
+    a.say(at(-70, 264));
+    time += 500;
+    a.say('f|s|10|-69|-30|10|-70|-30');
+    a.say('f|h|2|3|0|1|1');
+    assert.ok(b.got.some(t => typeof t === 'string' && t.startsWith('f|1|h')), 'in the same room it counts');
   },
   'messages in pieces'() {
     const got = [], r = new Reader(t => got.push(t), () => {});

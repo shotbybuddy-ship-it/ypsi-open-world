@@ -30,10 +30,10 @@ namespace LilYpsi.Crime
         /// <summary>The cone in front of the car, and how close it notices anybody, in metres.</summary>
         public const float SightLong = 95f, SightHalf = 55f, SightNear = 20f;
         // How a cruiser drives: on patrol, and with 1, 2 and 3 stars. The player's beater does 30 m/s, pulls 9 and grips 1.65.
-        static readonly (float topSpeed, float acceleration, float grip, float nerve)[] tunes = { (33f, 8.5f, 1.35f, 1f), (36f, 10f, 1.68f, 1.15f), (40f, 11.5f, 1.71f, 1.2f), (44f, 13f, 1.75f, 1.26f) };
+        static readonly (float topSpeed, float acceleration, float grip, float nerve)[] tunes = { (33f, 8.5f, 1.35f, 1f), (37.5f, 11f, 1.73f, 1.18f), (41.5f, 12.5f, 1.77f, 1.23f), (45.5f, 14f, 1.81f, 1.29f) };
         // Metres per second they dare on a straight road.
-        static readonly float[] chaseSpeed = { 25f, 29f, 32.5f, 36f };
-        const float PatrolSpeed = 11f, LookEvery = 0.12f, AskEvery = 1.2f, Close = 45f, Searching = 150f, RamSpeed = 4f, Holding = 6.4f;
+        static readonly float[] chaseSpeed = { 25f, 30.5f, 34f, 37.5f };
+        const float PatrolSpeed = 11f, LookEvery = 0.12f, AskEvery = 1.2f, Close = 45f, YelpFrom = 70f, Searching = 150f, RamSpeed = 4f, Holding = 6.4f;
 
         readonly RaycastHit[] hits = new RaycastHit[16];
         CarController car;
@@ -55,6 +55,7 @@ namespace LilYpsi.Crime
         float late, waiting, nearest;
         int tuned = -1;
 
+        internal int Number { get; private set; }
         public string Name { get; private set; }
         public bool IsPlayer => false;
         public bool OnDuty => gameObject.activeSelf;
@@ -86,7 +87,7 @@ namespace LilYpsi.Crime
         internal void Begin(PoliceDispatch dispatch, int number)
         {
             this.dispatch = dispatch;
-            Name = "YPD " + (number + 1);
+            (Number, Name) = (number, "YPD " + (number + 1));
             car = GetComponent<CarController>();
             body = GetComponent<Rigidbody>();
             car.FallLimit = -1000f; // the dispatch takes care of a car in the river
@@ -153,7 +154,7 @@ namespace LilYpsi.Crime
                 blocked = blocker != null && blocker.linearVelocity.sqrMagnitude < 1f && !(dispatch.IsPlayersCar(blocker) && !suspect.onFoot);
             }
             bool siren = Responding && !OfficerOut;
-            lights.Show(dt, Responding || OfficerOut, siren, siren && SeesSuspect && Vector3.Distance(suspect.position, transform.position) < Close);
+            lights.Show(dt, Responding || OfficerOut, siren, siren && SeesSuspect && Vector3.Distance(suspect.position, transform.position) < YelpFrom);
             Tune(Responding ? dispatch.Stars : 0);
             upsideDown = transform.up.y < 0.35f ? upsideDown + dt : 0f;
             if (OfficerOut)

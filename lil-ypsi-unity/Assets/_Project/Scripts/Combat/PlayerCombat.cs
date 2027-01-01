@@ -183,7 +183,7 @@ namespace LilYpsi.Combat
         void Strike(ITarget who, HitKind kind, Vector3 way, float strength)
         {
             who.Take(kind, way, strength);
-            if (who is not PoliceOfficer && kind != HitKind.Bullet) wanted.Offend(Offence.Fighting, who.Feet); // an officer reports it themselves
+            if (who is not PoliceOfficer && kind != HitKind.Bullet) wanted.Offend(Offence.Fighting, player.Porch ?? who.Feet); // an officer reports it themselves
             Landed?.Invoke(kind);
         }
 
@@ -203,7 +203,7 @@ namespace LilYpsi.Combat
             body.Kick();
             effects.Shot(body.Muzzle, end, solid || who != null);
             Shot?.Invoke(body.Muzzle, end);
-            wanted.Offend(Offence.GunFire, person.transform.position);
+            wanted.Offend(Offence.GunFire, player.Outside);
             if (who == null) return;
             Vector3 way = end - person.transform.position;
             way.y = 0f;
