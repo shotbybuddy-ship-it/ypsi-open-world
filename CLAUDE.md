@@ -31,6 +31,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Milestone 1, character update (January 1, 2027):** Mixamo people instead of bodies sculpted in code, a wardrobe with fitted caps, skullies, shades, chains and bags, a driver who really sits in the car, and a phone chat button that covers nothing
 - [x] **Milestone 2, part 1 (January 1, 2027):** every house robbery is reported, cruisers that free themselves, and Mixamo officers who step out, run after the player and make the arrest
 - [x] **Milestone 2, part 2 (January 1, 2027):** street combat: HP and knock-outs, a three-punch combo, a pistol, officers and SWAT who shoot back, all of it shared over multiplayer
+- [x] **Milestone 2, Pass 2 (January 1, 2027):** two clothing shops with an owned wardrobe, and diners where food gives HP back on a bench
 - [ ] **Next: the rest of Milestone 2** (robbery interiors, hood red zones), see the locked milestones right below
 
 ## MILESTONES: LOCKED (from the owner, December 31, 2026)
@@ -108,6 +109,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 | **Lil-Squeeze** | the squeeze-in burger place (it was Roy's Squeeze Inn) |
 | **Lil-Bill's** | the drive-in, "cash only" |
 | **Lil-Fill** | the gas stations |
+| **Lil-Drip**, **Lil-Threads** | the clothing shops, made-up names |
 
 - **On screen, on signs, on the map and in messages: always the Lil- name.** `YpsiBrandTests` looks through every text for an old one.
 - **In the code and in saved data the old names stay** (`YberJobs`, `BusStops`, "Yber pin", "Roys Squeeze Inn", "Place The Yber Stops", the keys of saved cash and settings). Renaming a saved key would take away what players have.
@@ -161,7 +163,7 @@ lil-ypsi-unity/Assets/
     Scripts/Jobs/        Lil-Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, PoliceOfficer (on foot), PoliceLights (light bar and siren), CopState and RemoteCruiser (the police of other players), LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots
     Scripts/Combat/      Health, MeleeCombo, Pistol, Hits and Targets (the rules, no 3D), PlayerHealth, PlayerCombat, CombatEffects (flashes, tracers, sounds)
-    Scripts/Town/        FuelTank, PumpMeter, Energy and Dish (the rules, no 3D), Supplies (gas, cans and energy, and saving them), FuelManager, DinerManager
+    Scripts/Town/        FuelTank, PumpMeter, Energy and Dish (the rules, no 3D), Supplies (gas, cans and energy, and saving them), FuelManager, DinerManager, ClothingShops
     Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
     Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
     Scripts/Travel/      BusStops: Lil-YATA and moving the player between neighborhoods
@@ -270,12 +272,15 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Pumps:** stop in a yellow box and hold E. About seven seconds for a whole tank, one dollar at a time, $20 to $36 for a full one. What was paid but not pumped counts the next time (`PumpMeter`).
 - **Gas can:** $25 at any Lil-Fill (G, or E at the kiosk on foot), three fit in the trunk, each one is 30%. G pours one in when the tank is at 70% or less.
 - **Nobody is ever stranded. Keep it that way:** at 0% without a can, E calls Roadside Fuel: $30 for 40%, or 15% for free without the cash, as often as needed. `YpsiStrandedTests` checks it.
-- **Food** (`Dish`): prices, energy, and how long and how much faster the sprint gets. The Bomber Breakfast lasts longest (4 minutes, +25%). Eating twice keeps the best of both, it does not add up. Order on foot at the window, or from the car in front.
+- **Food** (`Dish`): every diner sells the same four sizes under names of its own: $5 for 15 HP, $10 for 30, $18 for 55, $28 for 100. It also gives energy and a faster sprint; the biggest plate lasts longest (4 minutes, +25%). Eating twice keeps the best of both sprints, it does not add up. Order on foot at the window, or from the car in front.
+- **Eating** (`DinerManager`): on foot the player sits on the closest free bench seat (`CityPlaces.Diner.seats`, within 7 m) for 4.5 s and the HP comes back in bites; without a free seat they eat standing. In the car, or with stars, it is food to go and works at once. A hit ends the meal, and the rest of the HP still comes. There is **no Mixamo sitting clip**: `PersonBody.Sitting` and `Eating` bend the bones of the Driving clip. Benches are `PersonBody.BenchHigh` high.
+- **Clothing shops** (`ClothingShops`, `ClothingShopMenu`): Lil-Drip near Michigan Ave, Downtown (-327, -574) and Lil-Threads near Cross St, Depot Town (81, -24). `TownMaker.BuildShop` hangs a front and signs on an ordinary building; the map is not changed. Only on foot. A tap tries something on, the big button buys it and it is worn at once. Prices are in `Wardrobe`.
+- **`SheetLayout`** fits a menu to the window: on an upright phone the sheet gets as wide as the screen and the character moves above it. The creator, the clothing shop and the diner menu use it.
 - **Energy** (`Energy`): a minute of sprinting empties it, and then the player only jogs until 20% is back. It never hurts anybody. It is only used on foot.
 - **Saved** together by `Supplies` under `LilYpsi.Supplies`, through `Supplies.Store` (`ISuppliesStore`), just like cash. A player from before there was gas starts with a full tank. Tests use `MemorySuppliesStore`.
 - `NightLamp` is a lamp that hangs somewhere for good. It counts as a streetlight, so headlights and police lights still go first.
 - **The transit center** is a bus stop where you can go anywhere for the same $5, but it is not a place to ride to. Its route board shows the local route numbers (4, 42, 43, 44, 45, 47); they are signs, not bus lines in the game.
-- Tests: `TownRulesTests` (no game needed), `YpsiGasTests`, `YpsiStrandedTests`, `YpsiFoodTests`, `YpsiBrandTests`, and `YpsiTouchTests` for phones.
+- Tests: `TownRulesTests` (no game needed), `YpsiGasTests`, `YpsiStrandedTests`, `YpsiFoodTests`, `YpsiBrandTests`, `YpsiShopTests.cs` (clothes, HP from food, both online and on phones), and `YpsiTouchTests` for phones.
 
 ### Crime and police
 - **Rob a house:** 36 houses in 12 neighborhoods, amber icons on the full map and an amber light at the door. On foot, hold E (4 to 6.5 s). Jump forces the door: quicker, but louder. Easy, Medium and Tough houses pay $25-36, $34-48, $46-60 in cash and $120-180, $180-260, $260-350 in hot goods; the alarm goes off in 15, 30 or 50% of tries. After a robbery or an alarm that door is shut for 8 minutes. All numbers are in `Burglaries`.
@@ -363,8 +368,8 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 | `chain` | 3 | none, Gold Cuban, Silver Cuban |
 | `bag` | 3 | none, Street Backpack, Duffel Bag |
 
-- **`Wardrobe` lists everything there is to wear**, each with an `Id` (such as `hat.fitted`), a price in game dollars and `Free`. A new thing goes at the END of its list, and its count goes up in `LOOKS` in `Server/world.js`. Never change the order or an id: both are saved.
-- **For the clothing stores of Milestone 2 and 3:** set `free: false` and call `MyCharacter.Closet.TryBuy(item, wallet)`. What is owned is kept by id under `LilYpsi.Closet` (`IClosetStore`). For now everything is free. The relay does not check who owns what yet.
+- **`Wardrobe` lists everything there is to wear**, each with an `Id` (such as `hat.fitted`), a price in game dollars and `Free`. Colourways and cap colours have ids too (`Dyes`, `HatDyes`); one that is bought goes with every fit or hat. A new thing goes at the END of its list, and its count goes up in `LOOKS` in `Server/world.js`. Never change the order or an id: both are saved.
+- **Starter set (free):** Graphic Tee, White Polo and V-Neck & Cargos; Cat Crewneck and White Tee & Denim; the original colourway; the black Fitted Cap. Everything else is sold in the clothing shops ($15 to $900). `MyCharacter.Closet.TryBuy(item, wallet)` pays and unlocks. What is owned is kept by id under `LilYpsi.Closet` (`IClosetStore`). `Closet.Allow` takes off whatever is not owned, also from an older save. The creator shows locked things with their price and points to the shops. The relay does not check who owns what yet.
 - **Where things hang** (`FitRig` on each prefab in `Resources/Fits`): hat and shades on the head bone, bags on the chest bone, each fitted per character by `FitMaker`. Chains and straps are skinned to the same bones as the clothes and bend with them. The bag is hidden while sitting in a car.
 - **Hoods (Ch06, Ch08):** the chain ends under the edge of the hood, and the backpack straps run beside it. Over the folds both would crumple.
 - **The Y on a cap** is white, and dark charcoal on a cap lighter than `FitRig.LightCap`.
@@ -384,7 +389,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **What is sent:** small JSON messages (`t` says which: hello, look, chat, login, admin; back come welcome, join, left, look, staff, chat, say, clock, login, admin, announce, bring, kicked). Positions are a short text 12 times a second, 2 to 3 times when standing still: `s|milliseconds|driving|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer`, and on foot `|x|y|z|yaw` of the parked car.
 - Others are shown 0.17 s in the past, between two known positions (`PlayerTrack`). **They cannot be bumped into yet**: remote cars have no physics, so a bad connection never throws our car around.
 - **Police:** while cruisers are after a player, that player's game sends them 8 times a second (`c|milliseconds|`, then 18 fields per cruiser, see `CopState`), and everybody else sees the cruisers, lights, siren and officers. They are pictures only: everybody is chased by their own police. A relay started before January 1, 2027 drops these messages, so start it again after an update.
-- **Fights:** short messages `f|...` (`FightNews`): punch, shot, an officer's shot, reload, "I was hit", and a hit on somebody. Pistol out, fists up and knocked out are flags of the position message. The relay checks every hit (distance, on foot, pistol out, a shot just before, not too fast) and tells only the one who was hit; that player's own game takes off the HP. A relay from before this update drops them, so start it again.
+- **Fights:** short messages `f|...` (`FightNews`): punch, shot, an officer's shot, reload, "I was hit", and a hit on somebody. Pistol out, fists up, knocked out, sitting and eating are flags of the position message. The relay checks every hit (distance, on foot, pistol out, a shot just before, not too fast) and tells only the one who was hit; that player's own game takes off the HP. A relay from before this update drops them, so start it again.
 - Shared: characters, cars, names, clock, chat, fights, and how the police look. **Not shared yet:** robberies, passengers and cash. Everybody has their own.
 - Chat and names are cleaned twice, by the game and by the relay: no `<` or `>`, no control signs, 160 letters at most, 5 lines in 6 seconds.
 
@@ -437,7 +442,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Map:** M opens and closes it (D-pad down on a controller), Esc closes. Click to set or clear the waypoint.
 - **Lil-Yber:** Y on and off duty (in the car), F accept, N decline or cancel. The buttons on the screen do the same.
 - **Crime:** hold E at an amber door to rob it (Jump forces it). E also sells at a fence, pays bail and cuts off the monitor. On a phone it is the round E button.
-- **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
+- **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car. E also opens a clothing shop or a diner menu.
 - **Fighting (on foot):** click punches, or fires with the pistol out. 2 pistol, 1 fists, or the wheel. R reloads (only with the pistol out). Controller: right trigger, left shoulder swaps, right stick press reloads. On a phone: Hit/Fire, Pistol/Fists and Reload, which shows the rounds.
 - **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu and a diner's menu.
 - **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline, X gas can.

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace LilYpsi.UI
 {
-    /// <summary>Gas stations, diners and the transit center on the minimap. Low on gas, the closest station stays at the edge. The big map draws its own.</summary>
+    /// <summary>Gas stations, diners, clothing shops and the transit center on the minimap. Low on gas, the closest station stays at the edge. The big map draws its own.</summary>
     [DefaultExecutionOrder(60)] // after the map has moved
     public class PlaceMarks : MonoBehaviour
     {
@@ -15,7 +15,7 @@ namespace LilYpsi.UI
         [SerializeField] FuelManager fuel;
         [SerializeField] Player.GetInAndOut player;
         [Tooltip("Copied for each place.")]
-        [SerializeField] RectTransform gas, diner, transit;
+        [SerializeField] RectTransform gas, diner, transit, clothing;
 
         const float LowFrom = 20f, FarSize = 0.8f;
         readonly List<(RectTransform icon, CityMap.Place place)> marks = new();
@@ -26,7 +26,7 @@ namespace LilYpsi.UI
         {
             foreach (CityMap.Place place in gps.Map.places)
             {
-                RectTransform from = place.kind switch { CityMap.PlaceKind.Gas => gas, CityMap.PlaceKind.Diner => diner, CityMap.PlaceKind.Transit => transit, _ => null };
+                RectTransform from = place.kind switch { CityMap.PlaceKind.Gas => gas, CityMap.PlaceKind.Diner => diner, CityMap.PlaceKind.Transit => transit, CityMap.PlaceKind.Clothing => clothing, _ => null };
                 if (from == null) continue;
                 RectTransform icon = Instantiate(from, from.parent);
                 icon.SetSiblingIndex(from.GetSiblingIndex());

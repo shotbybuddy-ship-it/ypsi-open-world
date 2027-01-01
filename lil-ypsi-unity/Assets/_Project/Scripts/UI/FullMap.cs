@@ -37,7 +37,7 @@ namespace LilYpsi.UI
         [SerializeField] Image jobPin, waypointPin;
         [Tooltip("Copied for every name, landmark and bus stop.")]
         [SerializeField] Text areaName, streetName;
-        [SerializeField] RectTransform landmark, police, stop, gas, diner, transit;
+        [SerializeField] RectTransform landmark, police, stop, gas, diner, transit, clothing;
         [SerializeField] Text status;
 
         const float StartZoom = 0.16f, Nearest = 1.4f, Step = 1.6f, PinReach = 26f, RouteWide = 7f, Spare = 0.35f;
@@ -62,7 +62,7 @@ namespace LilYpsi.UI
         public Image JobPin => jobPin;
         public Image WaypointPin => waypointPin;
         public string Status => status.text;
-        /// <summary>More places that a tap snaps to, such as a fence. See CrimeMarks. Gas, diners and the transit center always do.</summary>
+        /// <summary>More places that a tap snaps to, such as a fence. See CrimeMarks. Gas, diners, clothing shops and the transit center always do.</summary>
         public List<System.Func<Vector2, float, Vector2?>> Snaps { get; } = new();
         /// <summary>The names of areas that are shown now.</summary>
         public IEnumerable<string> AreaNames => areas.Where(a => a.text.gameObject.activeSelf).Select(a => a.text.text);
@@ -187,7 +187,7 @@ namespace LilYpsi.UI
                 }
                 else
                 {
-                    RectTransform icon = Copy(place.kind switch { CityMap.PlaceKind.Police => police, CityMap.PlaceKind.Gas => gas, CityMap.PlaceKind.Diner => diner, CityMap.PlaceKind.Transit => transit, _ => landmark });
+                    RectTransform icon = Copy(place.kind switch { CityMap.PlaceKind.Police => police, CityMap.PlaceKind.Gas => gas, CityMap.PlaceKind.Diner => diner, CityMap.PlaceKind.Transit => transit, CityMap.PlaceKind.Clothing => clothing, _ => landmark });
                     icon.GetComponentInChildren<Text>().text = place.name;
                     icons.Add((icon, place.at));
                 }

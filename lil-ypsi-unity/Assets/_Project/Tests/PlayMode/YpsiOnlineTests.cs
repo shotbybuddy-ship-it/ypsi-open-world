@@ -58,6 +58,8 @@ namespace LilYpsi.Tests
     /// <summary>The very first visit: the Character Creator comes before the neighborhood picker.</summary>
     public class YpsiFirstVisitTests : OnlineTest
     {
+        // Everything in the closet, to see all of it on somebody.
+        protected override IClosetStore Clothes => new MemoryClosetStore(System.Enum.GetValues(typeof(Slot)).Cast<Slot>().SelectMany(Wardrobe.Of).Select(i => i.Id).ToArray());
         protected override bool KeepPicker => true;
         protected override IProfileStore Looks => new MemoryProfileStore();
 
@@ -138,12 +140,19 @@ namespace LilYpsi.Tests
             yield return null;
             Creator.Tabs[(int)CharacterCreator.Page.Hat].onClick.Invoke();
             yield return Tap(Key.Digit3);
+            Assert.AreEqual(0, Creator.Draft.hat, "the skully is not ours");
+            StringAssert.Contains("Skully is $20 at the Clothing Shop", Creator.Hint);
+            InWindow(390, 844, () => Photo("creator_locked_" + fingers, null, 390, 844));
+            yield return Tap(Key.Digit2);
+            Creator.Colours[4].onClick.Invoke();
+            Assert.AreEqual(0, Creator.Draft.hatColour, "nor is this colour");
+            StringAssert.Contains("Clothing Shop", Creator.Hint);
             Creator.Done.onClick.Invoke();
             yield return null;
-            Assert.AreEqual((int)Hat.Skully, MyCharacter.Mine.hat);
+            Assert.AreEqual((int)Hat.FittedCap, MyCharacter.Mine.hat);
             Player.WalkFrom(car.transform.position + Vector3.left * 3f, 0f);
             yield return null;
-            Assert.AreEqual((int)Hat.Skully, The<WalkingPerson>().GetComponentInChildren<PersonBody>().Wearing.hat);
+            Assert.AreEqual((int)Hat.FittedCap, The<WalkingPerson>().GetComponentInChildren<PersonBody>().Wearing.hat);
             Assert.IsFalse(car.GetComponentsInChildren<PersonBody>().Any(), "nobody at the wheel while walking");
         }
 

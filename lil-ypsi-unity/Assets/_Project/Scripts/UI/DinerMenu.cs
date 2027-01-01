@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace LilYpsi.UI
 {
-    /// <summary>The menu of a diner: what there is, what it costs and what it does.</summary>
+    /// <summary>The menu of a diner: what there is, what it costs and how much HP it gives back.</summary>
     public class DinerMenu : MenuPanel
     {
         [SerializeField] Text title, about, cash;
@@ -15,6 +15,7 @@ namespace LilYpsi.UI
 
         public string Title => title.text;
         public string About => about.text;
+        public string Cash => cash.text;
         public Button CloseButton => close;
 
         protected override void Awake()
@@ -29,7 +30,7 @@ namespace LilYpsi.UI
             (diner, dishes) = (at, Dish.MenuOf(at.Here.kind));
             title.text = at.Here.name;
             about.text = at.Here.about;
-            cash.text = $"You have ${at.Wallet.Cash:N0}";
+            cash.text = $"You have ${at.Wallet.Cash:N0}     Health {Mathf.CeilToInt(at.Health.Level)} / {at.Health.Most:0}";
             for (int i = 0; i < buttons.Length; i++)
             {
                 Text[] words = buttons[i].GetComponentsInChildren<Text>(true); // name, about, price

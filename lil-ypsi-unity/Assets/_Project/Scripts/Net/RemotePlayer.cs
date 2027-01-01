@@ -149,6 +149,8 @@ namespace LilYpsi.Net
                 body.Armed = (s.flags & PlayerState.Flag.Pistol) != 0;
                 body.Fighting = (s.flags & PlayerState.Flag.Fighting) != 0;
                 body.Down = (s.flags & PlayerState.Flag.Down) != 0;
+                body.Sitting = (s.flags & PlayerState.Flag.Sitting) != 0;
+                body.Eating = (s.flags & PlayerState.Flag.Eating) != 0;
                 body.AimPitch = s.turn.x;
                 car.Place(s.carAt, Quaternion.Euler(0f, s.carYaw, 0f), Vector3.zero, 0f, false);
             }

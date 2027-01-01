@@ -43,6 +43,7 @@ namespace LilYpsi.UI
 
         void LateUpdate()
         {
+            news.OverMenus = diners.Eating;
             bool touch = GameSettings.TouchControls;
             if (player.Walking)
             {

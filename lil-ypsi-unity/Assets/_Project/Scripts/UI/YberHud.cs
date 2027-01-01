@@ -28,6 +28,8 @@ namespace LilYpsi.UI
         public string Title => title.text;
         public Color TitleColour => title.color;
         /// <summary>The short message in the middle, or nothing.</summary>
+        /// <summary>Show the news although the controls are off, such as during a meal.</summary>
+        public bool OverMenus { get; set; }
         public string Toast => toast.activeSelf ? toastWords.text : "";
         /// <summary>Everything on the card, one line after another.</summary>
         public string Card => string.Join("\n", title.text, first.text, second.text, third.text);
@@ -57,7 +59,7 @@ namespace LilYpsi.UI
         void Update()
         {
             if (Time.unscaledTime >= refreshAt) Refresh();
-            Show(toast, Time.unscaledTime < toastUntil && !Controls.InMenu);
+            Show(toast, Time.unscaledTime < toastUntil && (!Controls.InMenu || OverMenus));
         }
 
         /// <summary>A short message in the middle. Other parts of the game use it too.</summary>

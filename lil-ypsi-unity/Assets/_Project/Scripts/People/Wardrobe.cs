@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace LilYpsi.People
 {
-    public enum Slot { Fit, Hat, Shades, Chain, Bag }
+    /// <summary>The colours come last: they are sold and owned like everything else, but have no page of their own in the creator.</summary>
+    public enum Slot { Fit, Hat, Shades, Chain, Bag, Colourway, HatColour }
 
     /// <summary>One thing to wear. What somebody owns is kept by id, what they wear is sent by number.</summary>
     public sealed class WearItem
@@ -17,9 +18,9 @@ namespace LilYpsi.People
         /// <summary>Kept in the closet of every player, so it never changes either.</summary>
         public string Id { get; internal set; }
         public string Name { get; internal set; }
-        /// <summary>In-game dollars, for the clothing stores of Milestone 2 and 3.</summary>
+        /// <summary>In-game dollars, in the clothing shops.</summary>
         public int Price { get; internal set; }
-        /// <summary>Everybody has it from the start. Set this to false to sell it in a store.</summary>
+        /// <summary>Everybody has it from the start: the starter set. Everything else is for sale.</summary>
         public bool Free { get; internal set; }
         /// <summary>Only for a fit: who it is for, and the character file it comes from.</summary>
         public Frame Frame { get; internal set; }
@@ -39,27 +40,28 @@ namespace LilYpsi.People
 
     /// <summary>
     /// Everything there is to wear. A new thing goes at the END of its list, and its count goes up in LOOKS in
-    /// Server/world.js. To sell something in a store, give it free: false; Closet.TryBuy does the rest.
+    /// Server/world.js. Something for sale has
+    /// free: false; Closet.TryBuy does the rest. Free is only a small starter set.
     /// </summary>
     public static class Wardrobe
     {
         public static readonly IReadOnlyList<WearItem> Fits = List(Slot.Fit,
-            Fit("fit.grey-sweatsuit", "Grey Sweatsuit", 120, Frame.Male, "Ch08"),
-            Fit("fit.blackout-hoodie", "Blackout Hoodie", 160, Frame.Male, "Ch06"),
+            Fit("fit.grey-sweatsuit", "Grey Sweatsuit", 120, Frame.Male, "Ch08", false),
+            Fit("fit.blackout-hoodie", "Blackout Hoodie", 160, Frame.Male, "Ch06", false),
             Fit("fit.graphic-tee", "Graphic Tee", 60, Frame.Male, "Ch42"),
             Fit("fit.white-polo", "White Polo", 80, Frame.Male, "Ch01"),
-            Fit("fit.button-up", "Button-Up", 90, Frame.Male, "Ch12"),
-            Fit("fit.crewneck", "Navy Crewneck", 110, Frame.Male, "Ch31"),
-            Fit("fit.blazer", "Downtown Blazer", 250, Frame.Male, "Ch23"),
+            Fit("fit.button-up", "Button-Up", 90, Frame.Male, "Ch12", false),
+            Fit("fit.crewneck", "Navy Crewneck", 110, Frame.Male, "Ch31", false),
+            Fit("fit.blazer", "Downtown Blazer", 250, Frame.Male, "Ch23", false),
             Fit("fit.v-neck", "V-Neck & Cargos", 70, Frame.Male, "Remy"),
-            Fit("fit.scrubs", "Hospital Scrubs", 75, Frame.Male, "Ch16"),
+            Fit("fit.scrubs", "Hospital Scrubs", 75, Frame.Male, "Ch16", false),
             Fit("fit.cat-crewneck", "Cat Crewneck", 95, Frame.Female, "Ch02"),
             Fit("fit.white-tee", "White Tee & Denim", 85, Frame.Female, "Ch22"));
 
-        public static readonly IReadOnlyList<WearItem> Hats = List(Slot.Hat, Thing("hat.none", "No Hat", 0), Thing("hat.fitted", "Fitted Cap", 35), Thing("hat.skully", "Skully", 20));
-        public static readonly IReadOnlyList<WearItem> Shades = List(Slot.Shades, Thing("shades.none", "No Shades", 0), Thing("shades.dark", "Dark Shades", 40), Thing("shades.rimless", "Rimless Tinted", 90));
-        public static readonly IReadOnlyList<WearItem> Chains = List(Slot.Chain, Thing("chain.none", "No Chain", 0), Thing("chain.gold", "Gold Cuban", 900), Thing("chain.silver", "Silver Cuban", 600));
-        public static readonly IReadOnlyList<WearItem> Bags = List(Slot.Bag, Thing("bag.none", "No Bag", 0), Thing("bag.backpack", "Street Backpack", 55), Thing("bag.duffel", "Duffel Bag", 65));
+        public static readonly IReadOnlyList<WearItem> Hats = List(Slot.Hat, Thing("hat.none", "No Hat", 0), Thing("hat.fitted", "Fitted Cap", 35), Thing("hat.skully", "Skully", 20, false));
+        public static readonly IReadOnlyList<WearItem> Shades = List(Slot.Shades, Thing("shades.none", "No Shades", 0), Thing("shades.dark", "Dark Shades", 40, false), Thing("shades.rimless", "Rimless Tinted", 90, false));
+        public static readonly IReadOnlyList<WearItem> Chains = List(Slot.Chain, Thing("chain.none", "No Chain", 0), Thing("chain.gold", "Gold Cuban", 900, false), Thing("chain.silver", "Silver Cuban", 600, false));
+        public static readonly IReadOnlyList<WearItem> Bags = List(Slot.Bag, Thing("bag.none", "No Bag", 0), Thing("bag.backpack", "Street Backpack", 55, false), Thing("bag.duffel", "Duffel Bag", 65, false));
 
         /// <summary>The first one is the fit as it was made.</summary>
         public static readonly IReadOnlyList<Colourway> Colourways = new[]
@@ -76,9 +78,20 @@ namespace LilYpsi.People
         /// <summary>For caps and skullies. Worn street colours, nothing bright.</summary>
         public static readonly Color[] HatColours = { Hex("1B1C1F"), Hex("3A3D42"), Hex("8A8C8E"), Hex("D5D0C4"), Hex("232D44"), Hex("3C4A36"), Hex("5E2229"), Hex("A48C66"), Hex("A5502C"), Hex("B98A2F") };
 
-        public static IReadOnlyList<WearItem> Of(Slot slot) => slot switch { Slot.Fit => Fits, Slot.Hat => Hats, Slot.Shades => Shades, Slot.Chain => Chains, _ => Bags };
+        /// <summary>What the colourways are called, cost and are owned by, in the order of Colourways. One goes with every fit.</summary>
+        public static readonly IReadOnlyList<WearItem> Dyes = List(Slot.Colourway,
+            Thing("colour.original", "Original", 0), Thing("colour.stealth-black", "Stealth Black", 85, false), Thing("colour.charcoal", "Charcoal", 60, false), Thing("colour.navy", "Navy", 60, false),
+            Thing("colour.burgundy", "Burgundy", 70, false), Thing("colour.forest-green", "Forest Green", 70, false), Thing("colour.cream", "Cream", 75, false));
+
+        /// <summary>The same for HatColours. One goes with the cap and the skully.</summary>
+        public static readonly IReadOnlyList<WearItem> HatDyes = List(Slot.HatColour,
+            Thing("hatcolour.black", "Black", 0), Thing("hatcolour.charcoal", "Charcoal", 15, false), Thing("hatcolour.grey", "Grey", 15, false), Thing("hatcolour.bone", "Bone", 20, false), Thing("hatcolour.navy", "Navy", 15, false),
+            Thing("hatcolour.olive", "Olive", 15, false), Thing("hatcolour.burgundy", "Burgundy", 20, false), Thing("hatcolour.khaki", "Khaki", 15, false), Thing("hatcolour.rust", "Rust", 25, false), Thing("hatcolour.gold", "Old Gold", 30, false));
+
+        public static IReadOnlyList<WearItem> Of(Slot slot) => slot switch { Slot.Fit => Fits, Slot.Hat => Hats, Slot.Shades => Shades, Slot.Chain => Chains, Slot.Bag => Bags, Slot.Colourway => Dyes, _ => HatDyes };
         public static WearItem Find(string id) => Enum.GetValues(typeof(Slot)).Cast<Slot>().SelectMany(Of).FirstOrDefault(i => i.Id == id);
-        public static WearItem FirstFit(Frame who) => Fits.First(f => f.Frame == who);
+        /// <summary>What somebody new wears. Always free.</summary>
+        public static WearItem FirstFit(Frame who) => Fits.First(f => f.Frame == who && f.Free);
 
         static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out Color c) ? c : Color.magenta;
         static WearItem Thing(string id, string name, int price, bool free = true) => new() { Id = id, Name = name, Price = price, Free = free };
@@ -163,6 +176,8 @@ namespace LilYpsi.People
             if (!Owns(Slot.Shades, p.shades)) p.shades = 0;
             if (!Owns(Slot.Chain, p.chain)) p.chain = 0;
             if (!Owns(Slot.Bag, p.bag)) p.bag = 0;
+            if (!Owns(Slot.Colourway, p.colourway)) p.colourway = 0;
+            if (!Owns(Slot.HatColour, p.hatColour)) p.hatColour = 0;
             return p;
         }
     }

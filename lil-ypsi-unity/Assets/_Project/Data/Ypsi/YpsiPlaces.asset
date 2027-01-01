@@ -55,6 +55,9 @@ MonoBehaviour:
     - {x: 1990.849, y: 11.808844, z: -148.7888}
     bay: {x: 1991.2533, y: 11.69963, z: -145.0947}
     bayReach: 5.6
+    seats:
+    - at: {x: 1995.5985, y: 11.828843, z: -147.3908}
+      facing: 342.44098
   - name: Lil-Squeeze
     about: Squeeze in, burger out. Drive-in since way back.
     kind: 1
@@ -67,6 +70,13 @@ MonoBehaviour:
     - {x: 2028.0244, y: 12.065238, z: -85.90455}
     bay: {x: 2039.5505, y: 12.11268, z: -89.38014}
     bayReach: 17
+    seats:
+    - at: {x: 2037.8279, y: 12.153487, z: -79.29651}
+      facing: 72.100006
+    - at: {x: 2037.5974, y: 12.153487, z: -78.58281}
+      facing: 72.100006
+    - at: {x: 2027.1522, y: 12.153487, z: -81.77261}
+      facing: 252.1
   - name: Lil-Bomber
     about: The biggest breakfast in town. Come hungry.
     kind: 2
@@ -79,6 +89,24 @@ MonoBehaviour:
     - {x: 435.325, y: 1.5101761, z: -564.19}
     bay: {x: 437.45972, y: 1.5373814, z: -557.6047}
     bayReach: 5.5
+    seats:
+    - at: {x: 435.45, y: 1.5360645, z: -564.41}
+      facing: 0
+    - at: {x: 434.65002, y: 1.5360645, z: -564.41}
+      facing: 0
+  shops:
+  - name: Lil-Drip
+    area: Downtown
+    middle: {x: -327.16, y: 6.0299997, z: -574.475}
+    facing: -0.37070844
+    road: {x: -327.24295, y: 6.0199456, z: -567.17474}
+    door: {x: -327.16843, y: 6.0299997, z: -573.175}
+  - name: Lil-Threads
+    area: Depot Town
+    middle: {x: 80.905, y: 0.01, z: -23.945}
+    facing: -0.8629341
+    road: {x: 80.60062, y: 0.01, z: -15.700747}
+    door: {x: 80.88542, y: 0.0017279361, z: -22.645147}
   transit:
     name: Lil-YATA Transit Center
     about: 220 Pearl St, all routes

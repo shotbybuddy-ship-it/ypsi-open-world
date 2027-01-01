@@ -59,7 +59,7 @@ namespace LilYpsi.People
 
         public int this[Slot slot]
         {
-            get => slot switch { Slot.Fit => fit, Slot.Hat => hat, Slot.Shades => shades, Slot.Chain => chain, _ => bag };
+            get => slot switch { Slot.Fit => fit, Slot.Hat => hat, Slot.Shades => shades, Slot.Chain => chain, Slot.Bag => bag, Slot.Colourway => colourway, _ => hatColour };
             set
             {
                 switch (slot)
@@ -69,8 +69,18 @@ namespace LilYpsi.People
                     case Slot.Shades: shades = value; break;
                     case Slot.Chain: chain = value; break;
                     case Slot.Bag: bag = value; break;
+                    case Slot.Colourway: colourway = value; break;
+                    case Slot.HatColour: hatColour = value; break;
                 }
             }
+        }
+
+        /// <summary>Puts one thing on. A cap colour needs a cap to be seen on, so the basic cap comes with it.</summary>
+        public CharacterProfile PutOn(WearItem item)
+        {
+            this[item.Slot] = item.Number;
+            if (item.Slot == Slot.HatColour && hat == 0) hat = (int)People.Hat.FittedCap;
+            return this;
         }
 
         /// <summary>Letters, digits, spaces and a few signs. Never longer than fits over a head. The server does the same.</summary>
@@ -93,9 +103,9 @@ namespace LilYpsi.People
         {
             frame = (int)who;
             fit = Pick(Wardrobe.Fits.Where(f => f.Frame == who));
-            colourway = luck.Next(3) == 0 ? 0 : luck.Next(Wardrobe.Colourways.Count);
+            colourway = luck.Next(3) == 0 ? 0 : Pick(Wardrobe.Dyes);
             hat = luck.Next(2) == 0 ? 0 : Pick(Wardrobe.Hats);
-            hatColour = luck.Next(Wardrobe.HatColours.Length);
+            hatColour = Pick(Wardrobe.HatDyes);
             shades = luck.Next(3) > 0 ? 0 : Pick(Wardrobe.Shades);
             chain = luck.Next(3) > 0 ? 0 : Pick(Wardrobe.Chains);
             bag = luck.Next(3) > 0 ? 0 : Pick(Wardrobe.Bags);

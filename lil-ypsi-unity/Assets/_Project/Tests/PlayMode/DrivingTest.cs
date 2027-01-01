@@ -45,6 +45,8 @@ namespace LilYpsi.Tests
         protected virtual ISuppliesStore Trunk => new MemorySuppliesStore();
         /// <summary>The character from an earlier visit. There is one, so the Character Creator does not open.</summary>
         protected virtual IProfileStore Looks => new MemoryProfileStore(new CharacterProfile());
+        /// <summary>The clothes bought on an earlier visit. None, like a first visit.</summary>
+        protected virtual IClosetStore Clothes => new MemoryClosetStore();
         /// <summary>The connection to a pretend relay. None: these tests play alone.</summary>
         protected virtual System.Func<ILine> Line => null;
         protected ChunkStreamer streamer;
@@ -66,7 +68,7 @@ namespace LilYpsi.Tests
             Supplies.Store = Trunk;
             Wallet.Store = Savings; // never the real savings of whoever runs the tests
             GameSettings.Load(Choices, OnPhone); // and never their settings
-            MyCharacter.Load(Looks);
+            MyCharacter.Load(Looks, Clothes);
             Multiplayer.MakeLine = Line;
             yield return SceneManager.LoadSceneAsync(SceneName);
             car = Object.FindAnyObjectByType<CarController>();
@@ -139,6 +141,7 @@ namespace LilYpsi.Tests
             // Layouts that follow the window need to hear about it.
             foreach (PickerLayout layout in Object.FindObjectsByType<PickerLayout>()) layout.SendMessage("LateUpdate");
             foreach (BusLayout layout in Object.FindObjectsByType<BusLayout>()) layout.SendMessage("LateUpdate");
+            foreach (SheetLayout layout in Object.FindObjectsByType<SheetLayout>()) layout.SendMessage("LateUpdate");
             foreach (CombatButtons layout in Object.FindObjectsByType<CombatButtons>()) layout.SendMessage("LateUpdate");
             Canvas.ForceUpdateCanvases();
             look();

@@ -78,16 +78,21 @@ namespace LilYpsi.Tests
             try
             {
                 PlayerPrefs.DeleteKey(key);
-                MyCharacter.Load(new LocalProfileStore(key));
+                var everything = new MemoryClosetStore(Enum.GetValues(typeof(Slot)).Cast<Slot>().SelectMany(Wardrobe.Of).Select(i => i.Id).ToArray());
+                MyCharacter.Load(new LocalProfileStore(key), everything);
                 Assert.IsFalse(MyCharacter.Made, "nobody made one yet");
                 var made = new CharacterProfile { name = "Big Mo", frame = (int)who, fit = Wardrobe.Fits.Last(f => f.Frame == who).Number, colourway = 3, hat = (int)Hat.Skully, hatColour = 7, shades = (int)Shades.Rimless, chain = (int)Chain.Silver, bag = (int)Bag.Duffel };
                 int changes = 0;
                 MyCharacter.Changed += () => changes++;
                 MyCharacter.Save(made);
-                MyCharacter.Load(new LocalProfileStore(key));
+                MyCharacter.Load(new LocalProfileStore(key), everything);
                 Assert.IsTrue(MyCharacter.Made);
                 Assert.AreEqual(made.ToJson(), MyCharacter.Mine.ToJson());
                 Assert.AreEqual(2, changes);
+                MyCharacter.Load(new LocalProfileStore(key));
+                CharacterProfile bare = MyCharacter.Mine;
+                Assert.AreEqual((0, 0, 0, 0, 0, "Big Mo"), (bare.hat, bare.chain, bare.bag, bare.colourway, bare.shades, bare.name), "nobody wears what they never bought");
+                Assert.IsTrue(bare.Fit.Free);
             }
             finally
             {
@@ -119,6 +124,35 @@ namespace LilYpsi.Tests
             CharacterProfile read = CharacterProfile.FromJson("{\"version\":1,\"name\":\"Big Mo\",\"frame\":1,\"skin\":4,\"hair\":9,\"hat\":5,\"top\":6}");
             Assert.AreEqual(("Big Mo", 1, 0, true), (read.name, read.frame, read.hat, read.Old), "the creator opens once more, with the name filled in");
             MyCharacter.Load(new MemoryProfileStore(new CharacterProfile()));
+        }
+
+        [Test]
+        public void TheStarterSetIsSmallAndTheRestCostsMoney()
+        {
+            foreach (Frame who in Enum.GetValues(typeof(Frame))) Assert.That(Wardrobe.Fits.Count(f => f.Frame == who && f.Free), Is.InRange(2, 3), who + " starts with a few fits");
+            foreach (Slot slot in Enum.GetValues(typeof(Slot)))
+            {
+                Assert.IsTrue(slot == Slot.Fit || Wardrobe.Of(slot)[0].Free, slot + " starts with something free");
+                Assert.IsTrue(Wardrobe.Of(slot).Any(i => !i.Free), slot + " has something to buy");
+                foreach (WearItem i in Wardrobe.Of(slot).Where(i => !i.Free)) Assert.That(i.Price, Is.InRange(5, 1000), i.Name);
+            }
+            Assert.IsTrue(Wardrobe.Of(Slot.Hat)[(int)Hat.FittedCap].Free, "the basic cap");
+            Assert.IsFalse(Wardrobe.Chains[(int)Chain.Gold].Free || Wardrobe.Chains[(int)Chain.Silver].Free);
+        }
+
+        [Test]
+        public void BoughtClothesStayInTheBrowser()
+        {
+            const string key = "LilYpsi.Closet.Test";
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                new Closet(new LocalClosetStore(key)).Unlock(Wardrobe.Chains[1]);
+                var later = new Closet(new LocalClosetStore(key));
+                Assert.IsTrue(later.Owns(Wardrobe.Chains[1]));
+                Assert.IsFalse(later.Owns(Wardrobe.Chains[2]));
+            }
+            finally { PlayerPrefs.DeleteKey(key); }
         }
 
         [Test]

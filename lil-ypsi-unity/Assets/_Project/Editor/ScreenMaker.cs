@@ -37,7 +37,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -49,7 +49,7 @@ namespace LilYpsi.EditorTools
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             round = Icon("Round", 32, 10f, p => (Shapes.Box(p, Vector2.zero, Vector2.one * 0.98f, 0.6f), Color.white));
             Sprite arrow = Icon("Arrow", 64, 0f, Shapes.Arrow), busIcon = Icon("BusStop", 64, 0f, Shapes.Bus), pin = Icon("Pin", 64, 0f, Shapes.Pin), gearIcon = Icon("Gear", 64, 0f, Shapes.Gear), circle = Icon("Circle", 128, 0f, Shapes.Circle);
-            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge), ("House", Shapes.House), ("Fence", Shapes.Bag), ("CutOff", Shapes.Broken), ("WantedStar", Shapes.PlainStar), ("Ring", Shapes.Ring), ("Gas", Shapes.Gas), ("Diner", Shapes.Diner), ("Transit", Shapes.Transit), ("Drop", Shapes.Drop), ("Bolt", Shapes.Bolt) }) Icon(name, 64, 0f, shape);
+            foreach ((string name, Func<Vector2, (float, Color)> shape) in new (string, Func<Vector2, (float, Color)>)[] { ("TurnStraight", Shapes.Straight), ("TurnSlight", Shapes.Slight), ("TurnRight", Shapes.Right), ("TurnAround", Shapes.Around), ("TurnFlag", Shapes.Flag), ("Car", Shapes.Car), ("Landmark", Shapes.Star), ("Police", Shapes.Badge), ("House", Shapes.House), ("Fence", Shapes.Bag), ("CutOff", Shapes.Broken), ("WantedStar", Shapes.PlainStar), ("Ring", Shapes.Ring), ("Gas", Shapes.Gas), ("Diner", Shapes.Diner), ("Clothing", Shapes.Hanger), ("Transit", Shapes.Transit), ("Drop", Shapes.Drop), ("Bolt", Shapes.Bolt) }) Icon(name, 64, 0f, shape);
             Icon("Cone", 128, 0f, Shapes.Cone);
             Icon("Edges", 128, 0f, Shapes.Edges);
 
@@ -103,12 +103,14 @@ namespace LilYpsi.EditorTools
             var sounds = new GameObject("Sounds").AddComponent<GameSounds>();
             Set(sounds, ("jobs", yber), ("player", player), ("car", driver), ("testButton", test));
             Set(fuel, ("city", places), ("player", player), ("car", driver), ("streamer", streamer), ("wallet", wallet), ("supplies", supplies), ("jail", jail), ("sounds", sounds));
-            Set(diners, ("city", places), ("player", player), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("wallet", wallet), ("supplies", supplies), ("menu", MakeDinerMenu()), ("sounds", sounds));
+            Set(diners, ("city", places), ("player", player), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("wallet", wallet), ("supplies", supplies), ("menu", MakeDinerMenu()), ("sounds", sounds),
+                ("body", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include).GetComponentInChildren<PersonBody>(true)), ("health", combat.Health), ("combat", combat), ("wanted", wanted), ("followCamera", Object.FindAnyObjectByType<FollowCamera>()));
+            Set(fuel.gameObject.AddComponent<ClothingShops>(), ("city", places), ("player", player), ("streamer", streamer), ("wallet", wallet), ("menu", MakeClothingShop()), ("sounds", sounds), ("news", hud.GetComponentInChildren<YberHud>(true)));
             var preset = game.AddComponent<GraphicsPreset>();
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu", "Knocked out" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu", "Knocked out" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -262,7 +264,7 @@ namespace LilYpsi.EditorTools
                 (edge.effectColor, edge.effectDistance) = (new Color(0.02f, 0.03f, 0.05f, 0.9f), new Vector2(1.2f, -1.2f));
                 t.gameObject.SetActive(false);
             }
-            RectTransform stop = Mark("Bus stop", busIcon, 24f, null), landmark = Mark("Landmark", IconOf("Landmark"), 26f, ""), police = Mark("Police", IconOf("Police"), 28f, ""), gas = Mark("Gas", IconOf("Gas"), 28f, ""), diner = Mark("Diner", IconOf("Diner"), 28f, ""), transit = Mark("Transit", IconOf("Transit"), 32f, "");
+            RectTransform stop = Mark("Bus stop", busIcon, 24f, null), landmark = Mark("Landmark", IconOf("Landmark"), 26f, ""), police = Mark("Police", IconOf("Police"), 28f, ""), gas = Mark("Gas", IconOf("Gas"), 28f, ""), diner = Mark("Diner", IconOf("Diner"), 28f, ""), transit = Mark("Transit", IconOf("Transit"), 32f, ""), clothing = Mark("Clothing", IconOf("Clothing"), 28f, "");
             RectTransform parked = Mark("Your car", IconOf("Car"), 32f, null), job = Mark("Yber pin", pinIcon, 72f, null), waypoint = Mark("Waypoint", pinIcon, 72f, null), me = Mark("You", arrow, 34f, null);
             me.gameObject.SetActive(true);
 
@@ -278,8 +280,8 @@ namespace LilYpsi.EditorTools
             Fill(Words(clear.transform, "Words", "Clear waypoint", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
             Fill(Words(close.transform, "Words", "M  Close", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
-            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 266f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
-            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Lil-YATA", busIcon, Color.white), ("Transit Center", IconOf("Transit"), Color.white), ("Lil-Fill gas", IconOf("Gas"), Color.white), ("Diner", IconOf("Diner"), Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Lil-Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)), ("House to rob", IconOf("House"), Color.white), ("Shady Fence", IconOf("Fence"), Color.white), ("Monitor cut-off", IconOf("CutOff"), Color.white) };
+            RectTransform key = Box(sea.transform, "Legend", Vector2.zero, new(14f, 14f), new(148f, 288f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            var lines = new[] { ("You", arrow, Color.white), ("Your car", IconOf("Car"), Color.white), ("Lil-YATA", busIcon, Color.white), ("Transit Center", IconOf("Transit"), Color.white), ("Lil-Fill gas", IconOf("Gas"), Color.white), ("Diner", IconOf("Diner"), Color.white), ("Clothing Shop", IconOf("Clothing"), Color.white), ("Landmark", IconOf("Landmark"), Color.white), ("Lil-Yber", pinIcon, new Color(1f, 0.78f, 0.15f)), ("Waypoint", pinIcon, new Color(0.72f, 0.36f, 1f)), ("House to rob", IconOf("House"), Color.white), ("Shady Fence", IconOf("Fence"), Color.white), ("Monitor cut-off", IconOf("CutOff"), Color.white) };
             for (int i = 0; i < lines.Length; i++)
             {
                 Image icon = Picture(key, lines[i].Item1 + " icon", lines[i].Item2, lines[i].Item3);
@@ -291,7 +293,7 @@ namespace LilYpsi.EditorTools
             var full = screen.gameObject.AddComponent<FullMap>();
             Set(full, ("panel", sea.gameObject), ("streamer", streamer), ("player", player), ("car", car.transform), ("bus", bus), ("yber", yber), ("gps", gps), ("minimap", minimap), ("touch", touch), ("view", sea.rectTransform), ("world", world),
                 ("land", land), ("streets", streets), ("mainRoads", main), ("water", water), ("route", route), ("me", me), ("parked", parked), ("jobPin", job.GetComponent<Image>()), ("waypointPin", waypoint.GetComponent<Image>()),
-                ("areaName", areaName), ("streetName", streetName), ("landmark", landmark), ("police", police), ("gas", gas), ("diner", diner), ("transit", transit), ("stop", stop), ("status", status));
+                ("areaName", areaName), ("streetName", streetName), ("landmark", landmark), ("police", police), ("gas", gas), ("diner", diner), ("transit", transit), ("clothing", clothing), ("stop", stop), ("status", status));
             SetList(full, "buttons", new Object[] { bigger, smaller, find, clear, close });
             sea.gameObject.SetActive(false);
 
@@ -452,7 +454,7 @@ namespace LilYpsi.EditorTools
             SetList(marks, "cutOff", Pair("CutOff", 24f, 28f, "Back-Alley Cut-Off"));
             SetList(marks, "ring", Pair("Ring", 60f, 60f, null));
             SetList(marks, "police", new[] { Blip(window, 13f), Blip(big2, 15f) });
-            Button filter = MakeButton(panel, "Crime filter", Vector2.zero, new(14f, 288f), new(148f, 40f));
+            Button filter = MakeButton(panel, "Crime filter", Vector2.zero, new(14f, 308f), new(148f, 40f));
             Text filterWords = Words(filter.transform, "Words", "Crime spots: On", 15, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             Fill(filterWords.rectTransform, 0f);
             Set(marks, ("crime", crime), ("dispatch", dispatch), ("jail", jail), ("wanted", wanted), ("minimap", mini), ("full", full), ("filter", filter), ("filterWords", filterWords));
@@ -527,7 +529,7 @@ namespace LilYpsi.EditorTools
 
             Minimap mini = hud.GetComponentInChildren<Minimap>(true);
             var marks = fuel.gameObject.AddComponent<PlaceMarks>();
-            Set(marks, ("gps", gps), ("minimap", mini), ("fuel", fuel), ("player", player), ("gas", Mark("Gas", 23f)), ("diner", Mark("Diner", 23f)), ("transit", Mark("Transit", 26f)));
+            Set(marks, ("gps", gps), ("minimap", mini), ("fuel", fuel), ("player", player), ("gas", Mark("Gas", 23f)), ("diner", Mark("Diner", 23f)), ("transit", Mark("Transit", 26f)), ("clothing", Mark("Clothing", 24f)));
 
             RectTransform Mark(string name, float size)
             {
@@ -542,27 +544,30 @@ namespace LilYpsi.EditorTools
         static DinerMenu MakeDinerMenu()
         {
             Transform screen = Screen("Diner menu", 12, true);
-            const float wide = 500f, row = 74f;
-            RectTransform panel = Box(screen, "Panel", new(0.5f, 0.5f), Vector2.zero, new(wide, 346f), Dark);
+            const float wide = 470f, row = 64f, gap = 6f;
+            RectTransform panel = Box(screen, "Panel", new(0.5f, 0.5f), Vector2.zero, new(wide, 112f + 4f * (row + gap) + 62f), Dark);
             panel.GetComponent<Image>().raycastTarget = true;
             Image icon = Picture(panel, "Icon", IconOf("Diner"), Color.white);
             Put(icon.rectTransform, new(0f, 1f), new(0f, 1f), new(22f, -18f), new(58f, 58f));
             Text title = Line("Name", -14f, 30, Color.white, FontStyle.Bold), about = Line("About", -50f, 17, Gold, FontStyle.Normal), cash = Line("Cash", -76f, 17, Cash, FontStyle.Normal);
-            Button[] rows = Enumerable.Range(0, 2).Select(i =>
+            Button[] rows = Enumerable.Range(0, 4).Select(i =>
             {
-                Button b = MakeButton(panel, "Dish " + (i + 1), new(0.5f, 1f), new(0f, -112f - i * (row + 8f)), new(wide - 44f, row));
+                Button b = MakeButton(panel, "Dish " + (i + 1), new(0.5f, 1f), new(0f, -112f - i * (row + gap)), new(wide - 32f, row));
                 Text name = Words(b.transform, "Name", "", 22, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), does = Words(b.transform, "Does", "", 15, Soft, TextAnchor.MiddleLeft, FontStyle.Normal), price = Words(b.transform, "Price", "", 26, Gold, TextAnchor.MiddleRight, FontStyle.Bold);
-                Put(name.rectTransform, new(0f, 1f), new(0f, 1f), new(46f, -9f), new(300f, 30f));
-                Put(does.rectTransform, Vector2.zero, Vector2.zero, new(46f, 9f), new(320f, 24f));
+                Put(name.rectTransform, new(0f, 1f), new(0f, 1f), new(44f, -7f), new(300f, 28f));
+                Put(does.rectTransform, Vector2.zero, Vector2.zero, new(44f, 7f), new(320f, 24f));
+                Shrink(name);
+                Shrink(does);
                 Put(price.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-18f, 0f), new(80f, row));
                 Put(Words(b.transform, "Key", Controls.RowNames[i], 17, new Color(1f, 1f, 1f, 0.5f), TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(18f, 0f), new(24f, row));
                 return b;
             }).ToArray();
-            Button close = MakeButton(panel, "Close", new(0.5f, 0f), new(0f, 14f), new(190f, 46f));
+            Button close = MakeButton(panel, "Close", new(0.5f, 0f), new(0f, 10f), new(230f, 46f));
             Fill(Words(close.transform, "Words", "E  Close", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
             var menu = screen.gameObject.AddComponent<DinerMenu>();
             Set(menu, ("panel", panel.gameObject), ("title", title), ("about", about), ("cash", cash), ("close", close));
             SetList(menu, "buttons", rows);
+            Set(screen.gameObject.AddComponent<SheetLayout>(), ("sheet", panel));
             panel.gameObject.SetActive(false);
             return menu;
 
@@ -1049,6 +1054,91 @@ namespace LilYpsi.EditorTools
             return group.gameObject;
         }
 
+        // Like the creator: the character on the left, and on the right a list to scroll and one big button. Upright the list goes below.
+        static ClothingShopMenu MakeClothingShop()
+        {
+            Transform screen = Screen("Clothing shop", 12, true);
+            const float wide = 420f, high = 454f, side = 12f, inner = wide - 2f * side, gap = 5f, row = ClothingShopMenu.RowStep - gap;
+            Image back = Picture(screen, "Panel", null, new Color(0.02f, 0.026f, 0.035f));
+            back.raycastTarget = true;
+            Fill(back.rectTransform, 0f);
+            var view = new GameObject("Character view", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+            view.transform.SetParent(back.transform, false);
+            Fill(view.rectTransform, 0f);
+            view.rectTransform.offsetMax = new Vector2(-(wide + 12f), 0f);
+            view.raycastTarget = true;
+            var turn = view.gameObject.AddComponent<TurnPad>();
+            Put(Words(view.transform, "Help", "Drag to turn", 15, Soft, TextAnchor.LowerCenter, FontStyle.Normal).rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 10f), new(200f, 22f));
+
+            RectTransform box = Box(back.transform, "Choices", new(1f, 0.5f), new(-8f, 0f), new(wide, high), Dark);
+            box.GetComponent<Image>().raycastTarget = true;
+            Image icon = Picture(box, "Icon", IconOf("Clothing"), Color.white);
+            Put(icon.rectTransform, Vector2.up, Vector2.up, new(side, -8f), new(34f, 34f));
+            Text title = Words(box, "Name", "", 24, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), cash = Words(box, "Cash", "", 24, Cash, TextAnchor.MiddleRight, FontStyle.Bold);
+            Put(title.rectTransform, Vector2.up, Vector2.up, new(side + 42f, -8f), new(210f, 34f));
+            Put(cash.rectTransform, Vector2.one, Vector2.one, new(-side - 2f, -8f), new(130f, 34f));
+            Shrink(title);
+            Shrink(cash);
+
+            float tab = (inner - 3f * gap) / 4f;
+            Button[] tabs = ClothingShopMenu.TabNames.Select((name, i) =>
+            {
+                Button b = MakeButton(box, name + " tab", Vector2.up, new(side + i % 4 * (tab + gap), -48f - i / 4 * (38f + gap)), new(tab, 38f));
+                Label(b, name, 15);
+                return b;
+            }).ToArray();
+            Text note = Words(box, "Note", "", 15, Gold, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Put(note.rectTransform, Vector2.up, Vector2.up, new(side + 2f, -134f), new(inner - 4f, 22f));
+            Shrink(note);
+
+            // The list. It scrolls with a finger, the wheel or by dragging.
+            const float top = 160f, bottom = 68f;
+            var window = new GameObject("List", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
+            window.transform.SetParent(box, false);
+            Put(window.GetComponent<RectTransform>(), Vector2.up, Vector2.up, new(side, -top), new(inner, high - top - bottom));
+            window.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.02f); // catches the finger between the rows
+            var list = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>();
+            list.SetParent(window.transform, false);
+            (list.anchorMin, list.anchorMax, list.pivot, list.anchoredPosition, list.sizeDelta) = (Vector2.up, Vector2.one, new(0.5f, 1f), Vector2.zero, new(0f, 500f));
+            var scroll = window.GetComponent<ScrollRect>();
+            (scroll.content, scroll.viewport, scroll.horizontal, scroll.movementType, scroll.scrollSensitivity) = (list, window.GetComponent<RectTransform>(), false, ScrollRect.MovementType.Elastic, 28f);
+            int most = Enum.GetValues(typeof(Slot)).Cast<Slot>().Max(s => Wardrobe.Of(s).Count);
+            Button[] rows = Enumerable.Range(0, most).Select(i =>
+            {
+                Button b = MakeButton(list, "Item " + (i + 1), Vector2.up, new(0f, -i * ClothingShopMenu.RowStep), new(inner - 12f, row));
+                Text name = Words(b.transform, "Name", "", 19, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold), price = Words(b.transform, "Price", "", 18, Gold, TextAnchor.MiddleRight, FontStyle.Bold);
+                Put(name.rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(46f, 0f), new(220f, row));
+                Put(price.rectTransform, new(1f, 0.5f), new(1f, 0.5f), new(-12f, 0f), new(100f, row));
+                Shrink(name);
+                Image dot = Picture(b.transform, "Swatch", round, Color.white);
+                dot.type = Image.Type.Sliced;
+                Put(dot.rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(10f, 0f), new(27f, 27f));
+                dot.gameObject.AddComponent<Outline>().effectColor = new Color(1f, 1f, 1f, 0.35f);
+                return b;
+            }).ToArray();
+            // A thin bar that shows how far down the list is.
+            Image track = Picture(window.transform, "Bar", null, new Color(1f, 1f, 1f, 0.08f));
+            (track.rectTransform.anchorMin, track.rectTransform.anchorMax, track.rectTransform.pivot, track.rectTransform.anchoredPosition, track.rectTransform.sizeDelta) = (new(1f, 0f), Vector2.one, new(1f, 0.5f), Vector2.zero, new(6f, 0f));
+            Image grip = Picture(track.transform, "Grip", null, new Color(1f, 1f, 1f, 0.45f));
+            Fill(grip.rectTransform, 0f);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            (bar.handleRect, bar.direction, bar.targetGraphic, bar.navigation) = (grip.rectTransform, Scrollbar.Direction.BottomToTop, grip, new Navigation { mode = Navigation.Mode.None });
+            (scroll.verticalScrollbar, scroll.verticalScrollbarVisibility) = (bar, ScrollRect.ScrollbarVisibility.AutoHide);
+
+            Button leave = MakeButton(box, "Leave", Vector2.zero, new(side, 10f), new(inner * 0.28f, 50f)), buy = MakeButton(box, "Buy", Vector2.right, new(-side, 10f), new(inner * 0.72f - gap, 50f));
+            Label(leave, "Leave", 18);
+            Label(buy, "", 20);
+            buy.image.color = new Color(0.1f, 0.5f, 0.28f);
+
+            var menu = screen.gameObject.AddComponent<ClothingShopMenu>();
+            Set(menu, ("panel", back.gameObject), ("view", view), ("turn", turn), ("scroll", scroll), ("title", title), ("cash", cash), ("note", note), ("buy", buy), ("leave", leave));
+            SetList(menu, "buttons", rows);
+            SetList(menu, "tabs", tabs);
+            Set(screen.gameObject.AddComponent<SheetLayout>(), ("sheet", box), ("view", view.rectTransform));
+            back.gameObject.SetActive(false);
+            return menu;
+        }
+
         // The character on the left, the choices on the right. Fits a phone on its side.
         static CharacterCreator MakeCreator(SpawnPicker picker)
         {
@@ -1104,18 +1194,23 @@ namespace LilYpsi.EditorTools
             Put(colourName.rectTransform, Vector2.up, Vector2.up, new(side + 2f, -240f), new(inner - 4f, 24f));
             Button[] colours = Swatches(style.transform, "Colour", Math.Max(Wardrobe.Colourways.Count, Wardrobe.HatColours.Length), 7, -268f, 50f);
 
+            Text hint = Words(style.transform, "Shop hint", "", 15, Cash, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Put(hint.rectTransform, Vector2.up, Vector2.up, new(side + 2f, -192f), new(inner - 4f, 42f));
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+
             Button random = MakeButton(box, "Random", Vector2.zero, new(side, 10f), new(inner * 0.36f, 48f)), done = MakeButton(box, "Done", Vector2.right, new(-side, 10f), new(inner * 0.64f - gap, 48f));
             Label(random, "Random", 18);
             Label(done, "Done", 20);
             done.image.color = new Color(0.1f, 0.45f, 0.27f);
 
             var creator = screen.gameObject.AddComponent<CharacterCreator>();
-            Set(creator, ("panel", back.gameObject), ("mePage", me), ("stylePage", style), ("nameField", field), ("random", random), ("done", done), ("view", view), ("turn", turn), ("picker", picker), ("colourName", colourName));
+            Set(creator, ("panel", back.gameObject), ("mePage", me), ("stylePage", style), ("nameField", field), ("random", random), ("done", done), ("view", view), ("turn", turn), ("picker", picker), ("colourName", colourName), ("hint", hint));
             SetList(creator, "buttons", options);
             SetList(creator, "tabs", tabs);
             SetList(creator, "frames", frames);
             SetList(creator, "colours", colours);
             back.gameObject.SetActive(false);
+            Set(screen.gameObject.AddComponent<SheetLayout>(), ("sheet", box), ("view", view.rectTransform));
             return creator;
 
             void Caption(Transform on, string words, float top) => Put(Words(on, words, words, 15, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, Vector2.up, Vector2.up, new(side + 2f, top), new(200f, 22f));
@@ -1130,6 +1225,9 @@ namespace LilYpsi.EditorTools
                 ring.fillCenter = false;
                 Fill(ring.rectTransform, 0f);
                 ring.gameObject.SetActive(false);
+                Text price = Words(b.transform, "Price", "", 14, Color.white, TextAnchor.LowerCenter, FontStyle.Bold);
+                Fill(price.rectTransform, 2f);
+                price.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
                 return b;
             }).ToArray();
         }
@@ -1559,6 +1657,15 @@ namespace LilYpsi.EditorTools
                 if (p.magnitude > 0.96f) return (0f, Color.white);
                 bool top = p.y > 0.1f && new Vector2(p.x, (p.y - 0.1f) * 1.35f).magnitude < 0.56f, meat = Box(p, new(0f, -0.06f), new(0.6f, 0.09f), 0.08f) > 0f, low = Box(p, new(0f, -0.33f), new(0.55f, 0.12f), 0.1f) > 0f;
                 return (1f, p.magnitude > 0.86f || top || low ? Color.white : meat ? new Color(0.35f, 0.14f, 0.06f) : new Color(0.93f, 0.47f, 0.1f));
+            }
+
+            /// <summary>A clothes hanger in a pink sign.</summary>
+            public static (float, Color) Hanger(Vector2 p)
+            {
+                if (p.magnitude > 0.96f) return (0f, Color.white);
+                bool hook = Mathf.Abs((p - new Vector2(0f, 0.42f)).magnitude - 0.15f) < 0.055f && !(p.x < 0f && p.y < 0.42f) || Stroke(p, 0.055f, new(0f, 0.27f), new(0f, 0.12f));
+                bool bow = Stroke(p, 0.065f, new(0f, 0.12f), new(-0.6f, -0.3f), new(0.6f, -0.3f), new(0f, 0.12f));
+                return (1f, p.magnitude > 0.86f || hook || bow ? Color.white : new Color(0.78f, 0.18f, 0.5f));
             }
 
             /// <summary>The bus sign with a golden ring: the transit center.</summary>

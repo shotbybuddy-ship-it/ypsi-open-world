@@ -328,13 +328,13 @@ namespace LilYpsi.Tests
                     yield return StandAt(window, d.facing + 180f);
                     Assert.AreEqual(d, Diners.Here, d.name);
                     Assert.Less(Flat(Player.Current.position, window), 0.7f, d.name + " has room to stand");
-                    Assert.AreEqual($"E  {d.name}   Menu", Hint);
+                    Assert.AreEqual("E  Eat at Diner", Hint);
                 }
                 Quaternion turn = Quaternion.Euler(0f, d.facing, 0f);
                 yield return ParkAt(d.bay + Vector3.up * 0.2f, Gps.Flat(turn * Vector3.right));
                 Assert.AreEqual(4, car.WheelsOnGround, d.name);
                 Assert.Less(Flat(body.position, d.bay), 1.2f, d.name + " has room for a car");
-                Assert.AreEqual($"E  {d.name}   Menu", Hint);
+                Assert.AreEqual("E  Eat at Diner", Hint);
                 int cash = Wallet.Cash;
                 yield return Tap(Key.E);
                 Assert.IsTrue(Menu.Open);
@@ -386,7 +386,7 @@ namespace LilYpsi.Tests
             yield return Hold(1f, Key.W, Key.LeftShift);
             float normal = Speed();
             Assert.Less(energy.Level, 99.5f, "sprinting uses energy");
-            energy.Eat(Dish.MenuOf(DinerKind.Bomber)[0]);
+            energy.Eat(Dish.MenuOf(DinerKind.Bomber)[3]);
             yield return Hold(1f, Key.W, Key.LeftShift);
             Assert.AreEqual(normal * 1.25f, Speed(), 0.4f);
             StringAssert.Contains("Sprint +25%", Gauge.More);
@@ -409,16 +409,15 @@ namespace LilYpsi.Tests
         {
             CityPlaces.Diner d = City.diners[2];
             yield return StandAt(d.windows[0], d.facing + 180f);
-            Assert.IsTrue(Wallet.TryPay(996));
+            Assert.IsTrue(Wallet.TryPay(990));
             yield return Tap(Key.E);
             Assert.IsTrue(Menu.Open);
-            Assert.IsFalse(Menu.Buttons[0].interactable);
-            Assert.IsTrue(Menu.Buttons[1].interactable);
-            yield return Tap(Key.Digit1);
-            Assert.AreEqual(4, Wallet.Cash);
+            CollectionAssert.AreEqual(new[] { true, true, false, false }, Menu.Buttons.Select(b => b.interactable));
+            yield return Tap(Key.Digit3);
+            Assert.AreEqual(10, Wallet.Cash);
             Assert.IsTrue(Menu.Open);
             yield return Tap(Key.Digit2);
-            Assert.AreEqual(1, Wallet.Cash);
+            Assert.AreEqual(0, Wallet.Cash);
         }
     }
 
@@ -436,7 +435,7 @@ namespace LilYpsi.Tests
                 StringAssert.DoesNotContain("Roy's", w);
                 Assert.IsFalse(w.Replace("Lil-Yber", "").Contains("Yber"), w);
             }
-            foreach (string name in new[] { "Lil-Yber", "Lil-YATA", "Transit Center", "Lil-Fill gas", "Diner", "Lil-YATA Bus Routes" }) CollectionAssert.Contains(words, name);
+            foreach (string name in new[] { "Lil-Yber", "Lil-YATA", "Transit Center", "Lil-Fill gas", "Diner", "Clothing Shop", "Lil-YATA Bus Routes" }) CollectionAssert.Contains(words, name);
             StringAssert.Contains("Lil-Yber", YberHud.GetBack);
             CollectionAssert.Contains(words, "Y  Lil-Yber: Off Duty");
             yield return Tap(Key.Y);
@@ -481,15 +480,16 @@ namespace LilYpsi.Tests
         {
             var gps = The<Gps>();
             CityMap.Place[] places = gps.Map.places;
-            CityMap.Place[] gas = places.Where(p => p.kind == CityMap.PlaceKind.Gas).ToArray(), food = places.Where(p => p.kind == CityMap.PlaceKind.Diner).ToArray(), transit = places.Where(p => p.kind == CityMap.PlaceKind.Transit).ToArray();
-            Assert.AreEqual((5, 3, 1), (gas.Length, food.Length, transit.Length));
+            CityMap.Place[] gas = places.Where(p => p.kind == CityMap.PlaceKind.Gas).ToArray(), food = places.Where(p => p.kind == CityMap.PlaceKind.Diner).ToArray(), transit = places.Where(p => p.kind == CityMap.PlaceKind.Transit).ToArray(), clothes = places.Where(p => p.kind == CityMap.PlaceKind.Clothing).ToArray();
+            Assert.AreEqual((5, 3, 1, 2), (gas.Length, food.Length, transit.Length, clothes.Length));
+            CollectionAssert.AreEquivalent(new[] { "Lil-Drip", "Lil-Threads" }, clothes.Select(p => p.name));
             Assert.IsTrue(gas.All(p => p.name == "Lil-Fill"));
             CollectionAssert.AreEquivalent(new[] { "Lil-Bill's", "Lil-Squeeze", "Lil-Bomber" }, food.Select(p => p.name));
             var full = The<FullMap>();
             yield return Tap(Key.M);
             Assert.IsTrue(full.Open);
             PhotoOfScreen("screen_map_town");
-            foreach (CityMap.Place p in gas.Concat(food).Concat(transit))
+            foreach (CityMap.Place p in gas.Concat(food).Concat(transit).Concat(clothes))
             {
                 full.Tap(p.at + new Vector2(25f, -20f)); // almost
                 Assert.AreEqual(p.at, gps.Waypoint, p.name);
@@ -499,7 +499,7 @@ namespace LilYpsi.Tests
             yield return Tap(Key.M);
 
             var marks = The<PlaceMarks>();
-            Assert.AreEqual(9, marks.Marks.Count());
+            Assert.AreEqual(11, marks.Marks.Count());
             yield return PullUpAt(City.stations[4]);
             yield return null;
             Assert.IsTrue(marks.Marks.Any(m => m.place.kind == CityMap.PlaceKind.Gas && m.icon.gameObject.activeSelf), "on the minimap");

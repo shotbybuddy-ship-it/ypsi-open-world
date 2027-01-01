@@ -15,8 +15,8 @@ using Tile = LilYpsi.EditorTools.LandmarkSheet.Tile;
 namespace LilYpsi.EditorTools
 {
     /// <summary>
-    /// Menu: Lil Ypsi > Place The Gas And Diners. Finds free lots for the five Lil-Fill stations and Lil-Bill's, a
-    /// shop front for Lil-Bomber and room for the transit center, all beside real streets, and builds them in one
+    /// Menu: Lil Ypsi > Place The Gas And Diners. Finds free lots for the five Lil-Fill stations and Lil-Bill's,
+    /// shop fronts for Lil-Bomber and the two clothing shops and room for the transit center, all beside real streets, and builds them in one
     /// prefab. It only reads the finished map. Nothing stands on a road, a building, a tree or somebody else's
     /// spot. All buildings, names and signs are our own. After it, run Make The City Map and Build The Menus And
     /// Minimap, or all three with Rebuild Gas, Diners And Screens.
@@ -34,6 +34,13 @@ namespace LilYpsi.EditorTools
             ("Ecorse & E Michigan", new[] { "Ecorse" }, new(2204f, -1240f), 20),
             ("S Grove Rd", new[] { "Grove" }, new(3872f, -3409f), 28),
             ("Downtown", new[] { "Huron", "Michigan", "Pearl" }, new(-240f, -588f), 36),
+        };
+
+        /// <summary>The clothing shops: made-up fronts on ordinary buildings of the map. The blade sign is read by people who come along the street.</summary>
+        static readonly (string name, string area, string street, Vector2 near, string blade, Paint front, Paint board, Paint ink, Paint trim)[] Shops =
+        {
+            ("Lil-Drip", "Downtown", "Michigan", new(-330f, -600f), "DRIP", Paint.Black, Paint.Black, Paint.Yellow, Paint.Pink),
+            ("Lil-Threads", "Depot Town", "Cross", new(60f, 0f), "FITS", Paint.Navy, Paint.Navy, Paint.WarmWhite, Paint.Orange),
         };
 
         static readonly Quaternion South = Quaternion.identity, North = Quaternion.Euler(0f, 180f, 0f), West = Quaternion.Euler(0f, 90f, 0f), East = Quaternion.Euler(0f, -90f, 0f);
@@ -80,6 +87,7 @@ namespace LilYpsi.EditorTools
             Site bills = Find(map, "Lil-Bill's", new(1976f, -170f), new[] { "Michigan" }, 8f, 6f, 5.5f, 1f, 9f, false, false, taken);
             places.diners = new[] { BuildBills(map, bills), Squeeze(map), BuildBomber(map) };
             places.transit = BuildTransit(map, taken);
+            places.shops = Shops.Select(s => BuildShop(map, s, taken, places)).ToArray();
 
             MapFiles.SaveMeshes(meshes, MeshPath);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -416,6 +424,8 @@ namespace LilYpsi.EditorTools
             Colour(body, Paint.Brown);
             foreach ((Vector3 a, Vector3 b) in new[] { (new Vector3(3.8f, 3.8f, 2.4f), new Vector3(4.35f, 3.95f, 2.4f)), (new Vector3(4.35f, 3.95f, 2.4f), new Vector3(4.35f, 4.7f, 2.4f)), (new Vector3(4.35f, 4.7f, 2.4f), new Vector3(3.85f, 4.85f, 2.4f)) }) body.Tube(a, b, 0.1f, 0.1f, 8);
 
+            CityPlaces.Seat seat = Bench(stand, body, new(-3.45f, 0.1f, 0.66f), 1f, South, 1)[0];
+
             const float px = 7.3f, pz = -5.2f;
             Colour(body, Paint.Brown);
             body.Tube(new(px, -1f, pz), new(px, 4.9f, pz), 0.12f, 0.12f, 8);
@@ -436,7 +446,7 @@ namespace LilYpsi.EditorTools
             return new CityPlaces.Diner
             {
                 name = "Lil-Bill's", about = "Classic drive-in since forever. CASH ONLY, kid.", kind = DinerKind.Bills, middle = stand.transform.position, facing = site.facing, road = BusStopMaker.OnRoad(map, site.lane),
-                windows = new[] { stand.transform.TransformPoint(new(-1.6f, 0.1f, 0f)), stand.transform.TransformPoint(new(1.5f, 0.1f, 0f)) }, bay = OnGround(map, site.At(0f, -3.4f)), bayReach = 5.6f,
+                windows = new[] { stand.transform.TransformPoint(new(-1.6f, 0.1f, 0f)), stand.transform.TransformPoint(new(1.5f, 0.1f, 0f)) }, bay = OnGround(map, site.At(0f, -3.4f)), bayReach = 5.6f, seats = new[] { seat },
             };
         }
 
@@ -451,10 +461,15 @@ namespace LilYpsi.EditorTools
             GameObject place = Stand("Lil-Squeeze", new Vector3(DinerMaker.AtSqueeze(0f, 0f).x, Ground(0f, 0f), DinerMaker.AtSqueeze(0f, 0f).y), Quaternion.Euler(0f, -DinerMaker.SqueezeTurn, 0f));
             Lamp(place, new(-5.6f, 2.9f, 3f), 10f);
             Lamp(place, new(5.6f, 2.9f, 2.4f), 10f);
+            // Benches along the side walls, on the concrete around the building.
+            SolidShape benches = new();
+            float floor = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/YpsiDiners.prefab").transform.Find("Roys Squeeze Inn").position.y + 0.12f - place.transform.position.y;
+            CityPlaces.Seat[] seats = Bench(place, benches, new(4.9f, floor, 4.5f), 1.5f, East, 2).Concat(Bench(place, benches, new(-4.9f, floor, 5.05f), 0.8f, West, 1)).ToArray();
+            Look(place, "Benches", benches, LandmarkSheet.Plain);
             return new CityPlaces.Diner
             {
                 name = "Lil-Squeeze", about = "Squeeze in, burger out. Drive-in since way back.", kind = DinerKind.Squeeze, middle = place.transform.position, facing = 180f - DinerMaker.SqueezeTurn, road = BusStopMaker.OnRoad(map, lane),
-                windows = new[] { Spot(-5.9f, 3.5f), Spot(5.9f, 2.4f), Spot(-5.9f, 0.85f) }, bay = Spot(4f, -6f), bayReach = 17f,
+                windows = new[] { Spot(-5.9f, 3.5f), Spot(5.9f, 2.4f), Spot(-5.9f, 0.85f) }, bay = Spot(4f, -6f), bayReach = 17f, seats = seats,
             };
 
             float Ground(float x, float z) { Vector2 p = DinerMaker.AtSqueeze(x, z); return map.At(p).Ground(p); }
@@ -510,6 +525,7 @@ namespace LilYpsi.EditorTools
             Sign(signs, new(-pane / 2f - 0.75f, 1.05f, -0.3f), Mathf.Min(pane - 0.2f, 2f), 0.36f, Paint.Yellow, "BREAKFAST", 0.2f, 0.035f, Paint.Black, null, South);
             foreach (Quaternion way in new[] { West, East }) // sticks out over the sidewalk, for people who come along the street
                 Sign(signs, new Vector3(half - 0.2f, 3.35f, -1.15f) + way * Vector3.back * 0.08f, 1.3f, 0.8f, Paint.Red, "EATS", 0.36f, 0.06f, Paint.WarmWhite, Paint.Yellow, way);
+            CityPlaces.Seat[] seats = Bench(front, body, new(0.75f + pane / 2f, 0f, -0.52f), Mathf.Min(pane, 1.6f), South, 2);
             Look(front, "Front", body, LandmarkSheet.Plain);
             Look(front, "Signs", signs, LandmarkSheet.Glowing);
             Lamp(front, new(0f, 2.4f, -1.1f), 10f);
@@ -518,8 +534,92 @@ namespace LilYpsi.EditorTools
             return new CityPlaces.Diner
             {
                 name = "Lil-Bomber", about = "The biggest breakfast in town. Come hungry.", kind = DinerKind.Bomber, middle = front.transform.position, facing = facing, road = bay,
-                windows = new[] { OnGround(map, site.At(0f, -1.3f)), OnGround(map, site.At(-half / 2f, -1.3f)), OnGround(map, site.At(half / 2f, -1.3f)) }, bay = bay, bayReach = 5.5f,
+                windows = new[] { OnGround(map, site.At(0f, -1.3f)), OnGround(map, site.At(-half / 2f, -1.3f)), OnGround(map, site.At(half / 2f, -1.3f)) }, bay = bay, bayReach = 5.5f, seats = seats,
             };
+        }
+
+        /// <summary>A bench to eat on, with its back to a wall. Gives back the spots for the feet, see PersonBody.BenchBehind.</summary>
+        /// <param name="at">The middle of the bench, on the floor.</param>
+        static CityPlaces.Seat[] Bench(GameObject on, SolidShape body, Vector3 at, float length, Quaternion way, int people)
+        {
+            const float deep = 0.34f, high = LilYpsi.People.PersonBody.BenchHigh;
+            Colour(body, Paint.Brown);
+            body.Box(at + Vector3.up * (high - 0.03f), new(length, 0.06f, deep), way);
+            Colour(body, Paint.DarkGray);
+            foreach (float end in new[] { -1f, 1f }) body.Box(at + way * new Vector3(end * (length / 2f - 0.12f), (high - 0.06f) / 2f, 0f), new(0.06f, high - 0.06f, deep - 0.06f), way);
+            bool across = Mathf.Abs((way * Vector3.right).x) < 0.5f;
+            Wall(on, at + Vector3.up * high / 2f, across ? new(deep, high, length) : new(length, high, deep));
+            return Enumerable.Range(0, people).Select(i =>
+            {
+                float side = ((i + 0.5f) / people - 0.5f) * length;
+                Transform place = on.transform;
+                return new CityPlaces.Seat { at = place.TransformPoint(at + way * new Vector3(side, 0.02f, -LilYpsi.People.PersonBody.BenchBehind)), facing = Mathf.Repeat((place.rotation * way).eulerAngles.y + 180f, 360f) };
+            }).ToArray();
+        }
+
+        // ---- The clothing shops: new fronts on real buildings ----
+
+        static CityPlaces.Shop BuildShop(BusStopMaker.Chunks map, (string name, string area, string street, Vector2 near, string blade, Paint front, Paint board, Paint ink, Paint trim) s, List<(Vector2 at, float room)> taken, CityPlaces places)
+        {
+            var around = new CrimeMaker.Around(map, s.near, 2);
+            (float score, Vector2 middle, Vector2 outward, float length, Vector2 lane) best = (float.MaxValue, default, default, 0f, default);
+            foreach (CityBuildings.Building b in around.buildings.Where(b => !b.isHome && b.height > 3.9f && Vector2.Distance(b.outline[0], s.near) < 260f))
+                for (int i = 0; i < b.outline.Length; i++)
+                {
+                    Vector2 p = b.outline[i], q = b.outline[(i + 1) % b.outline.Length], along = (q - p).normalized, outward = new(-along.y, along.x), middle = (p + q) / 2f;
+                    float length = Vector2.Distance(p, q), score = Vector2.Distance(middle, s.near);
+                    if (score >= best.score || length is < 6.5f or > 40f || around.buildings.Any(o => BusStopMaker.Inside(o.outline, middle + outward * 1.5f))) continue;
+                    if (taken.Any(t => Vector2.Distance(t.at, middle) < 9f) || places.diners.Any(d => Vector2.Distance(Flat(d.middle), middle) < 25f) || around.Special(middle)) continue;
+                    Piece road = around.roads.Where(r => around.Street(r).Contains(s.street) && r.bridge < 0).OrderBy(r => BusStopMaker.Away(r, middle)).First();
+                    Vector2 on = road.a + (road.b - road.a) * Mathf.Clamp01(Vector2.Dot(middle - road.a, road.b - road.a) / (road.b - road.a).sqrMagnitude), way = on - middle;
+                    if (way.magnitude - road.width / 2f is < 2f or > 14f || Vector2.Angle(way, outward) > 15f) continue;
+                    float half0 = Mathf.Min(8f, length - 0.5f) / 2f;
+                    if (new[] { -half0, 0f, half0 }.Any(x => around.NearTree(middle + along * x + outward * 1.2f, 1.1f) || around.OnRoad(middle + along * x + outward * 1.5f, 0.3f))) continue;
+                    // The sidewalk in front must be about level, or the door hangs in the air.
+                    if (Mathf.Abs(Height(middle + along * half0 + outward * 0.6f) - Height(middle - along * half0 + outward * 0.6f)) > 0.35f) continue;
+                    best = (score, middle, outward, length, on - way.normalized * (road.width / 2f - 1.5f));
+                }
+            if (best.score == float.MaxValue) throw new Exception("No shop front for " + s.name);
+            float Height(Vector2 p) => map.At(p).Ground(p);
+
+            float facing = Mathf.Atan2(best.outward.x, best.outward.y) * Mathf.Rad2Deg, half = Mathf.Min(8f, best.length - 0.5f) / 2f;
+            var site = new Site { middle = best.middle, back = -best.outward, side = new(best.outward.y * -1f, best.outward.x), facing = facing };
+            float floor = Mathf.Max(Height(site.At(-half, -0.6f)), Height(site.At(half, -0.6f)));
+            Debug.Log($"[Town] {s.name}: front at {best.middle}, {best.score:F0} m from the wish, {best.length:F0} m wide, facing {facing:F0}");
+            GameObject front = Stand(s.name, new Vector3(best.middle.x, floor, best.middle.y), site.Turn);
+            SolidShape body = new(), signs = new();
+            Colour(body, s.front);
+            body.Box(new(0f, 1.55f, -0.1f), new(half * 2f, 4.3f, 0.2f));
+            DinerMaker.Wall(body, new List<Vector2> { new(-half, -0.22f), new(half, -0.22f) }, 0.05f, 0.6f, Tile.Concrete, 1.4f, new(0f, 1f));
+            float pane = half - 0.95f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = side * (0.75f + pane / 2f);
+                DinerMaker.Panel(body, new(x, 0.65f, -0.23f), pane, 1.85f, Tile.Glass, South);
+                Colour(body, Paint.Metal);
+                foreach (float y in new[] { 0.65f, 2.5f }) body.Box(new(x, y, -0.24f), new(pane + 0.08f, 0.07f, 0.08f));
+                // A rail with hangers in the window, so it is clear what is sold here.
+                body.Box(new(x, 2.1f, -0.27f), new(pane * 0.8f, 0.04f, 0.04f));
+                Paint[] clothes = { Paint.Navy, Paint.FenceRed, Paint.Gray, Paint.Cream, Paint.Green };
+                for (int i = 0; i < 3; i++)
+                {
+                    float at = x + (i - 1) * pane * 0.27f;
+                    Colour(body, clothes[(i + (side > 0 ? 2 : 0)) % clothes.Length]);
+                    body.Box(new(at, 1.62f, -0.27f), new(pane * 0.15f, 0.72f, 0.05f));
+                    foreach (int arm in new[] { -1, 1 }) body.Box(new(at + arm * pane * 0.095f, 1.84f, -0.27f), new(pane * 0.05f, 0.3f, 0.045f), Quaternion.Euler(0f, 0f, arm * 16f));
+                }
+            }
+            DinerMaker.Panel(body, new(0f, 0.05f, -0.23f), 1.1f, 2.35f, Tile.Door, South);
+            Colour(body, s.trim);
+            body.Box(new(0f, 2.66f, -0.6f), new(half * 2f, 0.08f, 0.9f)); // a flat awning, high enough to walk under
+            Sign(signs, new(0f, 3.35f, -0.34f), half * 2f - 0.5f, 1f, s.board, s.name.ToUpperInvariant(), 0.6f, 0.095f, s.ink, s.trim, South);
+            Sign(signs, new(-pane / 2f - 0.75f, 0.9f, -0.3f), Mathf.Min(pane - 0.2f, 2.2f), 0.34f, Paint.WarmWhite, "CLOTHING", 0.2f, 0.035f, Paint.Black, null, South);
+            foreach (Quaternion way in new[] { West, East })
+                Sign(signs, new Vector3(half - 0.2f, 3.4f, -1.15f) + way * Vector3.back * 0.08f, 1.4f, 0.8f, s.board, s.blade, 0.36f, 0.06f, s.ink, s.trim, way);
+            Look(front, "Front", body, LandmarkSheet.Plain);
+            Look(front, "Signs", signs, LandmarkSheet.Glowing);
+            Lamp(front, new(0f, 2.45f, -1.1f), 10f);
+            return new CityPlaces.Shop { name = s.name, area = s.area, middle = front.transform.position, facing = facing, road = BusStopMaker.OnRoad(map, best.lane), door = OnGround(map, site.At(0f, -1.3f)) };
         }
 
         // ---- The transit center at 220 Pearl St ----

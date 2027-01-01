@@ -44,6 +44,7 @@ namespace LilYpsi.EditorTools
                 var places = AssetDatabase.LoadAssetAtPath<CityPlaces>(TownMaker.PlacesPath);
                 foreach (CityPlaces.Station s in places.stations) yield return At("Lil-Fill", new(s.road.x, s.road.z), CityMap.PlaceKind.Gas);
                 foreach (CityPlaces.Diner d in places.diners) yield return At(d.name, new(d.road.x, d.road.z), CityMap.PlaceKind.Diner);
+                foreach (CityPlaces.Shop s in places.shops) yield return At(s.name, new(s.road.x, s.road.z), CityMap.PlaceKind.Clothing);
                 yield return At("Lil-YATA Transit Center", new(places.transit.bay.x, places.transit.bay.z), CityMap.PlaceKind.Transit);
             }
         }

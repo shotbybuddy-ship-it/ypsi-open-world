@@ -5,7 +5,7 @@ namespace LilYpsi.MapData
 {
     public enum DinerKind { Bills, Squeeze, Bomber }
 
-    /// <summary>One city's gas stations and diners, and its bus center. Lil Ypsi > Place The Gas And Diners finds the spots.</summary>
+    /// <summary>One city's gas stations, diners and clothing shops, and its bus center. Lil Ypsi > Place The Gas And Diners finds the spots.</summary>
     public class CityPlaces : ScriptableObject
     {
         [Serializable]
@@ -51,13 +51,43 @@ namespace LilYpsi.MapData
             public Vector3[] windows = Array.Empty<Vector3>();
             public Vector3 bay;
             public float bayReach = 6f;
+            [Tooltip("Where to stand to sit down on the bench behind, and which way to look.")]
+            public Seat[] seats = Array.Empty<Seat>();
 
             public const float WalkReach = 3.6f;
             public bool IsAt(Vector3 at, bool walking) => walking ? Array.Exists(windows, w => Close(at, w, WalkReach)) : Close(at, bay, bayReach);
         }
 
+        [Serializable]
+        public struct Seat
+        {
+            [Tooltip("The feet. The middle of the bench is PersonBody.BenchBehind metres behind it.")]
+            public Vector3 at;
+            public float facing;
+        }
+
+        /// <summary>A clothing shop: a front on a building of the map.</summary>
+        [Serializable]
+        public class Shop
+        {
+            public string name;
+            [Tooltip("Where it is, as the player reads it.")]
+            public string area;
+            [Tooltip("The middle of the front, and which way the street is.")]
+            public Vector3 middle;
+            public float facing;
+            [Tooltip("On the street in front, where the GPS goes.")]
+            public Vector3 road;
+            [Tooltip("In front of the door.")]
+            public Vector3 door;
+
+            public const float Reach = 3.4f;
+            public bool IsAt(Vector3 at) => Close(at, door, Reach);
+        }
+
         public Station[] stations = Array.Empty<Station>();
         public Diner[] diners = Array.Empty<Diner>();
+        public Shop[] shops = Array.Empty<Shop>();
         [Tooltip("The transit center: a bus stop of its own, where you can only get on.")]
         public CityHubs.Hub transit;
 

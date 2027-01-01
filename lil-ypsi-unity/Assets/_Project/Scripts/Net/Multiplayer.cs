@@ -53,6 +53,7 @@ namespace LilYpsi.Net
         readonly List<CopState> cops = new();
         PoliceDispatch dispatch;
         PlayerCombat combat;
+        Town.DinerManager diners;
         PlayerHealth health;
         float sendAt, stillAt, copsAt;
         bool copsOut;
@@ -88,6 +89,7 @@ namespace LilYpsi.Net
         // What our player and the officers after us do in a fight, and what the others do. Everybody takes care of their own HP.
         void ShareFights()
         {
+            diners = FindAnyObjectByType<Town.DinerManager>(FindObjectsInactive.Include);
             (combat, health) = (FindAnyObjectByType<PlayerCombat>(FindObjectsInactive.Include), FindAnyObjectByType<PlayerHealth>(FindObjectsInactive.Include));
             if (combat == null || health == null) return;
             combat.Swung += stage => Relay.SendFight(FightNews.Punch(stage));
@@ -154,6 +156,8 @@ namespace LilYpsi.Net
                 (s.at, s.turn, s.speed) = (feet.position, feet.eulerAngles, feet.forward * person.Speed);
                 if (!person.OnGround) s.flags |= PlayerState.Flag.InAir;
                 if (health != null && health.Down) s.flags |= PlayerState.Flag.Down;
+                if (diners != null && diners.Sitting) s.flags |= PlayerState.Flag.Sitting;
+                if (diners != null && diners.Eating) s.flags |= PlayerState.Flag.Eating;
                 if (combat != null && combat.FistsUp) s.flags |= PlayerState.Flag.Fighting;
                 if (combat != null && combat.Armed)
                 {

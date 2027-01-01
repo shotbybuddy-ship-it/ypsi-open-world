@@ -116,17 +116,17 @@ namespace LilYpsi.Tests
         public void TheMenusAndWhatTheyDo()
         {
             (string, int)[] Menu(DinerKind k) => Dish.MenuOf(k).Select(d => (d.name, d.price)).ToArray();
-            CollectionAssert.AreEqual(new[] { ("Coney Dog", 6), ("Root Beer Float", 5) }, Menu(DinerKind.Bills));
-            CollectionAssert.AreEqual(new[] { ("Big Squeeze Burger", 9), ("Fries", 4) }, Menu(DinerKind.Squeeze));
-            CollectionAssert.AreEqual(new[] { ("Bomber Breakfast", 14), ("Coffee", 3) }, Menu(DinerKind.Bomber));
+            CollectionAssert.AreEqual(new[] { ("Root Beer Float", 5), ("Coney Dog", 10), ("Smash Burger Basket", 18), ("Full Diner Plate", 28) }, Menu(DinerKind.Bills));
+            CollectionAssert.AreEqual(new[] { ("Fountain Drink", 5), ("Coney Dog", 10), ("Big Squeeze Basket", 18), ("Full Diner Plate", 28) }, Menu(DinerKind.Squeeze));
+            CollectionAssert.AreEqual(new[] { ("Coffee", 5), ("Breakfast Coney", 10), ("Pancake Stack", 18), ("Bomber Breakfast", 28) }, Menu(DinerKind.Bomber));
             Dish[] all = new[] { DinerKind.Bills, DinerKind.Squeeze, DinerKind.Bomber }.SelectMany(Dish.MenuOf).ToArray();
-            Assert.AreEqual("Bomber Breakfast", all.OrderByDescending(d => d.seconds).First().name);
+            foreach (DinerKind k in new[] { DinerKind.Bills, DinerKind.Squeeze, DinerKind.Bomber }) CollectionAssert.AreEqual(new[] { 15f, 30f, 55f, 100f }, Dish.MenuOf(k).Select(d => d.health), "HP");
             foreach (Dish d in all) Assert.IsTrue(d.energy > 0f && d.seconds > 0f && d.speed > 1f && d.rest > 1f, d.name);
 
             var e = new Energy(10f);
             e.Eat(all.First(d => d.name == "Bomber Breakfast"));
             (float speed, float left) = (e.Sprint, e.BoostLeft);
-            e.Eat(all.First(d => d.name == "Fries"));
+            e.Eat(all.First(d => d.name == "Coffee"));
             Assert.AreEqual((speed, left), (e.Sprint, e.BoostLeft), "a snack does not spoil the breakfast");
             e.Tick(left + 1f, false);
             Assert.AreEqual(1f, e.Sprint);

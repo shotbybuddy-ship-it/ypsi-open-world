@@ -8,17 +8,23 @@ namespace LilYpsi.Town
     {
         public string name;
         public int price;
-        /// <summary>Energy it gives back, in percent.</summary>
-        public float energy;
+        /// <summary>HP it gives back, and energy in percent.</summary>
+        public float health, energy;
         /// <summary>How long the kick lasts in seconds, how much faster a sprint is, and how much quicker the breath comes back.</summary>
         public float seconds, speed, rest;
 
-        public string About => $"+{energy:0} energy, sprint +{(speed - 1f) * 100f:0}% for {Clock(seconds)}";
+        public string About => $"+{health:0} HP   +{energy:0} energy   sprint +{(speed - 1f) * 100f:0}% for {Clock(seconds)}";
         public static string Clock(float seconds) => $"{Mathf.CeilToInt(seconds) / 60}:{Mathf.CeilToInt(seconds) % 60:00}";
 
-        static readonly Dish[] bills = { new() { name = "Coney Dog", price = 6, energy = 45f, seconds = 90f, speed = 1.12f, rest = 1.6f }, new() { name = "Root Beer Float", price = 5, energy = 35f, seconds = 75f, speed = 1.10f, rest = 1.8f } };
-        static readonly Dish[] squeeze = { new() { name = "Big Squeeze Burger", price = 9, energy = 70f, seconds = 120f, speed = 1.15f, rest = 1.8f }, new() { name = "Fries", price = 4, energy = 30f, seconds = 60f, speed = 1.08f, rest = 1.5f } };
-        static readonly Dish[] bomber = { new() { name = "Bomber Breakfast", price = 14, energy = 100f, seconds = 240f, speed = 1.25f, rest = 2.5f }, new() { name = "Coffee", price = 3, energy = 20f, seconds = 50f, speed = 1.15f, rest = 1.5f } };
+        // Every diner has the same four sizes at the same prices, under names of its own. The most expensive one fills everything up.
+        static Dish Drink(string name) => new() { name = name, price = 5, health = 15f, energy = 20f, seconds = 50f, speed = 1.08f, rest = 1.5f };
+        static Dish Snack(string name) => new() { name = name, price = 10, health = 30f, energy = 45f, seconds = 90f, speed = 1.12f, rest = 1.6f };
+        static Dish Basket(string name) => new() { name = name, price = 18, health = 55f, energy = 70f, seconds = 120f, speed = 1.15f, rest = 1.8f };
+        static Dish Plate(string name) => new() { name = name, price = 28, health = 100f, energy = 100f, seconds = 240f, speed = 1.25f, rest = 2.5f };
+
+        static readonly Dish[] bills = { Drink("Root Beer Float"), Snack("Coney Dog"), Basket("Smash Burger Basket"), Plate("Full Diner Plate") };
+        static readonly Dish[] squeeze = { Drink("Fountain Drink"), Snack("Coney Dog"), Basket("Big Squeeze Basket"), Plate("Full Diner Plate") };
+        static readonly Dish[] bomber = { Drink("Coffee"), Snack("Breakfast Coney"), Basket("Pancake Stack"), Plate("Bomber Breakfast") };
 
         public static Dish[] MenuOf(DinerKind diner) => diner switch { DinerKind.Bills => bills, DinerKind.Squeeze => squeeze, _ => bomber };
     }

@@ -435,7 +435,7 @@ namespace LilYpsi.Tests
             cash = wallet.Cash;
             menu.Buttons[1].onClick.Invoke();
             yield return new WaitForSeconds(0.2f);
-            Assert.AreEqual(cash - 3, wallet.Cash);
+            Assert.AreEqual(cash - 10, wallet.Cash);
             Assert.IsTrue(Touch.Visible && Touch.PedalsVisible);
         }
 

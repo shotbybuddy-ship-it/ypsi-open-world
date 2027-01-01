@@ -12,7 +12,7 @@ namespace LilYpsi.Net
     /// </summary>
     public struct PlayerState
     {
-        [Flags] public enum Flag { None = 0, Braking = 1, InAir = 2, Headlights = 4, Pistol = 8, Down = 16, Fighting = 32 }
+        [Flags] public enum Flag { None = 0, Braking = 1, InAir = 2, Headlights = 4, Pistol = 8, Down = 16, Fighting = 32, Sitting = 64, Eating = 128 }
 
         /// <summary>Seconds on the clock of whoever sent it.</summary>
         public double time;
