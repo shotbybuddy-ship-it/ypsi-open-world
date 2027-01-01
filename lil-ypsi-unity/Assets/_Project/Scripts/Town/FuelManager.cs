@@ -41,6 +41,8 @@ namespace LilYpsi.Town
         /// <summary>The station whose pumps the car stands at, or null.</summary>
         public CityPlaces.Station AtPump { get; private set; }
         public bool Pumping { get; private set; }
+        /// <summary>For staff: driving uses nothing. Never saved.</summary>
+        public bool Infinite { get; set; }
         /// <summary>Somebody is on the way with gas.</summary>
         public bool HelpComing => helpIn > 0f;
         /// <summary>What G does right now: sells a can, pours one in, or nothing.</summary>
@@ -83,7 +85,7 @@ namespace LilYpsi.Town
                 return;
             }
             Vector3 here = player.Current.position;
-            if (!player.Walking)
+            if (!player.Walking && !(Infinite && !Tank.Dry))
             {
                 // Gas against the way it rolls is the brake.
                 float gas = car.Throttle * car.ForwardSpeed < -0.5f ? 0f : car.Throttle;

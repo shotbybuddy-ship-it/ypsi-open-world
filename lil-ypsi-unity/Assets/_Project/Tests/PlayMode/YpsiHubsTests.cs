@@ -209,7 +209,7 @@ namespace LilYpsi.Tests
             var menu = Object.FindAnyObjectByType<JumpMenu>();
             Transform reminder = menu.transform.Find("Jump hint");
             Vector3 from = body.position;
-            yield return Tap(Key.T);
+            yield return Tap(Key.F8);
             Assert.IsFalse(menu.Open);
             Assert.IsFalse(reminder.gameObject.activeSelf);
             menu.Show(true);
@@ -221,12 +221,12 @@ namespace LilYpsi.Tests
             foreach (Role low in new[] { Role.Helper, Role.Mod })
             {
                 Permissions.Grant(low);
-                yield return Tap(Key.T);
+                yield return Tap(Key.F8);
                 Assert.IsFalse(menu.Open, low.ToString());
             }
             Permissions.Grant(Role.Admin);
             Assert.IsTrue(reminder.gameObject.activeSelf);
-            yield return Tap(Key.T);
+            yield return Tap(Key.F8);
             Assert.IsTrue(menu.Open);
             Permissions.Grant(Role.Player);
             Assert.IsFalse(menu.Open, "stayed open after the role was taken away");
@@ -341,7 +341,7 @@ namespace LilYpsi.Tests
             Vector3 from = body.position;
             yield return Hold(1.5f, Key.W);
             yield return Hold(0.1f, Key.E);
-            yield return Hold(0.1f, Key.T);
+            yield return Hold(0.1f, Key.F8);
             yield return Hold(0.1f, Key.Escape);
             yield return Hold(0.1f);
             Assert.Less(Vector3.Distance(from, body.position), 0.2f);

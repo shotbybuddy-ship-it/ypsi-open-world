@@ -1,0 +1,200 @@
+// The rules of a shared Lil Ypsi session, without any sockets: who is here, what they may send, the clock of the
+// city, chat, and what staff can do. relay.js gives it real connections, test.js gives it pretend ones.
+'use strict';
+const crypto = require('crypto');
+
+const VERSION = 1, MOST_PLAYERS = 32, LONGEST_CHAT = 160, LONGEST_NAME = 16, USUAL_NAME = 'Ypsi Local';
+const LOOKS = { frame: 2, skin: 10, hair: 15, hairColour: 10, hat: 7, hatColour: 14, top: 7, topColour: 14, bottoms: 6, bottomsColour: 14, shoes: 5, shoesColour: 14 };
+// s|time|mode|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer, and on foot also where the parked car is: |x|y|z|yaw
+const STATE = /^s\|(\d{1,13})\|([01])((?:\|-?\d{1,6}(?:\.\d{1,4})?){11}|(?:\|-?\d{1,6}(?:\.\d{1,4})?){15})$/;
+
+function cleanName(typed) {
+  let name = '';
+  for (const c of String(typed == null ? '' : typed)) {
+    if (c === ' ' ? name === '' || name.endsWith(' ') : !/^[A-Za-z0-9_\-.']$/.test(c)) continue;
+    name += c;
+    if (name.length === LONGEST_NAME) break;
+  }
+  name = name.trim();
+  return name.length < 2 ? USUAL_NAME : name;
+}
+
+/** Plain words on one line: no colour tags, no control signs, nothing that turns the text around. */
+function cleanText(typed, most = LONGEST_CHAT) {
+  return Array.from(String(typed == null ? '' : typed)
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
+    .replace(/[<>\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '')
+    .replace(/\s+/g, ' ').trim()).slice(0, most).join('').trim();
+}
+
+function cleanLook(look) {
+  const clean = { version: 1, name: cleanName(look && look.name) };
+  for (const [part, count] of Object.entries(LOOKS)) {
+    const n = look ? look[part] : 0;
+    clean[part] = Number.isInteger(n) && n >= 0 && n < count ? n : 0;
+  }
+  return clean;
+}
+
+const samePin = (a, b) => {
+  const hash = s => crypto.createHash('sha256').update(String(s)).digest();
+  return crypto.timingSafeEqual(hash(a), hash(b));
+};
+
+class World {
+  /** @param options pin, startHour, secondsPerMinute (real seconds for one minute in the city), now (milliseconds) */
+  constructor({ pin, startHour = 16.5, secondsPerMinute = 6, now = Date.now, log = () => {} }) {
+    Object.assign(this, { pin: String(pin), rate: secondsPerMinute, now, log });
+    this.players = new Map();
+    this.nextId = 1;
+    this.setClock(startHour, 0);
+    this.wrongPins = new Map(); // by address, so a new connection does not give new tries
+  }
+
+  // ---- The clock ----
+
+  setClock(hour, day) { [this.clockHour, this.clockDay, this.clockAt] = [hour, day, this.now()]; }
+  clock() {
+    const hours = this.clockHour + (this.now() - this.clockAt) / 1000 / this.rate / 60, days = Math.floor(hours / 24);
+    return { t: 'clock', hour: +(hours - days * 24).toFixed(5), day: this.clockDay + days, rate: this.rate };
+  }
+
+  // ---- Coming and going ----
+
+  /** send(text, canSkip) and close(reason) belong to the connection. */
+  connect({ send, close, address = '' }) {
+    return { id: 0, send, close, address, staff: false, look: null, state: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0 };
+  }
+
+  leave(p) {
+    if (!p.id || !this.players.delete(p.id)) return;
+    this.tell({ t: 'left', id: p.id });
+    this.log(`${p.look.name} (${p.id}) left, ${this.players.size} here`);
+    p.id = 0;
+  }
+
+  tell(message, except) {
+    const text = JSON.stringify(message);
+    for (const p of this.players.values()) if (p !== except) p.send(text);
+  }
+  static to(p, message) { p.send(JSON.stringify(message)); }
+
+  // ---- What a player sends ----
+
+  message(p, text) {
+    if (typeof text !== 'string' || text.length > 2048 || !this.mayTalk(p)) return;
+    if (text[0] === 's') return this.state(p, text);
+    let m;
+    try { m = JSON.parse(text); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'hello') return this.hello(p, m);
+    if (!p.id) return;
+    if (m.t === 'look') {
+      p.look = cleanLook(m.look);
+      this.tell({ t: 'look', id: p.id, look: p.look }, p);
+    }
+    else if (m.t === 'chat') this.chat(p, m.text);
+    else if (m.t === 'login') this.login(p, m.pin);
+    else if (m.t === 'admin') this.admin(p, m);
+  }
+
+  // About 40 messages a second, with room for a short burst.
+  mayTalk(p) {
+    const now = this.now();
+    p.tokens = Math.min(80, p.tokens + (now - p.tokensAt) * 0.04);
+    p.tokensAt = now;
+    if (p.tokens >= 1) { p.tokens--; return true; }
+    if (++p.dropped > 2000) p.close('Too many messages');
+    return false;
+  }
+
+  hello(p, m) {
+    if (p.id) return;
+    if (m.v !== VERSION) { World.to(p, { t: 'kicked', reason: 'This page is an older version of the game. Please refresh.' }); return p.close('version'); }
+    if (this.players.size >= MOST_PLAYERS) { World.to(p, { t: 'kicked', reason: 'The city is full right now.' }); return p.close('full'); }
+    p.id = this.nextId++;
+    p.look = cleanLook(m.look);
+    const others = [...this.players.values()];
+    this.players.set(p.id, p);
+    World.to(p, { ...this.clock(), t: 'welcome', id: p.id, players: others.map(o => ({ id: o.id, staff: o.staff, look: o.look })) });
+    for (const o of others) if (o.state) p.send(`s|${o.id}|${o.state}`);
+    this.tell({ t: 'join', player: { id: p.id, staff: false, look: p.look } }, p);
+    this.log(`${p.look.name} (${p.id}) joined, ${this.players.size} here`);
+  }
+
+  state(p, text) {
+    const parts = p.id ? STATE.exec(text) : null;
+    if (!parts) return;
+    p.state = text.slice(2);
+    const on = `s|${p.id}|${p.state}`;
+    for (const o of this.players.values()) if (o !== p) o.send(on, true);
+  }
+
+  chat(p, typed) {
+    const text = cleanText(typed), now = this.now();
+    if (!text) return;
+    p.chats = p.chats.filter(at => now - at < 6000);
+    if (p.chats.length >= 5) return World.to(p, { t: 'say', text: 'Slow down a little.' });
+    p.chats.push(now);
+    this.tell({ t: 'chat', id: p.id, name: p.look.name, staff: p.staff, text });
+  }
+
+  // ---- Staff ----
+
+  login(p, pin) {
+    const now = this.now(), tries = (this.wrongPins.get(p.address) || []).filter(at => now - at < 60000);
+    if (tries.length >= 5) return World.to(p, { t: 'login', ok: false, reason: 'Too many wrong tries. Wait a minute.' });
+    if (!/^\d{4,8}$/.test(String(pin)) || !samePin(pin, this.pin)) {
+      this.wrongPins.set(p.address, [...tries, now]);
+      this.log(`wrong admin PIN from ${p.look.name} (${p.id})`);
+      return World.to(p, { t: 'login', ok: false, reason: 'Wrong PIN' });
+    }
+    this.wrongPins.delete(p.address);
+    p.staff = true;
+    World.to(p, { t: 'login', ok: true });
+    this.tell({ t: 'staff', id: p.id }, p);
+    this.log(`${p.look.name} (${p.id}) is staff now`);
+  }
+
+  admin(p, m) {
+    const answer = (ok, reason) => World.to(p, { t: 'admin', ok, action: String(m.action).slice(0, 16), reason });
+    if (!p.staff) return answer(false, 'Staff only');
+    const target = this.players.get(m.target);
+    switch (m.action) {
+      case 'time': {
+        if (typeof m.hour !== 'number' || !(m.hour >= 0 && m.hour < 24)) return answer(false, 'That is no time of day');
+        const now = this.clock();
+        this.setClock(m.hour, now.day + (m.hour < now.hour ? 1 : 0)); // time only goes forward
+        this.tell(this.clock());
+        return answer(true, 'The time changed for everybody');
+      }
+      case 'announce': {
+        const text = cleanText(m.text, 140);
+        if (!text) return answer(false, 'Nothing to say');
+        this.tell({ t: 'announce', name: p.look.name, text });
+        return answer(true, 'Everybody sees it');
+      }
+      case 'bring': {
+        if (!target || target === p) return answer(false, 'That player is gone');
+        const at = p.state && p.state.split('|').slice(2, 6).map(Number);
+        if (!at) return answer(false, 'The server does not know where you are yet');
+        World.to(target, { t: 'bring', x: at[0], y: at[1], z: at[2], yaw: at[3], name: p.look.name });
+        return answer(true, `${target.look.name} is on the way`);
+      }
+      case 'kick': {
+        if (!target) return answer(false, 'That player is gone');
+        if (target === p) return answer(false, 'You cannot kick yourself');
+        if (target.staff) return answer(false, 'You cannot kick staff');
+        World.to(target, { t: 'kicked', reason: 'Staff removed you from the session.' });
+        const name = target.look.name;
+        this.leave(target);
+        target.close('kicked');
+        this.tell({ t: 'say', text: `${name} was removed by staff` });
+        return answer(true, `${name} was kicked`);
+      }
+      default: return answer(false, 'Unknown command');
+    }
+  }
+}
+
+module.exports = { World, cleanName, cleanText, cleanLook, STATE, VERSION, MOST_PLAYERS };

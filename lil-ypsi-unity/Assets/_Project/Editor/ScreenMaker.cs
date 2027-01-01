@@ -1,10 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using LilYpsi.Admin;
 using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.Jobs;
 using LilYpsi.MapData;
+using LilYpsi.Net;
 using LilYpsi.People;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
@@ -33,7 +35,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -85,7 +87,14 @@ namespace LilYpsi.EditorTools
             var diners = fuel.gameObject.AddComponent<DinerManager>();
             MakeTown(hud.transform, fuel, diners, player, gps);
             MakeTouch(streamer, player, yber, fuel, circle);
-            Button test = MakeSettings(hud.transform, player, gearIcon);
+            var net = new GameObject("Multiplayer").AddComponent<Multiplayer>();
+            Set(net, ("player", player), ("car", driver), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("picker", picker), ("gps", gps), ("carPrefab", RemoteCarMaker.Make()), ("skin", CharacterMaker.Skin), ("font", font));
+            var staff = net.gameObject.AddComponent<AdminActions>();
+            Set(staff, ("net", net), ("car", driver), ("gps", gps), ("wallet", wallet), ("wanted", wanted), ("jail", jail), ("fuel", fuel), ("supplies", supplies), ("city", city));
+            CharacterCreator creator = MakeCreator(picker);
+            Set(picker, ("creator", creator), ("net", net));
+            MakeChat(hud.transform, net);
+            Button test = MakeSettings(hud.transform, player, gearIcon, creator, MakeAdmin(staff, hud.GetComponentInChildren<YberHud>(true)));
             MakeLook();
             var sounds = new GameObject("Sounds").AddComponent<GameSounds>();
             Set(sounds, ("jobs", yber), ("player", player), ("car", driver), ("testButton", test));
@@ -95,12 +104,14 @@ namespace LilYpsi.EditorTools
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Busted" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
-            hint.GetComponent<Text>().text = "T  Jump around the map (Admin)";
+            hint.GetComponent<Text>().text = "F8  Jump around the map (Admin)";
             EditorUtility.SetDirty(hint.GetComponent<Text>());
+            hint.GetComponent<RectTransform>().anchoredPosition = new Vector2(22f, -52f); // below the players online
+            EditorUtility.SetDirty(hint.GetComponent<RectTransform>());
             Set(jump, ("hint", hint));
             GameObject useHint = GameObject.Find("Hint");
             if (useHint.GetComponent<RaiseWhenNarrow>() == null) useHint.AddComponent<RaiseWhenNarrow>();
@@ -661,7 +672,7 @@ namespace LilYpsi.EditorTools
         // ---- Settings and touch ----
 
         // The gear beside the Yber button, and the menu it opens.
-        static Button MakeSettings(Transform hud, GetInAndOut player, Sprite gearIcon)
+        static Button MakeSettings(Transform hud, GetInAndOut player, Sprite gearIcon, CharacterCreator creator, AdminMenu admin)
         {
             Button gear = MakeButton(hud, "Gear", Vector2.one, new(-366f, -18f), new(46f, 46f));
             Image picture = Picture(gear.transform, "Icon", gearIcon, Color.white);
@@ -698,6 +709,11 @@ namespace LilYpsi.EditorTools
             Button test = MakeButton(box, "Test sound", new(0f, 1f), new(right, -262f), new(column, 40f));
             Fill(Words(test.transform, "Words", "Test Sound", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
 
+            Heading("Character", right, -310f);
+            Button customize = MakeButton(box, "Customize Character", new(0f, 1f), new(right, -334f), new(column - 90f, 42f)), staff = MakeButton(box, "Admin", new(0f, 1f), new(right + column - 82f, -334f), new(82f, 42f));
+            Fill(Words(customize.transform, "Words", "Customize Character", 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform, 0f);
+            Fill(Words(staff.transform, "Words", "Admin", 15, Soft, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
+
             const float foot = (wide - 2f * side - gap) / 2f;
             Button startOver = MakeButton(box, "Start over", Vector2.zero, new(side, 18f), new(foot, 48f));
             Fill(Words(startOver.transform, "Words", "Put my car back", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal).rectTransform, 0f);
@@ -706,7 +722,7 @@ namespace LilYpsi.EditorTools
 
             var menu = screen.gameObject.AddComponent<SettingsMenu>();
             Set(menu, ("panel", shade.gameObject), ("gear", gear), ("close", close), ("startOver", startOver), ("touchWords", state), ("sensitivity", slider), ("sensitivityWords", percent), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("player", player),
-                ("master", master), ("sfx", sfx), ("sirens", sirens), ("masterWords", masterWords), ("sfxWords", sfxWords), ("sirenWords", sirenWords), ("mute", mute), ("muteWords", muteWords), ("test", test));
+                ("master", master), ("sfx", sfx), ("sirens", sirens), ("masterWords", masterWords), ("sfxWords", sfxWords), ("sirenWords", sirenWords), ("mute", mute), ("muteWords", muteWords), ("test", test), ("customize", customize), ("staff", staff), ("creator", creator), ("admin", admin));
             SetList(menu, "buttons", buttons.Append(touch).Concat(styles).ToArray());
             SetList(menu, "days", days);
             shade.gameObject.SetActive(false);
@@ -884,9 +900,16 @@ namespace LilYpsi.EditorTools
         static void ForFingers(GameObject screen)
         {
             if (!screen.TryGetComponent(out TouchLayout layout)) layout = screen.AddComponent<TouchLayout>();
-            if (screen.name != "HUD") return;
-            var spots = new (string what, Vector2 corner, Vector2 at, Vector2 size, float scale)[]
+            if (screen.name is not ("HUD" or "Chat")) return;
+            // The chat goes to the top, because the keyboard of a phone covers the lower half.
+            var spots = screen.name == "Chat" ? new (string what, Vector2 corner, Vector2 at, Vector2 size, float scale)[]
             {
+                ("Typing", new(0.5f, 1f), new(0f, -12f), new(520f, 46f), 1f),
+                ("Announcement", new(0.5f, 1f), new(40f, -132f), new(560f, 54f), 0.7f),
+            } : new (string what, Vector2 corner, Vector2 at, Vector2 size, float scale)[]
+            {
+                ("Players online", Vector2.up, new(190f, -106f), new(150f, 24f), 0.8f),
+                ("Chat log", Vector2.zero, new(300f, 118f), new(276f, 160f), 0.68f),
                 ("Minimap", Vector2.up, new(14f, -10f), new(268f, 188f), 0.63f),
                 ("Turn banner", Vector2.up, new(190f, -10f), new(268f, 60f), 0.82f),
                 ("Gauge", Vector2.up, new(190f, -64f), new(82f, 36f), 1f),
@@ -914,6 +937,271 @@ namespace LilYpsi.EditorTools
                 spot.FindPropertyRelative("scale").floatValue = spots[i].scale;
             }
             fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---- Characters, chat and staff ----
+
+        static void Label(Button on, string words, int size, FontStyle style = FontStyle.Bold)
+        {
+            Text text = Words(on.transform, "Words", words, size, Color.white, TextAnchor.MiddleCenter, style);
+            Fill(text.rectTransform, 3f);
+            Shrink(text);
+        }
+
+        static TypeField Field(Transform parent, string name, Vector2 corner, Vector2 at, Vector2 size, int most, string hint)
+        {
+            Image back = Box(parent, name, corner, at, size, new Color(0.09f, 0.135f, 0.2f)).GetComponent<Image>();
+            back.raycastTarget = true;
+            Text words = Words(back.transform, "Typed", "", 18, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Fill(words.rectTransform, 4f);
+            words.rectTransform.offsetMin = new Vector2(12f, 4f);
+            Shrink(words);
+            var field = back.gameObject.AddComponent<TypeField>();
+            var fields = new SerializedObject(field);
+            (fields.FindProperty("words").objectReferenceValue, fields.FindProperty("most").intValue, fields.FindProperty("hint").stringValue) = (words, most, hint);
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            return field;
+        }
+
+        static GameObject Group(Transform parent, string name)
+        {
+            var group = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            group.SetParent(parent, false);
+            Fill(group, 0f);
+            return group.gameObject;
+        }
+
+        // The character on the left, the choices on the right. Fits a phone on its side.
+        static CharacterCreator MakeCreator(SpawnPicker picker)
+        {
+            Transform screen = Screen("Character creator", 16, true);
+            const float wide = 420f, high = 446f, side = 12f, inner = wide - 2f * side, gap = 6f;
+            Image back = Picture(screen, "Panel", null, new Color(0.02f, 0.026f, 0.035f));
+            back.raycastTarget = true;
+            Fill(back.rectTransform, 0f);
+            var view = new GameObject("Character view", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+            view.transform.SetParent(back.transform, false);
+            Fill(view.rectTransform, 0f);
+            view.rectTransform.offsetMax = new Vector2(-(wide + 12f), 0f);
+            view.raycastTarget = true;
+            var turn = view.gameObject.AddComponent<TurnPad>();
+            Text title = Words(view.transform, "Title", "Create your character", 26, Color.white, TextAnchor.UpperLeft, FontStyle.Bold), help = Words(view.transform, "Help", "Drag to turn", 15, Soft, TextAnchor.LowerCenter, FontStyle.Normal);
+            Put(title.rectTransform, Vector2.up, Vector2.up, new(20f, -14f), new(300f, 34f));
+            Put(help.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 10f), new(200f, 22f));
+            Shade(title);
+
+            RectTransform box = Box(back.transform, "Choices", new(1f, 0.5f), new(-8f, 0f), new(wide, high), Dark);
+            string[] names = Enum.GetNames(typeof(CharacterCreator.Page));
+            float tab = (inner - 5f * 4f) / 6f;
+            Button[] tabs = names.Select((name, i) =>
+            {
+                Button b = MakeButton(box, name + " tab", Vector2.up, new(side + i * (tab + 4f), -10f), new(tab, 40f));
+                Label(b, name, 15);
+                return b;
+            }).ToArray();
+
+            GameObject me = Group(box, "Me page"), style = Group(box, "Style page");
+            Caption(me.transform, "Display name", -58f);
+            TypeField field = Field(me.transform, "Name field", Vector2.up, new(side, -82f), new(inner, 44f), CharacterProfile.LongestName, "Your name");
+            Caption(me.transform, "Body", -136f);
+            Button[] frames = CharacterProfile.FrameNames.Select((name, i) =>
+            {
+                Button b = MakeButton(me.transform, name, Vector2.up, new(side + i * ((inner + gap) / 2f), -160f), new((inner - gap) / 2f, 48f));
+                Label(b, name, 19);
+                return b;
+            }).ToArray();
+            Caption(me.transform, "Skin tone", -218f);
+            Button[] skins = Swatches(me.transform, "Skin", CharacterProfile.Skins.Length, 5, -242f, 52f);
+
+            Button[] options = Enumerable.Range(0, CharacterProfile.HairNames.Length).Select(i =>
+            {
+                float third = (inner - 2f * gap) / 3f;
+                Button b = MakeButton(style.transform, "Style " + (i + 1), Vector2.up, new(side + i % 3 * (third + gap), -60f - i / 3 * 44f), new(third, 38f));
+                Label(b, "", 16);
+                return b;
+            }).ToArray();
+            Button[] colours = Swatches(style.transform, "Colour", CharacterProfile.Clothes.Length, 7, -286f, 42f);
+
+            Button random = MakeButton(box, "Random", Vector2.zero, new(side, 10f), new(inner * 0.36f, 48f)), done = MakeButton(box, "Done", Vector2.right, new(-side, 10f), new(inner * 0.64f - gap, 48f));
+            Label(random, "Random", 18);
+            Label(done, "Done", 20);
+            done.image.color = new Color(0.1f, 0.45f, 0.27f);
+
+            var creator = screen.gameObject.AddComponent<CharacterCreator>();
+            Set(creator, ("panel", back.gameObject), ("mePage", me), ("stylePage", style), ("nameField", field), ("random", random), ("done", done), ("view", view), ("turn", turn), ("picker", picker), ("skin", CharacterMaker.Skin));
+            SetList(creator, "buttons", options);
+            SetList(creator, "tabs", tabs);
+            SetList(creator, "frames", frames);
+            SetList(creator, "skins", skins);
+            SetList(creator, "colours", colours);
+            back.gameObject.SetActive(false);
+            return creator;
+
+            void Caption(Transform on, string words, float top) => Put(Words(on, words, words, 15, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, Vector2.up, Vector2.up, new(side + 2f, top), new(200f, 22f));
+
+            // A colour each, with a white frame around the chosen one.
+            Button[] Swatches(Transform on, string name, int count, int across, float top, float tall) => Enumerable.Range(0, count).Select(i =>
+            {
+                float each = (inner - (across - 1) * gap) / across;
+                Button b = MakeButton(on, name + " " + (i + 1), Vector2.up, new(side + i % across * (each + gap), top - i / across * (tall + gap)), new(each, tall));
+                Image ring = Picture(b.transform, "Chosen", round, Color.white);
+                ring.type = Image.Type.Sliced;
+                ring.fillCenter = false;
+                Fill(ring.rectTransform, 0f);
+                ring.gameObject.SetActive(false);
+                return b;
+            }).ToArray();
+        }
+
+        // The count of players and the lines of the chat on the HUD, and the line to type in over everything.
+        static void MakeChat(Transform hud, Multiplayer net)
+        {
+            RectTransform pill = Box(hud, "Players online", Vector2.up, new(22f, -18f), new(168f, 28f), new Color(Dark.r, Dark.g, Dark.b, 0.6f));
+            Text online = Words(pill, "Words", "Solo", 15, Soft, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Fill(online.rectTransform, 2f);
+
+            RectTransform log = Box(hud, "Chat log", Vector2.zero, new(22f, 372f), new(310f, 150f), new Color(Dark.r, Dark.g, Dark.b, 0.5f));
+            log.gameObject.AddComponent<RectMask2D>();
+            var fade = log.gameObject.AddComponent<CanvasGroup>();
+            (fade.alpha, fade.blocksRaycasts, fade.interactable) = (0f, false, false);
+            Text lines = Words(log, "Lines", "", 16, Color.white, TextAnchor.LowerLeft, FontStyle.Normal);
+            Fill(lines.rectTransform, 8f);
+            lines.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Shade(lines);
+
+            // Between the steering pads and the handbrake. Only with touch controls.
+            Button button = MakeButton(hud, "Chat button", Vector2.zero, new(300f, 10f), new(70f, 42f));
+            button.image.color = new Color(Dark.r, Dark.g, Dark.b, 0.6f);
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            Label(button, "Chat", 16);
+            button.gameObject.SetActive(false);
+
+            Transform screen = Screen("Chat", 10, true);
+            TypeField field = Field(screen, "Typing", Vector2.zero, new(22f, 326f), new(310f, 40f), ChatText.Longest, "");
+            RectTransform banner = Box(screen, "Announcement", new(0.5f, 1f), new(0f, -244f), new(560f, 54f), new Color(0.36f, 0.26f, 0.04f, 0.94f));
+            Text says = Words(banner, "Words", "", 20, new Color(1f, 0.93f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(says.rectTransform, 6f);
+            Shrink(says);
+            var chat = screen.gameObject.AddComponent<ChatBox>();
+            Set(chat, ("net", net), ("news", hud.GetComponentInChildren<YberHud>(true)), ("button", button), ("log", fade), ("lines", lines), ("online", online), ("announcement", says), ("typing", field.gameObject), ("banner", banner.gameObject), ("field", field));
+            field.gameObject.SetActive(false);
+            banner.gameObject.SetActive(false);
+        }
+
+        // The PIN, and behind it three pages.
+        static AdminMenu MakeAdmin(AdminActions actions, YberHud news)
+        {
+            Transform screen = Screen("Admin menu", 17, true);
+            const float wide = 686f, high = 450f, side = 16f, inner = wide - 2f * side, gap = 8f;
+            Image shade = Picture(screen, "Panel", null, new Color(0f, 0f, 0f, 0.45f));
+            shade.raycastTarget = true;
+            Fill(shade.rectTransform, 0f);
+            RectTransform box = Box(shade.transform, "Box", new(0.5f, 0.5f), Vector2.zero, new(wide, high), Dark);
+            Put(Words(box, "Title", "Staff", 24, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold).rectTransform, Vector2.up, Vector2.up, new(side + 4f, -12f), new(80f, 40f));
+            Button close = MakeButton(box, "Close", Vector2.one, new(-side, -12f), new(96f, 40f));
+            Label(close, "Close", 17);
+            Text status = Words(box, "Status", "", 17, Cash, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(status.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 8f), new(inner, 26f));
+            Shrink(status);
+
+            GameObject pin = Group(box, "PIN page"), main = Group(box, "Main page");
+            Text dots = Words(pin.transform, "Dots", "", 26, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Put(dots.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -56f), new(300f, 40f));
+            Button Key(string words, int column, int row)
+            {
+                Button b = MakeButton(pin.transform, "Key " + words, new(0.5f, 1f), new((column - 1) * 108f, -104f - row * 72f), new(100f, 64f));
+                Label(b, words, 24);
+                return b;
+            }
+            Button[] keys = Enumerable.Range(0, 9).Select(i => Key((i + 1).ToString(), i % 3, i / 3)).Append(Key("0", 1, 3)).ToArray();
+            Button erase = Key("Erase", 0, 3), enter = Key("OK", 2, 3);
+            enter.image.color = new Color(0.1f, 0.45f, 0.27f);
+
+            string[] names = { "Player", "World", "Players" };
+            Button[] tabs = names.Select((name, i) =>
+            {
+                Button b = MakeButton(main.transform, name + " tab", Vector2.up, new(106f + i * 146f, -12f), new(138f, 40f));
+                Label(b, name, 17);
+                return b;
+            }).ToArray();
+            GameObject[] pages = names.Select(name => Group(main.transform, name + " page")).ToArray();
+
+            // Player and testing.
+            const float third = (inner - 2f * gap) / 3f, quarter = (inner - 3f * gap) / 4f;
+            Transform one = pages[0].transform;
+            Button[] deeds = new[] { "Give $1,000", "Refill Gas", "Infinite Gas: Off", "Refill Stamina", "Repair / Unflip Car", "Clear Jail & Monitor" }.Select((words, i) => Cell(one, words, i % 3, -62f - i / 3 * 50f, third, 42f)).ToArray();
+            Put(Words(one, "Stars", "Wanted stars", 16, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, Vector2.up, Vector2.up, new(side + 2f, -164f), new(120f, 40f));
+            Button[] stars = Enumerable.Range(0, 4).Select(i =>
+            {
+                Button b = MakeButton(one, "Stars " + i, Vector2.up, new(side + 132f + i * 66f, -164f), new(58f, 40f));
+                Label(b, i.ToString(), 20);
+                return b;
+            }).ToArray();
+            Put(Words(one, "Teleport", "Teleport to", 16, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, Vector2.up, Vector2.up, new(side + 2f, -214f), new(120f, 38f));
+            Button toPin = MakeButton(one, "To pin", Vector2.up, new(side + 132f, -214f), new(190f, 38f)), before = MakeButton(one, "Places before", Vector2.one, new(-side - 66f, -214f), new(58f, 38f)), after = MakeButton(one, "Places after", Vector2.one, new(-side, -214f), new(58f, 38f));
+            toPin.image.color = new Color(0.4f, 0.2f, 0.58f);
+            Label(toPin, "My GPS Pin", 16);
+            Label(before, "<", 20);
+            Label(after, ">", 20);
+            Button[] places = Enumerable.Range(0, 9).Select(i =>
+            {
+                Button b = Cell(one, "", i % 3, -260f - i / 3 * 48f, third, 40f);
+                b.name = "Place " + (i + 1);
+                return b;
+            }).ToArray();
+
+            // World.
+            Transform two = pages[1].transform;
+            Text world = Words(two, "World words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Put(world.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -76f), new(inner, 60f));
+            Button[] times = AdminActions.Moments.Select((m, i) => Cell(two, m.name, i, -158f, quarter, 72f)).ToArray();
+
+            // Everybody else.
+            Transform three = pages[2].transform;
+            Text count = Words(three, "Count", "", 16, Soft, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Put(count.rectTransform, Vector2.up, Vector2.up, new(side + 2f, -58f), new(inner - 140f, 36f));
+            Button earlier = MakeButton(three, "Players before", Vector2.one, new(-side - 66f, -58f), new(58f, 36f)), later = MakeButton(three, "Players after", Vector2.one, new(-side, -58f), new(58f, 36f));
+            Label(earlier, "<", 20);
+            Label(later, ">", 20);
+            GameObject[] rows = Enumerable.Range(0, 5).Select(i =>
+            {
+                RectTransform row = Box(three, "Player " + (i + 1), Vector2.up, new(side, -100f - i * 50f), new(inner, 44f), new Color(1f, 1f, 1f, 0.05f));
+                Put(Words(row, "Who", "", 18, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold).rectTransform, new(0f, 0.5f), new(0f, 0.5f), new(14f, 0f), new(300f, 40f));
+                string[] does = { "Goto", "Bring", "Kick" };
+                for (int k = 0; k < 3; k++)
+                {
+                    Button b = MakeButton(row, does[k] + " " + (i + 1), new(1f, 0.5f), new(-4f - (2 - k) * 96f, 0f), new(90f, 38f));
+                    Label(b, does[k], 16);
+                    if (k == 2) b.image.color = new Color(0.45f, 0.14f, 0.12f);
+                }
+                row.gameObject.SetActive(false);
+                return row.gameObject;
+            }).ToArray();
+            TypeField news2 = Field(three, "Announcement field", Vector2.zero, new(side, 42f), new(inner - 148f, 44f), ChatText.LongestNews, "Server announcement for everybody");
+            Button announce = MakeButton(three, "Announce", Vector2.right, new(-side, 42f), new(140f, 44f));
+            Label(announce, "Announce", 17);
+
+            var menu = screen.gameObject.AddComponent<AdminMenu>();
+            Set(menu, ("panel", shade.gameObject), ("actions", actions), ("news", news), ("pinPage", pin), ("mainPage", main), ("dots", dots), ("status", status), ("erase", erase), ("enter", enter), ("close", close), ("toPin", toPin), ("lastPlaces", before), ("nextPlaces", after),
+                ("worldWords", world), ("lastPlayers", earlier), ("nextPlayers", later), ("playersWords", count), ("announcement", news2), ("announce", announce));
+            SetList(menu, "buttons", keys);
+            SetList(menu, "tabs", tabs);
+            SetList(menu, "pages", pages);
+            SetList(menu, "deeds", deeds);
+            SetList(menu, "stars", stars);
+            SetList(menu, "places", places);
+            SetList(menu, "times", times);
+            SetList(menu, "rows", rows);
+            main.SetActive(false);
+            shade.gameObject.SetActive(false);
+            return menu;
+
+            Button Cell(Transform on, string words, int column, float top, float size, float tall)
+            {
+                Button b = MakeButton(on, words, Vector2.up, new(side + column * (size + gap), top), new(size, tall));
+                Label(b, words, 17);
+                return b;
+            }
         }
 
         // ---- Small building blocks ----

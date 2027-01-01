@@ -275,14 +275,14 @@ namespace LilYpsi.Tests
             yield return Hold(0.1f, Key.E);
             yield return Hold(0.4f);
             Assert.IsTrue(player.Walking);
-            yield return Hold(0.1f, Key.T);
+            yield return Hold(0.1f, Key.F8);
             yield return Hold(0.7f);
             Assert.IsTrue(menu.Open);
             Assert.IsFalse(Object.FindAnyObjectByType<MouseLook>(FindObjectsInactive.Include).enabled);
-            yield return Hold(0.1f, Key.T);
+            yield return Hold(0.1f, Key.F8);
             yield return Hold(0.1f);
             Assert.IsFalse(menu.Open);
-            yield return Hold(0.1f, Key.T);
+            yield return Hold(0.1f, Key.F8);
             yield return Hold(0.1f);
             menu.Buttons[2].onClick.Invoke();
             yield return MapToLoad();
@@ -290,7 +290,7 @@ namespace LilYpsi.Tests
             Assert.IsFalse(player.Walking);
             Assert.Less(body.position.x, -3000f);
             Assert.Less(Vector3.Distance(Camera.main.transform.position, body.position), 12f);
-            yield return Hold(0.1f, Key.T);
+            yield return Hold(0.1f, Key.F8);
             yield return Hold(0.1f);
             yield return Hold(0.1f, Key.Digit2);
             yield return MapToLoad();

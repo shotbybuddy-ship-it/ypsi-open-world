@@ -15,6 +15,9 @@ namespace LilYpsi.UI
     public class SettingsMenu : MenuPanel
     {
         [SerializeField] Button gear, close, startOver;
+        [SerializeField] Button customize, staff;
+        [SerializeField] CharacterCreator creator;
+        [SerializeField] AdminMenu admin;
         [SerializeField] Text touchWords, sensitivityWords;
         [SerializeField] Slider sensitivity;
         [Tooltip("In the order of DaySpeed.")]
@@ -36,6 +39,9 @@ namespace LilYpsi.UI
         public Button Gear => gear;
         public Button CloseButton => close;
         public Button StartOverButton => startOver;
+        public Button CustomizeButton => customize;
+        /// <summary>Opens the staff menu, which asks for a PIN.</summary>
+        public Button StaffButton => staff;
         public Slider Sensitivity => sensitivity;
         public Button[] Days => days;
         public Slider Master => master;
@@ -51,6 +57,8 @@ namespace LilYpsi.UI
             gear.onClick.AddListener(Show);
             close.onClick.AddListener(Back);
             startOver.onClick.AddListener(() => { player.StartOver(); Back(); });
+            customize.onClick.AddListener(() => { Back(); creator.Show(); });
+            staff.onClick.AddListener(() => { Back(); admin.Show(); });
             sensitivity.minValue = GameSettings.LeastSensitive;
             sensitivity.maxValue = GameSettings.MostSensitive;
             sensitivity.onValueChanged.AddListener(percent => GameSettings.SteeringSensitivity = Fives(percent));

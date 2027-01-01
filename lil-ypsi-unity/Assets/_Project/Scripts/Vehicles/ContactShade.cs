@@ -12,7 +12,7 @@ namespace LilYpsi.Vehicles
 
         void Awake()
         {
-            car = GetComponentInParent<CarController>().transform;
+            car = GetComponentInParent<CarLights>().transform;
             look = GetComponent<Renderer>();
         }
 

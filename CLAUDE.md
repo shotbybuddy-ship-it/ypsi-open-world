@@ -27,7 +27,20 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Real Asset Upgrade and YPD fix (December 31, 2026):** free (CC0) car models, photo textures and recorded sounds, cruisers that stay on the road, and chases that get harder per star
 - [x] **Driving overhaul and breakout balance (December 31, 2026):** quick launch, tight steering, strong brakes, instant reverse, a real handbrake slide, and a head start for a jailbreak
 - [x] **Ypsi World & Economy Pass (December 31, 2026):** the "Lil-" names, the Lil-YATA Transit Center, five Lil-Fill gas stations with fuel, gas cans and roadside help, and three diners with energy and sprint boosts
-- [ ] **Next: the roadmap below**, one item at a time, in this order
+- [x] **Milestone 1, Phase 3A (December 31, 2026):** rigged male and female characters with a Character Creator, multiplayer over WebSockets with chat, and the Admin menu behind a PIN
+- [ ] **Next: Milestone 2**, see the locked milestones right below
+
+## MILESTONES: LOCKED (from the owner, December 31, 2026)
+Three big passes, in this order. They win over the order of the older roadmap further down.
+1. **Milestone 1: Characters + Multiplayer + Admin Menu.** Done.
+2. **Milestone 2: On-Foot YPD + Walkable Robbery Interiors + Melee/Guns + Hood Red Zones.**
+3. **Milestone 3: Map v2 Hills & Civ Jobs.**
+
+## Build & Quota Discipline (permanent, from the owner, December 31, 2026)
+Follow this strictly on every pass. It wins over any older advice in this file about testing or building.
+1. **Compile WebGL only ONCE, at the very end,** after the code is done and the tests pass. Never in the middle of a task.
+2. **Never run old-code against new-code benchmark loops, or rounds of bot tuning.** Run targeted tests for the new code, fix real bugs, then run the full test suite ONCE.
+3. **Shipping a clean, working build a human can play comes first.** Do not chase old test flakes that have nothing to do with the task: name them in the report and move on.
 
 ## MAP BOUNDARIES: FROZEN (December 31, 2026)
 The owner locked the map's edges after Step 8. **Do not extend, shrink or move them, and do not download a new area,** unless the owner asks for it in so many words.
@@ -53,7 +66,7 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 - **Locked design rules for Phase 2 (December 31, 2026), all four built. Keep them this way:**
   - **Corner GPS minimap** on screen while playing. A tap on it, or M, opens the full map.
   - **Starter Neighborhood Picker on load:** the first thing a player sees once the map has loaded.
-  - **The T quick-jump menu is for Admin/Dev mode only.** Normal players must not be able to open it.
+  - **The quick-jump menu (F8, it was T) is for Admin/Dev mode only.** Normal players must not be able to open it.
   - **Lil-YATA Bus Stops:** paid fast travel between neighborhoods, alongside Lil-Yber (Phase 3). This is how normal players get around quickly. $5 a ride, $100 starting cash.
 
 **3. Solo-first RP loop.** Everything works alone first, then with real players.
@@ -61,8 +74,8 @@ The numbers are the owner's phases. "Phase 2" means item 2.
 - House robberies with dynamic AI police. When human cops clock in, real player cops take over from the AI. *The solo part is done, see "Crime and police" below. Real officers plug in through `IPoliceUnit`.*
 - Jail system: holding cell, countdown timer, bail. *Done, with a breakout and an ankle monitor.*
 
-**4. Multiplayer (Photon Fusion 2)**
-- Server-authoritative, FiveM-style admin system with tiers: Owner, Admin, Mod, Helper. Tools: noclip, spectate, teleport/bring, kick/ban, admin-jail, vehicle and cash controls.
+**4. Multiplayer.** *The core is done with our own WebSocket relay, not Photon, see "Multiplayer" below.*
+- FiveM-style admin system with tiers: Owner, Admin, Mod, Helper. *Done: one staff PIN, teleport, goto, bring, kick, announcements, clock, cash, stars, jail.* Still open: noclip, spectate, ban, admin-jail, tiers.
 - WebRTC proximity voice, later.
 
 **5. Street life and night**
@@ -106,7 +119,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 - Rule 6 still holds: landmarks may be named because the owner asked, but never show a real person, and never let a crime happen at a named real business.
 
 ### Later FiveM phases
-1. **Character creator:** male and female, with faces, hair and clothes.
+1. **Character creator:** male and female, with faces, hair and clothes. *Done in Milestone 1, without faces to choose from.*
 2. **House robberies you walk through:** each one its own copy of a made-up inside, so players do not meet by accident.
 3. **Fighting:** fists and melee first, firearms after that.
 4. **On-Foot YPD Arrests** (part of the future Character & Animation pass): replace car-to-car proximity busts with uniformed officers exiting cruisers to chase on foot and cuff the player face-to-face once rigged human character models are added.
@@ -114,7 +127,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
-2. **Never break working features.** Run the tests before and after every change.
+2. **Never break working features.** Test the way "Build & Quota Discipline" says: targeted tests for new code, then the full suite once.
 3. **Never edit or delete the live web game** (`index.html`, `src/`, `data/`, `assets/`). Unity may read or copy `data/`, never write to it.
 4. **Explain in simple terms.** The owner is not a coder: plain English, exact things to click, and do the work for them where possible.
 5. Do not push to or merge into `main` without asking. That is what publishes the live site.
@@ -134,7 +147,9 @@ lil-ypsi-unity/Assets/
     Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash) and WalletStore (where it is saved), GameSettings (preset, touch on/off, steering style and sensitivity) and SettingsStore, TouchDevice (is this a phone?)
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground), CityMap (the whole city as one small flat map)
     Scripts/Wayfinding/  RoadGraph (finds the way, A*), Route (the line and its turns), Gps (where to go now, new route after a wrong turn)
-    Scripts/People/      WalkingPerson (walk, run, jump), WalkAnimation
+    Scripts/People/      WalkingPerson (walk, run, jump), CharacterProfile and MyCharacter (who somebody is, and saving it), Clay and BodyBuilder (model the body), PersonBody (bones and animation), Studio (films it for the creator)
+    Scripts/Net/         PlayerState and Messages (what is sent), PlayerTrack (smooth motion), RelayClient (the session, no 3D), Lines (the connection), Multiplayer (brings it into the game), RemotePlayer, RemoteCar
+    Scripts/Admin/       AdminAccess (the PIN), AdminActions (everything the staff menu does)
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip, handbrake slide. CarLights: brake lights. TouchSteering: gentle steering for thumbs
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
@@ -144,9 +159,9 @@ lil-ypsi-unity/Assets/
     Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
     Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
     Scripts/Travel/      BusStops: Lil-YATA and moving the player between neighborhoods
-    Scripts/UI/          SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
-    Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger
-    Prefabs/             TestCar, Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops, YpsiTown (made by the importers)
+    Scripts/UI/          CharacterCreator, AdminMenu, ChatBox, TypeField (a line to type in), SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
+    Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger. Relay: the browser's WebSocket. TypeBox: a text field of the page, so phones show their keyboard
+    Prefabs/             TestCar, RemoteCar (its looks only), Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops, YpsiTown (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
     Materials/           pictures painted by scripts (fronts, grass, asphalt, landmark surfaces), sky, plain colours
     Scenes/              YpsiStreets (real roads, opens first), TestDrive (practice)
@@ -296,14 +311,38 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - Pushing the stick all the way runs. Dragging a finger on the right side looks around (`LookPad`).
 - With touch controls on, the mouse is never caught, so they can be tested on a computer: Settings > Show Touch Controls.
 - `TouchLayout` makes the screens bigger for fingers, and moves the minimap, the turn banner, the gauge and the Yber card to the top left, away from the thumbs. `BusLayout` uses two columns on a low screen. `YpsiTouchTests` checks on eight screen sizes that nothing is cut off or covers anything else. **Run it after moving anything on the screen.**
-- The phone's own keyboard is switched off (`TouchDevice.AllowKeyboard`). A chat box later must turn it on while it is open.
+- Unity's own phone keyboard is switched off (`TouchDevice.AllowKeyboard`). For typing use `TypeField`, never an `InputField`: it puts a real text field of the page over the spot, and no other key does anything while typing (`Controls.SetTyping`).
 
 ### Buttons and admin mode
 - `Controls` (Scripts/Core) holds every button, for keyboard and controller. Never read a key anywhere else; add touch buttons there too. The mouse has its own rules in `MouseLook`.
 - While a `MenuPanel` is open, driving and walking are off and the mouse is free.
-- `Permissions` knows the player's role: Player, Helper, Mod, Admin or Owner. Everybody starts as Player. T needs Admin.
+- `Permissions` knows the player's role: Player, Helper, Mod, Admin or Owner. Everybody starts as Player. F8 needs Admin. The PIN of the Admin menu makes somebody an Admin.
 - **Turn admin on for testing:** in Unity tick **Lil Ypsi > Admin Mode In The Editor**. In the web version add `?admin` to the address, such as `http://localhost:8124/?admin`. That only works on this computer, never on a real website.
-- Phase 4: the server calls `Permissions.Grant(role)`. It must also check every admin action itself, because anything in a browser can be changed by its user.
+- The relay checks every command that touches other players by itself, because anything in a browser can be changed by its user. What somebody does to their own cash or car is not checked yet: that needs the server to keep them.
+
+### Characters and the Character Creator
+- **What is saved** is a `CharacterProfile`: `version`, `name` (2 to 16 letters, digits, spaces and `_-.'`), and small numbers for `frame` (0 male, 1 female), `skin` (10), `hair` (15) and `hairColour` (10), `hat` (7), `top` (7), `bottoms` (6), `shoes` (5), and `hatColour`, `topColour`, `bottomsColour`, `shoesColour` (14 each). As JSON under the key `LilYpsi.Character` in the browser's storage, through `IProfileStore`. The same JSON goes to the other players.
+- **A new style:** add it at the END of its list and its names in `CharacterProfile`, shape it in `BodyBuilder`, and raise the count in `LOOKS` in `Server/world.js`. Never change the order, old numbers are saved.
+- **The bodies are our own**, modelled in code: one mesh of 8,000 to 9,600 points and 17 bones per person, so nothing has to be downloaded. `PersonBody` moves the bones: Idle, Walk, Sprint, Jump and Seated. The material is `People.mat` (shader `LilYpsi/City` with `_PEOPLE`).
+- `CharacterCreator` opens before the neighborhood picker on a first visit, and from **Settings > Customize Character**. Done saves, Esc changes nothing (the first time there is no Esc).
+- After changing them run **Lil Ypsi > Make The Characters**, and **Build The Menus And Minimap** (that one also makes the car of other players).
+
+### Multiplayer
+- **The relay** is `lil-ypsi-unity/Server/relay.js`, plain Node.js with nothing to install, on **port 8126**. `world.js` holds the rules (who is here, chat, clock, staff), `config.json` the port, PIN and clock. At most 32 players.
+- **Start both servers:** `node lil-ypsi-unity/Server/start-lan.js` shows `Builds/Web` on port 8125 and runs the relay on 8126. This computer has no Node of its own, use the one inside Unity: `C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Data\PlaybackEngines\WebGLSupport\BuildTools\Emscripten\node\node.exe`. Opening `http://<computer>:8126` in a browser says how many players are online.
+- **The game finds the relay by itself:** `ws://` + the host of the page + `:8126`. No relay there means playing solo, and it looks again now and then. For a real website (https) the page must say where it is: `window.LILYPSI_RELAY = "wss://..."` in `index.html`.
+- **Only WebSockets**, never raw UDP or TCP: a browser cannot do those. `ILine` is the connection: `WebLine` in the browser, `SocketLine` in the editor (set the environment variable `LILYPSI_RELAY` before starting Unity).
+- **What is sent:** small JSON messages (`t` says which: hello, look, chat, login, admin; back come welcome, join, left, look, staff, chat, say, clock, login, admin, announce, bring, kicked). Positions are a short text 12 times a second, 2 to 3 times when standing still: `s|milliseconds|driving|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer`, and on foot `|x|y|z|yaw` of the parked car.
+- Others are shown 0.17 s in the past, between two known positions (`PlayerTrack`). **They cannot be bumped into yet**: remote cars have no physics, so a bad connection never throws our car around.
+- Shared: characters, cars, names, clock, chat. **Not shared yet:** traffic cops, robberies, passengers and cash. Everybody has their own.
+- Chat and names are cleaned twice, by the game and by the relay: no `<` or `>`, no control signs, 160 letters at most, 5 lines in 6 seconds.
+
+### Admin menu
+- **F9, or Settings > Admin. The default PIN is 1823.** Change it before strangers can play. In a session the relay checks it: put `{ "adminPin": "your number" }` (4 to 8 digits) in `Server/config.local.json`, which Git ignores, or set `LILYPSI_ADMIN_PIN`, and start the relay again. Playing alone the PIN is `AdminAccess.SoloPin`. Five wrong tries lock it for a minute.
+- **Player:** +$1,000, refill gas, infinite gas, refill stamina, repair/unflip, clear jail and monitor, 0 to 3 stars, teleport to a neighborhood, a landmark or your GPS pin.
+- **World:** Dawn, Afternoon, Dusk, Night. In a session for everybody.
+- **Players:** Goto, Bring, Kick (press twice) and an announcement. Staff cannot be kicked. A kicked player comes back by loading the page again; there is no ban yet.
+- A new command: a method in `AdminActions` that starts with `if (!May) return false;`, and for other players also a case in `World.admin` in `Server/world.js`.
 
 ### Landmarks
 - **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). The Water Tower stands on its real island between W Cross St, Washtenaw Ave and N Summit St; the web game has it 12 m too far east, partly on N Summit St. Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
@@ -314,7 +353,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Day Speed** in Settings: **GTA 6** (a day takes 2 h 24 min, 6 real seconds per minute; the standard), **GTA 5** (48 min) and **Fast** (12 min).
 - `DayNight` holds the colours of eleven hours and blends between them. Change them there. It never changes how far the haze reaches, that belongs to `ChunkStreamer`.
 - At night `_CityNight` goes to 1: windows light up, lamps glow, cars switch on their lights. `NightLights` gives the shader the closest 8, 16 or 24 lights (Performance, Balanced, High). Do not add Unity lights: they cost too much in a browser. Put a `CityLight` on it instead.
-- For multiplayer the server calls `CityClock.Set`.
+- In a session the relay owns the clock (`CityClock.Share`): it runs at the relay's speed, and Day Speed, menus and pausing do not touch it. Alone again, our own clock goes on from there.
 - Tests: `CityClockTests` (no scene needed) and `YpsiLookTests`. With `LILYPSI_PHOTO_DIR` set, the last one takes pictures at eight hours.
 
 ### Sound
@@ -350,7 +389,9 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Walking:** W/S walk, A/D turn, Shift run, Space jump, E get in (next to the car) or take the bus (at a stop), R start over in the car.
 - **Menus:** click, or press the number, or use the arrows and Enter. E or Esc closes the bus menu and a diner's menu.
 - **Controller:** right and left trigger go and reverse, left stick steer and walk, right stick look, A brake or jump, right shoulder run, Y get in, get out or take the bus, B close a menu, Select start over, D-pad up Yber on/off, right accept, left decline, X gas can.
-- **T (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
+- **F8 (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
+- **Chat:** T or Enter opens it, Enter sends, Esc closes. On a phone the Chat button between the steering pads and the handbrake.
+- **Admin menu:** F9, or the small Admin button in Settings. It asks for the PIN.
 - **Settings and pause:** Esc or the gear, Start on a controller. 1, 2, 3 choose a preset, 4 touch controls, 5 and 6 the steering style, Esc closes.
 - **Touch:** Left and Right pads (or the stick) to steer, Gas, Brake/Reverse, Handbrake; on foot the stick (all the way to run) and Jump. Drag on the right to look, tap the minimap for the map, E and Y buttons.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go (that also opens Settings). While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
@@ -376,6 +417,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ```powershell
 & "C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe" -batchmode -projectPath lil-ypsi-unity -buildTarget WebGL -runTests -testPlatform PlayMode -testResults "$env:TEMP\ypsi-tests.xml" -logFile "$env:TEMP\ypsi-tests.log" | Out-Null
 ```
+The relay has its own quick tests: `node lil-ypsi-unity/Server/test.js`. With a relay running, `LILYPSI_TEST_RELAY` set to its address also lets two pretend players meet on it.
 Or in Unity: **Window > General > Test Runner > PlayMode > Run All**. Set `LILYPSI_PHOTO_DIR` to a folder to also save a picture of the car driving.
 
 ## Ypsilanti map data we can reuse

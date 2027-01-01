@@ -60,6 +60,9 @@ namespace LilYpsi.Town
             if (BoostLeft <= 0f) (BoostLeft, BoostSpeed, BoostRest) = (0f, 1f, 1f);
         }
 
+        /// <summary>All of it back at once.</summary>
+        public void Refill() => (Level, Winded) = (Full, false);
+
         /// <summary>A snack on top of a big meal never makes it worse: the best of both counts.</summary>
         public void Eat(Dish dish)
         {

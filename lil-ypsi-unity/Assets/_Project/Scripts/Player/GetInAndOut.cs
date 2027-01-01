@@ -19,6 +19,8 @@ namespace LilYpsi.Player
         [SerializeField] WalkingPerson person;
         [SerializeField] FollowCamera followCamera;
         [SerializeField] Text hint;
+        [Tooltip("The player's own character, at the wheel.")]
+        [SerializeField] GameObject driver;
 
         [Tooltip("How close to the car you must be to get in, in metres.")]
         [SerializeField] float reach = 2f;
@@ -113,6 +115,7 @@ namespace LilYpsi.Player
         {
             Walking = false;
             person.gameObject.SetActive(false);
+            if (driver != null) driver.SetActive(true);
             carInput.enabled = true;
             followCamera.Follow(car.transform, drivingView);
         }
@@ -129,6 +132,7 @@ namespace LilYpsi.Player
         {
             Walking = true;
             carInput.enabled = false;
+            if (driver != null) driver.SetActive(false);
             person.gameObject.SetActive(true);
             person.MoveTo(feet, yaw);
             followCamera.Follow(person.transform, walkingView);

@@ -163,6 +163,21 @@ namespace LilYpsi.Crime
             Place(FrontSpot, Quaternion.LookRotation(new Vector3(way.x, 0f, way.z)).eulerAngles.y);
         }
 
+        /// <summary>Staff lets the player go: out of jail, or the ankle monitor off. False when there is nothing to forgive.</summary>
+        public bool Pardon()
+        {
+            if (Arriving || State == Custody.Free) return false;
+            bool jailed = State == Custody.Jailed;
+            Sentence.Release();
+            if (jailed) LetGo();
+            else
+            {
+                wanted.Level.KeepAtLeast(0);
+                wanted.Clear();
+            }
+            return true;
+        }
+
         public bool PayBail()
         {
             if (State != Custody.Jailed || Arriving || !wallet.TryPay(Sentence.Bail)) return false;

@@ -4,6 +4,8 @@ using System.Linq;
 using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.MapData;
+using LilYpsi.Net;
+using LilYpsi.People;
 using LilYpsi.Streaming;
 using LilYpsi.Town;
 using LilYpsi.UI;
@@ -41,6 +43,10 @@ namespace LilYpsi.Tests
         protected virtual ICrimeStore Trouble => new MemoryCrimeStore();
         /// <summary>Gas, gas cans and energy from an earlier visit. Full, like a first visit.</summary>
         protected virtual ISuppliesStore Trunk => new MemorySuppliesStore();
+        /// <summary>The character from an earlier visit. There is one, so the Character Creator does not open.</summary>
+        protected virtual IProfileStore Looks => new MemoryProfileStore(new CharacterProfile());
+        /// <summary>The connection to a pretend relay. None: these tests play alone.</summary>
+        protected virtual System.Func<ILine> Line => null;
         protected ChunkStreamer streamer;
 
         [UnitySetUp]
@@ -60,6 +66,8 @@ namespace LilYpsi.Tests
             Supplies.Store = Trunk;
             Wallet.Store = Savings; // never the real savings of whoever runs the tests
             GameSettings.Load(Choices, OnPhone); // and never their settings
+            MyCharacter.Load(Looks);
+            Multiplayer.MakeLine = Line;
             yield return SceneManager.LoadSceneAsync(SceneName);
             car = Object.FindAnyObjectByType<CarController>();
             body = car.GetComponent<Rigidbody>();
@@ -116,8 +124,10 @@ namespace LilYpsi.Tests
         /// <summary>Does something while the screen has another size.</summary>
         protected static void InWindow(int width, int height, System.Action look)
         {
-            Canvas[] screens = Object.FindObjectsByType<Canvas>().Where(c => c.isRootCanvas).ToArray();
+            Canvas[] screens = Object.FindObjectsByType<Canvas>().Where(c => c.isRootCanvas && c.renderMode != RenderMode.WorldSpace).ToArray();
             var target = new RenderTexture(width, height, 24);
+            int layers = Camera.main.cullingMask;
+            Camera.main.cullingMask = ~0; // the Character Creator hides the city, and the menus with it here
             Camera.main.targetTexture = target; // so the menus get the size of the picture
             foreach (Canvas c in screens)
             {
@@ -132,6 +142,7 @@ namespace LilYpsi.Tests
             Canvas.ForceUpdateCanvases();
             look();
             Camera.main.targetTexture = null;
+            Camera.main.cullingMask = layers;
             foreach (Canvas c in screens) c.renderMode = RenderMode.ScreenSpaceOverlay;
         }
 

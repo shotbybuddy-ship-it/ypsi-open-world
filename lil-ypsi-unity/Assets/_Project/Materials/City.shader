@@ -28,6 +28,7 @@ Shader "LilYpsi/City"
         [Toggle(_FRONTS)] _Fronts ("Windows light up", Float) = 0
         [Toggle(_LEAVES)] _Leaves ("Trees and lamps", Float) = 0
         [Toggle(_WATER)] _Water ("Water", Float) = 0
+        [Toggle(_PEOPLE)] _People ("People: colours and shine from the mesh", Float) = 0
     }
     SubShader
     {
@@ -44,7 +45,7 @@ Shader "LilYpsi/City"
             #pragma vertex vert
             #pragma fragment frag
             #pragma shader_feature_local _RELIEF
-            #pragma shader_feature_local _ _FRONTS _LEAVES _WATER
+            #pragma shader_feature_local _ _FRONTS _LEAVES _WATER _PEOPLE
             #pragma multi_compile_fragment _ LILYPSI_RICH
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -77,7 +78,7 @@ Shader "LilYpsi/City"
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 o.uv = _WorldMetres > 0 ? o.world.xz / _WorldMetres : TRANSFORM_TEX(v.uv, _BaseMap);
-                #if defined(_FRONTS)
+                #if defined(_FRONTS) || defined(_PEOPLE)
                 o.tint = v.tint;
                 #else
                 o.tint = 1;
@@ -134,6 +135,28 @@ Shader "LilYpsi/City"
                 #if defined(LILYPSI_RICH)
                 n = Bend(n, i.world, i.uv, (relief.rg * 2 - 1) * -_Bump);
                 #endif
+                #endif
+
+                #if defined(_PEOPLE)
+                // Every person is one mesh: its points know their colour and shine. Cloth also has a place in the weave.
+                colour *= i.tint.rgb;
+                smooth = i.tint.a;
+                if (i.uv.x > 0.5)
+                {
+                    half near = (half)saturate(1.6 - 900 * length(fwidth(i.uv))), thread = (half)CityNoise(i.uv * float2(420, 900)), fold = (half)CityNoise(i.uv * 17);
+                    colour *= 1 + ((thread - 0.5) * 0.28 * near + (fold - 0.5) * 0.22);
+                }
+                #endif
+
+                #if defined(_PEOPLE)
+                if (_EmissionColor.r > 0)
+                {
+                    // In the studio of the Character Creator: a big soft lamp beside the camera and a cool one behind. Never the sun.
+                    half3 lamp = normalize(view + half3(0.55, 0.75, 0)), edge = normalize(half3(-view.x, 0.45, -view.z) + half3(0.35, 0, 0));
+                    half front = saturate(dot(n, lamp) * 0.6 + 0.4), rim = pow(1 - saturate(dot(n, view)), 3) * saturate(dot(n, edge) + 0.6);
+                    half spot = pow(saturate(dot(n, normalize(lamp + view))), 4 + 90 * smooth * smooth) * smooth * smooth * 0.5;
+                    return half4(colour * _EmissionColor.rgb * (0.16 + 0.95 * front * front) + half3(0.16, 0.2, 0.26) * rim + spot, 1);
+                }
                 #endif
 
                 if (_Patchy > 0)

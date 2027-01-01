@@ -70,7 +70,7 @@ namespace LilYpsi.World
 
         void Update()
         {
-            if (!Controls.Paused) CityClock.Tick(Time.deltaTime);
+            if (!Controls.Paused || CityClock.Shared) CityClock.Tick(CityClock.Shared ? Time.unscaledDeltaTime : Time.deltaTime);
             if (Time.unscaledTime < paintAt) return;
             paintAt = Time.unscaledTime + Every;
             Paint();

@@ -1,6 +1,8 @@
 using LilYpsi.Core;
 using LilYpsi.Crime;
 using LilYpsi.MapData;
+using LilYpsi.Net;
+using LilYpsi.People;
 using LilYpsi.Player;
 using LilYpsi.Streaming;
 using LilYpsi.Travel;
@@ -23,6 +25,8 @@ namespace LilYpsi.UI
         [Tooltip("Cash, Yber and minimap. Hidden until the game starts.")]
         [SerializeField] CanvasGroup hud;
         [SerializeField] FollowCamera view;
+        [SerializeField] CharacterCreator creator;
+        [SerializeField] Multiplayer net;
 
         const float FadeTime = 0.6f;
 
@@ -56,7 +60,8 @@ namespace LilYpsi.UI
 
         protected override void Update()
         {
-            if (Waiting && !Open && streamer.Manifest != null && !streamer.Covered) SetOpen(true);
+            // First somebody has to be somebody: the Character Creator comes before this.
+            if (Waiting && !Open && MyCharacter.Made && !creator.Open && streamer.Manifest != null && !streamer.Covered) SetOpen(true);
             base.Update();
             float goal = Waiting || streamer.Covered ? 0f : 1f;
             hud.interactable = hud.blocksRaycasts = goal > 0f; // the Yber buttons
@@ -67,6 +72,7 @@ namespace LilYpsi.UI
         {
             if (!Waiting) return;
             bus.Go(bus.Hubs[number], false);
+            net.MakeRoom(bus.Hubs[number]);
             Skip();
         }
 

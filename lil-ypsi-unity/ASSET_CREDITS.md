@@ -17,4 +17,4 @@ All of these are free to use, change and sell, with no credit needed (CC0 1.0 or
 
 What we changed: the cars are repainted, fitted to our wheels and carry our own YPD lettering. The recordings are cut into loops, evened out and made mono. The photos are toned down and mixed into our own pictures.
 
-Everything else is made by our own scripts. Map data has its own credits, see `docs/CREDITS.md` and the loading screen.
+Everything else is made by our own scripts, also the characters: bodies, hair, clothes and animations come from `BodyBuilder` and `PersonBody`, not from a download. Map data has its own credits, see `docs/CREDITS.md` and the loading screen.

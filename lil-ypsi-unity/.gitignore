@@ -18,3 +18,6 @@
 
 # Raw map downloads. "Lil Ypsi > Big Map > 1 Download The Map" gets them again
 /MapDownloads/
+
+# Your own admin PIN for the relay
+/Server/config.local.json

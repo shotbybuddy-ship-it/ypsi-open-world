@@ -77,6 +77,7 @@ namespace LilYpsi.Streaming
         public int InMemory => loaded.Count;
         /// <summary>True while the loading screen is up.</summary>
         public bool Covered { get; private set; } = true;
+        float? settle;
         /// <summary>Goes up every time a chunk is finished, so others know there is something new.</summary>
         public int Finished { get; private set; }
         /// <summary>Everything within the radius is there.</summary>
@@ -175,9 +176,32 @@ namespace LilYpsi.Streaming
             Arrive();
         }
 
+        /// <summary>Moves the player, in the car, to any spot on the map. How high the ground is there shows once that bit has loaded.</summary>
+        public void JumpTo(Vector2 at, float facing)
+        {
+            MapManifest.Spot near = Manifest.spots[0];
+            foreach (MapManifest.Spot s in Manifest.spots) if (Away(s) < Away(near)) near = s;
+            Jump(new MapManifest.Spot { name = "", x = at.x, y = near.y, z = at.y, facing = facing });
+            settle = facing;
+            Settle();
+
+            float Away(MapManifest.Spot s) => (new Vector2(s.x, s.z) - at).sqrMagnitude;
+        }
+
+        // Puts the car on the ground after a jump to a place of unknown height.
+        void Settle()
+        {
+            if (settle is not float facing) return;
+            var at = new Vector2(car.StartPosition.x, car.StartPosition.z);
+            if (ChunkAt(car.StartPosition) is not MapChunk here) return;
+            MoveCar(new MapManifest.Spot { name = "", x = at.x, y = here.Surface(at), z = at.y, facing = facing });
+            followCamera.SnapBehind();
+        }
+
         void MoveCar(MapManifest.Spot spot)
         {
             const float carHeight = 0.62f;
+            settle = null;
             car.SetStart(new Vector3(spot.x, spot.y + carHeight, spot.z), Quaternion.Euler(0f, spot.facing, 0f));
             car.ResetToStart();
             car.transform.SetPositionAndRotation(car.StartPosition, Quaternion.Euler(0f, spot.facing, 0f));
@@ -261,6 +285,7 @@ namespace LilYpsi.Streaming
 
         void FixedUpdate()
         {
+            Settle();
             Hold();
             MapChunk here = ChunkAt(body.position);
             if (here != null) car.FallLimit = Lowest(here, body.position, 0.5f);

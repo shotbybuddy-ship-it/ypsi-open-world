@@ -79,6 +79,7 @@ namespace LilYpsi.Vehicles
         public float EnginePower { get => enginePower; set => enginePower = Mathf.Clamp01(value); }
         /// <summary>What the driver asks for, -1 to 1.</summary>
         public float Throttle => throttle;
+        public float Steering => steer;
         /// <summary>True while the driver is slowing the car with the brakes. Not when parked.</summary>
         public bool Braking => !parked && (brake || ChangingDirection(ForwardSpeed));
 
@@ -150,6 +151,17 @@ namespace LilYpsi.Vehicles
         {
             body.position = startPosition;
             body.rotation = startRotation;
+            heldVelocity = heldSpin = Vector3.zero;
+            if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
+            (steerAngle, settle, Sliding) = (0f, 0f, false);
+        }
+
+        /// <summary>Back on its wheels right here, standing still.</summary>
+        public void Upright()
+        {
+            Quaternion level = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            transform.SetPositionAndRotation(transform.position + Vector3.up * 0.6f, level);
+            (body.position, body.rotation) = (transform.position, level);
             heldVelocity = heldSpin = Vector3.zero;
             if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
             (steerAngle, settle, Sliding) = (0f, 0f, false);

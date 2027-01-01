@@ -4,7 +4,6 @@ using UnityEngine;
 namespace LilYpsi.Vehicles
 {
     /// <summary>Head and tail lights that come on at dusk, and brake lights that get brighter while the car brakes.</summary>
-    [RequireComponent(typeof(CarController))]
     public class CarLights : MonoBehaviour
     {
         [SerializeField] Renderer tailLights;
@@ -20,20 +19,25 @@ namespace LilYpsi.Vehicles
 
         const float OnAt = 0.3f, BeamStrength = 7.5f, TailStrength = 0.5f, BrakeStrength = 2.4f;
         CarController car;
+        bool braking;
+
+        /// <summary>For a car without a CarController, such as the one of another player.</summary>
+        public bool Braking { get => car != null ? car.Braking : braking; set => braking = value; }
 
         public bool BrakeLightsOn { get; private set; }
         public bool HeadLightsOn { get; private set; }
 
         void Awake()
         {
-            car = GetComponent<CarController>();
+            TryGetComponent(out car);
             Show(false, DayNight.Night > OnAt);
         }
 
         void Update()
         {
             bool dark = DayNight.Night > OnAt;
-            if (car.Braking != BrakeLightsOn || dark != HeadLightsOn) Show(car.Braking, dark);
+            bool now = Braking;
+            if (now != BrakeLightsOn || dark != HeadLightsOn) Show(now, dark);
         }
 
         void Show(bool braking, bool dark)

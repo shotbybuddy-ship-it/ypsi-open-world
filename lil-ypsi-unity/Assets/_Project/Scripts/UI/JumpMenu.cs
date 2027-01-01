@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace LilYpsi.UI
 {
     /// <summary>
-    /// The admin quick-jump menu. Only for admins (see Permissions): for anybody else T does nothing. T opens and closes it. Its buttons, or the number keys, move the player across the
+    /// The admin quick-jump menu. Only for admins (see Permissions): for anybody else F8 does nothing. F8 opens and closes it. Its buttons, or the number keys, move the player across the
     /// city and township at once. The places come from the map's manifest.
     /// </summary>
     public class JumpMenu : MonoBehaviour
@@ -51,12 +51,20 @@ namespace LilYpsi.UI
 
         void CheckRole()
         {
-            hint.SetActive(Permissions.IsAdmin);
+            ShowHint();
             if (!Permissions.IsAdmin && Open) Show(false);
+        }
+
+        // A phone has no F8, and the minimap is in that corner there.
+        void ShowHint()
+        {
+            bool show = Permissions.IsAdmin && !GameSettings.TouchControls;
+            if (hint.activeSelf != show) hint.SetActive(show);
         }
 
         void Update()
         {
+            ShowHint();
             if (Controls.AdminJump.WasPressedThisFrame() && !Controls.InMenu) Show(!Open);
             if (!Open) return;
             CountFrames();

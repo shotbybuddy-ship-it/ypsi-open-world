@@ -1,0 +1,146 @@
+// Checks the relay. Run it with: node test.js
+'use strict';
+const assert = require('assert'), net = require('net');
+const { World, cleanName, cleanText, cleanLook } = require('./world.js');
+const { start, Reader } = require('./relay.js');
+
+let time = 1e6;
+const made = () => new World({ pin: '4455', now: () => time });
+function join(world, name, address = name) {
+  const got = [], p = world.connect({ send: t => got.push(t[0] === 's' ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
+  world.message(p, JSON.stringify({ t: 'hello', v: 1, look: { name, frame: 1, hair: 9, skin: 4 } }));
+  p.got = got;
+  p.last = kind => got.filter(m => m.t === kind).pop();
+  p.say = m => world.message(p, typeof m === 'string' ? m : JSON.stringify(m));
+  return p;
+}
+const AT = 's|1000|0|10.5|2|-30.25|90|0|0|1|0|0|1|0.5';
+
+const tests = {
+  'names and words are cleaned'() {
+    assert.equal(cleanName('  <b>Big   Mo</b>!! '), 'bBig Mob');
+    assert.equal(cleanName('x'), 'Ypsi Local');
+    assert.equal(cleanName('A'.repeat(50)).length, 16);
+    assert.equal(cleanText(' <color=red>hi</color>\n\u202e there\u0000 '), 'color=redhi/color there');
+    assert.equal(cleanText('y'.repeat(500)).length, 160);
+    assert.deepEqual([cleanLook({ hair: 99 }).hair, cleanLook({ skin: -1 }).skin, cleanLook({ hat: 1.5 }).hat, cleanLook(null).name], [0, 0, 0, 'Ypsi Local']);
+  },
+  'players see each other come, look, move and go'() {
+    const w = made(), a = join(w, 'Ann');
+    a.say(AT);
+    const b = join(w, 'Bo');
+    assert.deepEqual(b.last('welcome').players.map(p => [p.id, p.look.name, p.look.hair]), [[1, 'Ann', 9]]);
+    assert.ok(b.got.includes('s|1|' + AT.slice(2)), 'a new player hears at once where the others are');
+    assert.equal(a.last('join').player.look.name, 'Bo');
+    b.say(AT);
+    assert.ok(a.got.includes('s|2|' + AT.slice(2)));
+    assert.ok(!b.got.includes('s|2|' + AT.slice(2)), 'nobody gets an echo');
+    b.say({ t: 'look', look: { name: 'Bobby', top: 3 } });
+    assert.deepEqual([a.last('look').look.name, a.last('look').look.top], ['Bobby', 3]);
+    w.leave(b);
+    assert.equal(a.last('left').id, 2);
+  },
+  'nonsense is not passed on'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), before = b.got.length;
+    for (const bad of ['s', 's|1|0|1|2', AT + '|5', AT.replace('10.5', 'NaN'), AT.replace('10.5', '1e9'), AT + '\n', '{', 'null', '[]', '{"t":"nope"}', 'x'.repeat(5000)]) a.say(bad);
+    assert.equal(b.got.length, before);
+    for (let i = 0; i < 500; i++) a.say(AT);
+    assert.ok(b.got.length - before < 90, 'a flood is cut off');
+  },
+  'chat'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo');
+    a.say({ t: 'chat', text: 'yo <size=90>YPSI</size>' });
+    assert.deepEqual([b.last('chat').name, b.last('chat').text], ['Ann', 'yo size=90YPSI/size']);
+    assert.equal(a.last('chat').id, 1);
+    for (let i = 0; i < 9; i++) a.say({ t: 'chat', text: 'spam ' + i });
+    assert.equal(b.got.filter(m => m.t === 'chat').length, 5);
+    assert.match(a.last('say').text, /Slow/);
+  },
+  'one clock for everybody'() {
+    const w = made(), a = join(w, 'Ann');
+    time += 60 * 6 * 1000; // an hour in the city
+    const b = join(w, 'Bo');
+    assert.ok(Math.abs(b.last('welcome').hour - 17.5) < 1e-3);
+    a.say({ t: 'login', pin: '4455' });
+    a.say({ t: 'admin', action: 'time', hour: 6.5 });
+    assert.deepEqual([b.last('clock').hour, b.last('clock').day], [6.5, 1]);
+    a.say({ t: 'admin', action: 'time', hour: 30 });
+    assert.equal(a.last('admin').ok, false);
+  },
+  'the PIN'() {
+    const w = made(), a = join(w, 'Ann');
+    a.say({ t: 'admin', action: 'announce', text: 'hi' });
+    assert.deepEqual([a.last('admin').ok, a.last('announce')], [false, undefined]);
+    for (const wrong of ['0000', '', '44555', null, { a: 1 }]) a.say({ t: 'login', pin: wrong });
+    assert.equal(a.last('login').ok, false);
+    a.say({ t: 'login', pin: '4455' });
+    assert.match(a.last('login').reason, /Too many/);
+    const again = join(w, 'Ann', 'Ann');
+    again.say({ t: 'login', pin: '4455' });
+    assert.equal(again.last('login').ok, false, 'a new connection gives no new tries');
+    time += 61000;
+    again.say({ t: 'login', pin: '4455' });
+    assert.equal(again.last('login').ok, true);
+    assert.equal(a.last('staff').id, again.id);
+  },
+  'kick, bring and announce'() {
+    const w = made(), boss = join(w, 'Boss'), b = join(w, 'Bo'), c = join(w, 'Cy');
+    b.say({ t: 'admin', action: 'kick', target: 3 });
+    assert.equal(w.players.size, 3, 'a player cannot kick');
+    boss.say({ t: 'login', pin: '4455' });
+    boss.say({ t: 'admin', action: 'bring', target: 2 });
+    assert.equal(boss.last('admin').ok, false, 'not before it knows where');
+    boss.say(AT);
+    boss.say({ t: 'admin', action: 'bring', target: 2 });
+    assert.deepEqual([b.last('bring').x, b.last('bring').z, b.last('bring').yaw], [10.5, -30.25, 90]);
+    boss.say({ t: 'admin', action: 'announce', text: 'Car meet at the Water Tower' });
+    assert.equal(c.last('announce').text, 'Car meet at the Water Tower');
+    for (const target of [1, 99, 'x', undefined]) { boss.say({ t: 'admin', action: 'kick', target }); assert.equal(boss.last('admin').ok, false); }
+    boss.say({ t: 'admin', action: 'kick', target: 2 });
+    assert.deepEqual([b.last('kicked') != null, b.closed, c.last('left').id, w.players.size], [true, 'kicked', 2, 2]);
+  },
+  'messages in pieces'() {
+    const got = [], r = new Reader(t => got.push(t), () => {});
+    const mask = (first, words) => { const body = Buffer.from(words), key = Buffer.from([1, 2, 3, 4]); return Buffer.concat([Buffer.from([first, 0x80 | body.length]), key, body.map((x, i) => x ^ key[i & 3])]); };
+    const all = Buffer.concat([mask(0x01, 'Hel'), mask(0x89, 'ping'), mask(0x80, 'lo'), mask(0x81, 'you')]);
+    for (const byte of all) r.take(Buffer.from([byte]));
+    assert.deepEqual(got, ['Hello', 'you']);
+    assert.throws(() => r.take(Buffer.from([0x81, 3, 1, 2, 3])), 'a browser always masks');
+    assert.throws(() => new Reader(() => {}, () => {}).take(Buffer.from([0x81, 0xff, 0, 0])));
+  },
+  async 'over a real connection'() {
+    const { server } = start({ port: 0, adminPin: '4455', startHour: 12, secondsPerMinute: 6 });
+    await new Promise(done => server.on('listening', done));
+    const url = `ws://127.0.0.1:${server.address().port}`;
+    const open = name => new Promise((done, fail) => {
+      const s = new WebSocket(url), got = [];
+      s.onopen = () => s.send(JSON.stringify({ t: 'hello', v: 1, look: { name } }));
+      s.onerror = fail;
+      s.onmessage = e => { got.push(e.data); if (e.data.includes('welcome')) done({ s, got }); };
+      s.onclose = () => got.push('closed');
+    });
+    const a = await open('Ann'), b = await open('Bo');
+    a.s.send(AT);
+    a.s.send(JSON.stringify({ t: 'chat', text: 'h\u00e9y '.repeat(30) }));
+    a.s.send(JSON.stringify({ t: 'login', pin: '4455' }));
+    a.s.send(JSON.stringify({ t: 'admin', action: 'kick', target: 2 }));
+    const rude = net.connect(server.address().port, '127.0.0.1', () => rude.write('GET / HTTP/1.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'));
+    const answer = await new Promise(done => rude.once('data', d => done(String(d))));
+    await new Promise(done => setTimeout(done, 400));
+    assert.ok(b.got.includes('s|1|' + AT.slice(2)) && b.got.some(m => m.includes('h\u00e9y')));
+    assert.ok(b.got.some(m => m.includes('"kicked"')) && b.got.includes('closed'));
+    assert.match(answer, /400/);
+    a.s.close();
+    server.close();
+  },
+};
+
+(async () => {
+  console.log = (log => (...words) => { if (!String(words[0]).match(/^\d+:/)) log(...words); })(console.log);
+  let bad = 0;
+  for (const [name, test] of Object.entries(tests)) {
+    try { await test(); console.log('ok   ' + name); } catch (e) { bad++; console.log('FAIL ' + name + '\n' + e.stack); }
+  }
+  console.log(bad ? `${bad} failed` : 'all passed');
+  process.exit(bad ? 1 : 0);
+})();

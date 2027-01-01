@@ -1,0 +1,6 @@
+{
+  "port": 8126,
+  "adminPin": "1823",
+  "startHour": 16.5,
+  "secondsPerMinute": 6
+}

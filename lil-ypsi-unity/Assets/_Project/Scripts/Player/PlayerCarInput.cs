@@ -14,6 +14,8 @@ namespace LilYpsi.Player
         readonly TouchSteering touch = new();
         CarController car;
 
+        bool Rolls => Mathf.Abs(car.ForwardSpeed) > 3f;
+
         void Awake() => car = GetComponent<CarController>();
 
         // Nobody driving: leave the brake on so the car stays parked on a hill.
@@ -26,6 +28,8 @@ namespace LilYpsi.Player
         void Update()
         {
             car.Hold(Controls.Paused);
+            // Typing in the chat only lifts the foot off the gas. Every other menu parks the car.
+            if (Controls.Typing && Controls.InMenu && !Controls.Paused && Rolls) { car.SetInput(0f, 0f, false); touch.Centre(); return; }
             if (Controls.InMenu) { car.Park(); touch.Centre(); return; }
             float steer = Controls.Steer.ReadValue<float>();
             bool handbrake = Controls.Brake.IsPressed();

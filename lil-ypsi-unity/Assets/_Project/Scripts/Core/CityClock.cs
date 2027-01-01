@@ -27,10 +27,27 @@ namespace LilYpsi.Core
         /// <summary>Real seconds that one minute in the game takes. 6 at the speed of GTA 6.</summary>
         public static float SecondsPerMinute(DaySpeed speed) => MinutesPerDay(speed) * 60f / 1440f;
 
+        /// <summary>The time comes from the relay and is the same for everybody. It runs at the relay's speed then, and never waits.</summary>
+        public static bool Shared => sharedRate > 0f;
+        static float sharedRate;
+
+        /// <summary>The relay says what time it is, and how many real seconds a minute takes.</summary>
+        public static void Share(float hour, int day, float secondsPerMinute)
+        {
+            sharedRate = Mathf.Clamp(secondsPerMinute, 0.05f, 600f);
+            Set(hour, day);
+        }
+
+        /// <summary>Alone again. The clock goes on from here with our own speed.</summary>
+        public static void StopSharing() => sharedRate = 0f;
+
+        /// <summary>Time for headlights.</summary>
+        public static bool Dark => Hour < 6.5f || Hour > 19.5f;
+
         /// <summary>Lets real time pass.</summary>
         public static void Tick(float seconds)
         {
-            if (!Held) Set(Hour + seconds / SecondsPerMinute(GameSettings.DaySpeed) / 60f, Day);
+            if (Shared || !Held) Set(Hour + seconds / (Shared ? sharedRate : SecondsPerMinute(GameSettings.DaySpeed)) / 60f, Day);
         }
 
         /// <summary>An hour past midnight goes on into the next day.</summary>
@@ -45,6 +62,7 @@ namespace LilYpsi.Core
         public static void StartOver()
         {
             Held = false;
+            sharedRate = 0f;
             Set(FirstHour);
         }
 

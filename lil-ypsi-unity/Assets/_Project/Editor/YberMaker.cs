@@ -153,33 +153,12 @@ namespace LilYpsi.EditorTools
             return made;
         }
 
-        // The player's own block body without the parts that make it walk and collide.
         static Passenger MakePassenger(Transform parent)
         {
-            var body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Person.prefab"), parent, false);
-            body.name = "Passenger";
-            body.SetActive(true);
-            Object.DestroyImmediate(body.GetComponentInChildren<WalkAnimation>(true));
-            Object.DestroyImmediate(body.GetComponentInChildren<PlayerWalkInput>(true));
-            Object.DestroyImmediate(body.GetComponentInChildren<WalkingPerson>(true));
-            foreach (Collider c in body.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-            var passenger = body.AddComponent<Passenger>();
-            Transform[] parts = body.GetComponentsInChildren<Transform>(true);
-            var fields = new SerializedObject(passenger);
-            foreach ((string field, string part) in new[] { ("leftLeg", "Left leg"), ("rightLeg", "Right leg"), ("leftArm", "Left arm"), ("rightArm", "Right arm") })
-                fields.FindProperty(field).objectReferenceValue = parts.First(p => p.name == part);
-            Fill("top", "PersonTop");
-            Fill("skin", "PersonSkin");
-            fields.ApplyModifiedPropertiesWithoutUndo();
+            var passenger = new GameObject("Passenger").AddComponent<Passenger>();
+            passenger.transform.SetParent(parent, false);
+            CharacterMaker.DressPassenger(passenger);
             return passenger;
-
-            void Fill(string field, string material)
-            {
-                Renderer[] with = body.GetComponentsInChildren<Renderer>(true).Where(r => r.sharedMaterial.name == material).ToArray();
-                SerializedProperty list = fields.FindProperty(field);
-                list.arraySize = with.Length;
-                for (int i = 0; i < with.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = with[i];
-            }
         }
     }
 }

@@ -32,6 +32,8 @@ namespace LilYpsi.Core
         public static readonly InputAction RefuseRide = Button(play, "Refuse ride", "<Keyboard>/n", "<Gamepad>/dpad/left");
         /// <summary>G: buys a gas can at a station, and pours one in when the tank is low.</summary>
         public static readonly InputAction GasCan = Button(play, "Gas can", "<Keyboard>/g", "<Gamepad>/buttonWest");
+        /// <summary>T or Enter: opens the chat.</summary>
+        public static readonly InputAction Chat = Button(play, "Chat", "<Keyboard>/t", "<Keyboard>/enter", "<Keyboard>/numpadEnter");
         /// <summary>Looking around with a stick. The mouse has its own rules, see MouseLook.</summary>
         public static readonly InputAction Look = play.AddAction("Look", InputActionType.Value, "<Gamepad>/rightStick");
         // Pushing the stick on the screen all the way runs. A phone has no Shift. Not for a real controller, that has a button.
@@ -47,10 +49,19 @@ namespace LilYpsi.Core
         /// <summary>M: opens and closes the city map.</summary>
         public static readonly InputAction Map = Button(menu, "Map", "<Keyboard>/m", "<Gamepad>/dpad/down");
         /// <summary>The quick-jump menu. JumpMenu checks that the player is an admin.</summary>
-        public static readonly InputAction AdminJump = Button(menu, "Admin jump", "<Keyboard>/t");
+        public static readonly InputAction AdminJump = Button(menu, "Admin jump", "<Keyboard>/f8");
+        /// <summary>F9: the staff menu. It asks for a PIN.</summary>
+        public static readonly InputAction Staff = Button(menu, "Staff", "<Keyboard>/f9");
+        /// <summary>Enter and Backspace, for the PIN.</summary>
+        public static readonly InputAction Enter = Button(menu, "Enter", "<Keyboard>/enter", "<Keyboard>/numpadEnter"), Erase = Button(menu, "Erase", "<Keyboard>/backspace");
         /// <summary>1 to 9, then 0 and the key beside it: the rows of a menu.</summary>
         public static readonly IReadOnlyList<InputAction> Rows = MakeRows();
         public static readonly string[] RowNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-" };
+
+        // On also while typing.
+        static readonly InputActionMap pointer = new("Pointer");
+        /// <summary>A click or a finger, anywhere.</summary>
+        public static readonly InputAction Press = Button(pointer, "Press", "<Pointer>/press");
 
         static readonly HashSet<object> menus = new();
         static Vector2 dragged;
@@ -87,6 +98,27 @@ namespace LilYpsi.Core
             if (InMenu) play.Disable(); else play.Enable();
         }
 
+        /// <summary>True while the player types words. Letters are only letters then: no E that closes a menu, no 1 that picks a row.</summary>
+        public static bool Typing { get; private set; }
+        /// <summary>Letters from the keyboard while typing. In the browser the page has its own text field, see TypeBox.</summary>
+        public static event System.Action<char> Typed;
+        static Keyboard typist;
+
+        public static void SetTyping(bool on)
+        {
+            if (on == Typing) return;
+            Typing = on;
+            if (typist != null) typist.onTextInput -= OnTyped;
+            typist = on ? Keyboard.current : null;
+            if (typist != null) typist.onTextInput += OnTyped;
+            if (!on) { menu.Enable(); return; }
+            menu.Disable();
+            // The key that is still down goes up in the text field of the page, so the game would never hear about it.
+            if (typist != null && !Application.isEditor) InputSystem.ResetDevice(typist);
+        }
+
+        static void OnTyped(char letter) => Typed?.Invoke(letter);
+
         // Runs each time the game starts, also in the editor, where old values can still be around.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Begin()
@@ -94,9 +126,12 @@ namespace LilYpsi.Core
             menus.Clear();
             MenuChanged = -1;
             Paused = false;
+            SetTyping(false);
+            Typed = null;
             dragged = Vector2.zero;
             play.Enable();
             menu.Enable();
+            pointer.Enable();
         }
 
         static InputAction Button(InputActionMap map, string name, params string[] keys)

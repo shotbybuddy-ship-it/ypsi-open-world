@@ -1,3 +1,4 @@
+using LilYpsi.People;
 using UnityEngine;
 
 namespace LilYpsi.Jobs
@@ -8,19 +9,13 @@ namespace LilYpsi.Jobs
     /// </summary>
     public class Passenger : MonoBehaviour
     {
-        [SerializeField] Transform leftLeg, rightLeg, leftArm, rightArm;
-        [SerializeField] Renderer[] top, skin;
+        [SerializeField] PersonBody body;
 
-        const float SeeFrom = 250f, CarSide = 1.25f, SeatHeight = 0.62f, WalkSpeed = 1.7f, StayFor = 5f, Stride = 1.5f;
-        static readonly int Colour = Shader.PropertyToID("_BaseColor");
-        static readonly Color[] Tops = { new(0.72f, 0.24f, 0.2f), new(0.2f, 0.36f, 0.62f), new(0.8f, 0.6f, 0.2f), new(0.42f, 0.26f, 0.5f), new(0.78f, 0.76f, 0.7f), new(0.16f, 0.45f, 0.42f) };
-        static readonly Color[] Skins = { new(0.36f, 0.22f, 0.15f), new(0.5f, 0.32f, 0.21f), new(0.72f, 0.5f, 0.36f), new(0.87f, 0.67f, 0.53f) };
-
+        const float SeeFrom = 250f, CarSide = 1.25f, SeatHeight = 0.62f, WalkSpeed = 1.7f, StayFor = 5f;
         enum Doing { Nothing, Waiting, GettingIn, Leaving }
         Doing doing;
         Transform eye;
         GameObject looks;
-        MaterialPropertyBlock paint;
         Vector3 from, to;
         float time, duration;
         bool onGround;
@@ -31,7 +26,7 @@ namespace LilYpsi.Jobs
 
         void Awake()
         {
-            looks = transform.GetChild(0).gameObject;
+            looks = body.gameObject;
             eye = Camera.main.transform;
             if (doing == Doing.Nothing) looks.SetActive(false);
         }
@@ -51,7 +46,7 @@ namespace LilYpsi.Jobs
             onGround = false;
             transform.position = from = ride.pickup.curb;
             Face(ride.pickup.road);
-            Swing(0f);
+            body.Speed = 0f;
         }
 
         public void GetIn(Transform car, float seconds)
@@ -93,7 +88,7 @@ namespace LilYpsi.Jobs
             time += Time.deltaTime;
             float t = Mathf.Clamp01(time / duration);
             transform.position = Vector3.Lerp(from, to, t);
-            Swing(t < 1f ? Mathf.Sin(t * Vector3.Distance(from, to) / Stride * Mathf.PI * 2f) * 28f : 0f);
+            body.Speed = t < 1f ? Vector3.Distance(from, to) / duration : 0f;
             if (doing == Doing.GettingIn && t >= 1f || doing == Doing.Leaving && time > duration + StayFor) Hide();
         }
 
@@ -117,26 +112,12 @@ namespace LilYpsi.Jobs
             if (way.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(way);
         }
 
-        void Swing(float angle)
-        {
-            leftLeg.localRotation = rightArm.localRotation = Quaternion.Euler(angle, 0f, 0f);
-            rightLeg.localRotation = leftArm.localRotation = Quaternion.Euler(-angle, 0f, 0f);
-        }
-
         // The same rider always looks the same.
         void Dress(RideRequest ride)
         {
             int look = 0;
             foreach (char c in ride.rider) look = look * 31 + c & 0xffff;
-            paint ??= new MaterialPropertyBlock();
-            Paint(top, Tops[look % Tops.Length]);
-            Paint(skin, Skins[look / 7 % Skins.Length]);
-        }
-
-        void Paint(Renderer[] parts, Color colour)
-        {
-            paint.SetColor(Colour, colour);
-            foreach (Renderer part in parts) part.SetPropertyBlock(paint);
+            body.Wear(CharacterProfile.Local(look));
         }
     }
 }
