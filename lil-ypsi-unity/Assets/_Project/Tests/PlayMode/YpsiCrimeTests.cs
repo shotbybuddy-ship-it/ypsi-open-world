@@ -110,6 +110,8 @@ namespace LilYpsi.Tests
         [Timeout(120000)]
         public IEnumerator HoldEToRobThenSell()
         {
+            DispatchCall? call = null;
+            Radio.Called += c => call = c;
             YberJobs yber = The<YberJobs>();
             yield return Tap(Key.Y);
             Assert.IsTrue(yber.Shift.OnDuty);
@@ -129,8 +131,13 @@ namespace LilYpsi.Tests
             Assert.IsFalse(Crime.Heist.Busy);
             Assert.AreEqual(1036, Wallet.Cash);
             Assert.AreEqual(180, Crime.HotGoods);
-            Assert.AreEqual(0, Wanted.Stars);
+            // No alarm, and still the police hear of it, with the exact door.
+            Assert.AreEqual(1, Wanted.Stars, "a quiet robbery is reported too");
+            Assert.AreEqual((CallKind.Burglary, 1), (call.Value.kind, call.Value.stars));
+            Assert.Less(Vector3.Distance(call.Value.where, Crime.City.houses[0].door), 0.1f);
+            Assert.Less(Vector3.Distance(Radio.Scene.Value, Crime.City.houses[0].door), 0.1f);
             yield return new WaitForSeconds(0.3f);
+            StringAssert.Contains("YPD IS ON THE WAY", Hud.Banner);
             StringAssert.Contains("180", Hud.Goods);
             StringAssert.Contains("just robbed", Player.Nearby.words);
             yield return Tap(Key.E);

@@ -17,9 +17,10 @@ namespace LilYpsi.Crime
 
         readonly CarController car;
         readonly Transform body;
-        float slow, backing, backSteer = 1f;
+        float slow, backing, backSteer = 1f, passing, passSide;
         const float Reversed = 110f, Straight = 35f, TurnSpeed = 4.5f, HalfRoad = 2.1f;
         const int MostMoves = 9;
+        const float PassBy = 3.2f, LongestBack = 2.6f; // metres beside something that stands in the way, seconds
 
         int tries, gear, moves; // gear: 0 driving normally, 1 and -1 turning around, forwards or backwards
         Vector2 stuckAt;
@@ -31,6 +32,10 @@ namespace LilYpsi.Crime
         public bool TurningAround => gear != 0;
         /// <summary>How hard it takes corners. 1 for a quiet patrol, more in a chase.</summary>
         public float Nerve { get; set; } = 1f;
+        /// <summary>Metres per second it wants to go right now. 0 when it stands still on purpose.</summary>
+        public float Asked { get; private set; }
+        /// <summary>On its way around something.</summary>
+        public bool Passing => passing > 0f;
         /// <summary>It tried to get free a few times, and could not.</summary>
         public bool Wedged => tries >= MostTries;
 
@@ -43,7 +48,22 @@ namespace LilYpsi.Crime
         public void Forget()
         {
             Take(null);
-            (slow, backing, tries, gear, moves) = (0f, 0f, 0, 0, 0);
+            (slow, backing, tries, gear, moves, passing, Asked) = (0f, 0f, 0, 0, 0, 0f, 0f);
+        }
+
+        /// <summary>Steers around something that stands in the way, for a while.</summary>
+        /// <param name="side">-1 left of it, 1 right of it.</param>
+        public void Pass(float side, float seconds) => (passSide, passing) = (side, Mathf.Max(passing, seconds));
+
+        /// <summary>Gets off whatever it is pushing against: back, with the nose turning to a side, and then past it there.</summary>
+        public void BackOut(float side)
+        {
+            if (backing > 0f) return;
+            if (tries == 0) stuckAt = Flat(body.position);
+            tries++;
+            gear = 0;
+            (backing, slow, backSteer) = (Mathf.Min(BackFor + tries * 0.3f, LongestBack), 0f, -side);
+            (passSide, passing) = (side, backing + 2.4f);
         }
 
         /// <summary>Drives on along the route.</summary>
@@ -51,7 +71,8 @@ namespace LilYpsi.Crime
         /// <param name="room">Metres of free road ahead.</param>
         public void Follow(float dt, float most, float room)
         {
-            if (Route == null) { Stop(); return; }
+            if (Route == null && backing <= 0f) { Stop(); return; }
+            if (Route == null) { Steer(dt, Flat(body.position + body.forward * 10f), most, false); return; }
             Vector2 here = Flat(body.position);
             Along = Route.Closest(here, Along - 15f, Along + 60f).at;
             if (backing <= 0f && TurnAround(dt, here)) return;
@@ -68,13 +89,14 @@ namespace LilYpsi.Crime
                 allowed = Mathf.Min(allowed, Mathf.Sqrt(there * there + 2f * 5.5f * Nerve * Mathf.Max(d - 6f, 0f)));
             }
             allowed = Mathf.Min(allowed, Mathf.Sqrt(2f * 6f * Mathf.Max(Left - 3f, 0f)), Mathf.Sqrt(2f * 6f * Mathf.Max(room - 2f, 0f)));
-            Steer(dt, goal, allowed, room < 5f);
+            Steer(dt, goal, allowed, room < 5f && passing <= 0f);
         }
 
         // Turning around on an ordinary street takes more room than there is. So: left until the edge of the
         // road, back the other way, and again, until the nose points along the route.
         bool TurnAround(float dt, Vector2 here)
         {
+            Asked = TurnSpeed;
             Vector2 way = WayAt(Along + 2f), nose = Flat(body.forward);
             float off = Vector2.Angle(way, nose), speed = car.ForwardSpeed;
             if (gear == 0)
@@ -116,12 +138,24 @@ namespace LilYpsi.Crime
             Steer(dt, Flat(goal), speed, false);
         }
 
-        public void Stop() => car.SetInput(0f, 0f, true);
+        public void Stop()
+        {
+            (Asked, slow) = (0f, 0f);
+            car.SetInput(0f, 0f, true);
+        }
 
         void Steer(float dt, Vector2 goal, float wanted, bool waiting)
         {
             Vector2 here = Flat(body.position);
             float speed = car.ForwardSpeed;
+            Asked = wanted;
+            if (passing > 0f)
+            {
+                passing -= dt;
+                Vector2 to = (goal - here).normalized;
+                goal += new Vector2(to.y, -to.x) * (passSide * PassBy);
+                wanted = Mathf.Min(wanted, 9f);
+            }
             if (backing > 0f)
             {
                 backing -= dt;
@@ -139,9 +173,9 @@ namespace LilYpsi.Crime
             {
                 if (tries == 0) stuckAt = here;
                 tries++;
-                (backing, slow) = (BackFor + tries * 0.4f, 0f);
-                backSteer = angle > 0f ? -1f : 1f;
-                if (tries == 2) backSteer = -backSteer;
+                (backing, slow) = (Mathf.Min(BackFor + tries * 0.4f, LongestBack), 0f);
+                backSteer = passing > 0f ? -passSide : angle > 0f ? -1f : 1f;
+                if (tries == 2 && passing <= 0f) backSteer = -backSteer;
                 return;
             }
             float steer = Mathf.Clamp(angle / Mathf.Max(car.FullSteer, 1f), -1f, 1f), more = wanted - speed;

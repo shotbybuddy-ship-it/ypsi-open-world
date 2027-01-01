@@ -12,12 +12,12 @@ namespace LilYpsi.EditorTools
     /// <summary>
     /// Menu: Lil Ypsi > Characters > 3 Make The Fits. Turns every character from Mixamo into a FitRig: one mesh with the cloth
     /// marked for the colourways, our materials, the right height with the soles on the ground, and measured places for the
-    /// hat, shades, chain and bags. Civilians go to Resources/Fits. Officers go to Prefabs/Police, which is not in the game
-    /// until something uses them.
+    /// hat, shades, chain and bags. Civilians go to Resources/Fits. Officers go to Resources/Officers,
+    /// with their own moves and a pistol (OfficerMaker).
     /// </summary>
     public static class FitMaker
     {
-        const string Meshes = "Assets/_Project/Data/Fits/", Paints = "Assets/_Project/Materials/Fits/", Civilians = "Assets/_Project/Resources/Fits/", Officers = "Assets/_Project/Prefabs/Police/";
+        const string Meshes = "Assets/_Project/Data/Fits/", Paints = "Assets/_Project/Materials/Fits/", Civilians = "Assets/_Project/Resources/Fits/", Officers = OfficerMaker.Folder;
         const int Top = 1, Bottom = 2;
 
         public static Shader FitShader => AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Materials/Fit.shader");
@@ -53,9 +53,10 @@ namespace LilYpsi.EditorTools
             foreach (string folder in new[] { Meshes, Paints, Civilians, Officers }) Directory.CreateDirectory(folder);
             AssetDatabase.Refresh();
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-            RuntimeAnimatorController his = MoveMaker.Make(Frame.Male), hers = MoveMaker.Make(Frame.Female);
+            RuntimeAnimatorController his = MoveMaker.Make(Frame.Male), hers = MoveMaker.Make(Frame.Female), police = MoveMaker.Make(Frame.Male, true);
             foreach (string path in MixamoImport.BodyPaths)
-                One(path, path.Contains("/Female/") ? hers : his, path.Contains("/Police/") ? Officers : Civilians);
+                One(path, path.Contains("/Police/") ? police : path.Contains("/Female/") ? hers : his, path.Contains("/Police/") ? Officers : Civilians);
+            OfficerMaker.Arm();
             AssetDatabase.SaveAssets();
         }
 

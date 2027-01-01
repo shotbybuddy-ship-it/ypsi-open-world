@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LilYpsi.Crime
 {
-    public enum Offence { HouseAlarm, BurglarySeen, AlarmedBurglary, RammedCruiser, Evading, Jailbreak }
+    public enum Offence { HouseAlarm, BurglarySeen, AlarmedBurglary, RammedCruiser, Evading, Jailbreak, Burglary }
 
     /// <summary>
     /// The rules of the wanted stars, without anything 3D. Stars go up with offences. While the police see
@@ -36,7 +36,7 @@ namespace LilYpsi.Crime
         /// <summary>The player drove away from the police for a while.</summary>
         public event Action Evaded;
 
-        static int StarsFor(Offence what) => what is Offence.HouseAlarm or Offence.BurglarySeen ? 1 : 2;
+        static int StarsFor(Offence what) => what is Offence.HouseAlarm or Offence.BurglarySeen or Offence.Burglary ? 1 : 2;
 
         /// <summary>False when it does not count, like the second bump of one crash.</summary>
         public bool Offend(Offence what)
@@ -134,17 +134,17 @@ namespace LilYpsi.Crime
     /// </summary>
     public class ArrestClock
     {
-        public const float InCar = 3f, OnFoot = 1.6f, CarReach = 7.5f, FootReach = 5f, Still = 1.6f, Pushed = 3.2f;
+        public const float InCar = 3f, OnFoot = 1.6f, CarReach = 7.5f, FootReach = 2.4f, FootKeep = 3.2f, Still = 1.6f, Pushed = 3.2f;
 
         /// <summary>0 to 1.</summary>
         public float Progress { get; private set; }
 
         /// <summary>True in the moment of the arrest.</summary>
-        /// <param name="gap">Metres to the closest cruiser that sees the player.</param>
+        /// <param name="gap">Metres to the closest cruiser that sees the player, or to the closest officer for somebody on foot.</param>
         public bool Tick(float dt, float gap, float speed, bool onFoot)
         {
             // Once they have the car, a push from a cruiser does not set it free. Driving off does.
-            bool held = onFoot ? gap < FootReach : gap < CarReach && speed < (Progress > 0.15f ? Pushed : Still);
+            bool held = onFoot ? gap < (Progress > 0.15f ? FootKeep : FootReach) : gap < CarReach && speed < (Progress > 0.15f ? Pushed : Still);
             Progress = Mathf.Clamp01(Progress + (held ? dt / (onFoot ? OnFoot : InCar) : -dt * 0.8f));
             if (Progress < 1f) return false;
             Progress = 0f;

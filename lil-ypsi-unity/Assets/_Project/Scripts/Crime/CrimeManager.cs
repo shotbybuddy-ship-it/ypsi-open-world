@@ -47,6 +47,8 @@ namespace LilYpsi.Crime
         public event Action<string, bool> Said;
         /// <summary>A house alarm goes off.</summary>
         public event Action AlarmTripped;
+        /// <summary>No alarm, but a neighbor saw it and called the police after the robbery.</summary>
+        public event Action Reported;
 
         void Awake()
         {
@@ -97,7 +99,12 @@ namespace LilYpsi.Crime
             Said?.Invoke($"${haul.cash} cash and hot goods worth ${haul.goods}. Find a fence!", true);
             Vector3 door = city.houses[haul.house].door;
             if (haul.alarmed) wanted.Offend(Offence.AlarmedBurglary, door);
-            else if (saw) wanted.Offend(Offence.BurglarySeen, door);
+            else
+            {
+                // Every robbery brings the police. Without an alarm they only hear of it once the thief is done.
+                wanted.Offend(saw ? Offence.BurglarySeen : Offence.Burglary, door);
+                Reported?.Invoke();
+            }
         }
 
         void Sell()

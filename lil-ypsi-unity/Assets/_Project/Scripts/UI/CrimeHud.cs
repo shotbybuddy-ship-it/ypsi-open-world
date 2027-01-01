@@ -47,6 +47,7 @@ namespace LilYpsi.UI
             wanted.Said += news.Tell;
             jail.Said += news.Tell;
             crime.AlarmTripped += () => Warn("HOUSE ALARM!  YPD IS ON THE WAY");
+            crime.Reported += () => Warn("A NEIGHBOR CALLED IT IN!  YPD IS ON THE WAY");
             jail.BrokeOut += () => news.Tell($"You are out! {JailSentence.HeadStart:0} seconds before the monitor calls the YPD. GO!", true);
             jail.Alerted += () => Warn("ANKLE MONITOR TRIPPED\nYPD TRACKING YOUR LOCATION");
             jail.Busted += ShowBusted;

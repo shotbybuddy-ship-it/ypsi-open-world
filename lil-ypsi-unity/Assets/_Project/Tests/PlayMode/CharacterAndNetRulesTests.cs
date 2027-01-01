@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LilYpsi.Admin;
 using LilYpsi.Core;
+using LilYpsi.Crime;
 using LilYpsi.Net;
 using LilYpsi.People;
 using NUnit.Framework;
@@ -40,6 +41,33 @@ namespace LilYpsi.Tests
     {
         [TearDown]
         public void Alone() { CityClock.StopSharing(); Permissions.Grant(Role.Player); }
+
+        // ---- The police of other players ----
+
+        [Test]
+        public void CopsGoOverTheLineAndNonsenseDoesNot()
+        {
+            var cops = new List<CopState>
+            {
+                new() { slot = 0, flags = CopState.Flag.Lights | CopState.Flag.Siren, at = new Vector3(10.25f, 2f, -3000.5f), turn = new Vector3(0f, 270f, 1f), speed = Vector3.right * 12f, steer = -0.5f },
+                new() { slot = 2, flags = CopState.Flag.Lights | CopState.Flag.OfficerOut | CopState.Flag.Armed, uniform = 2, at = Vector3.one, feet = new Vector3(5f, 1f, 7f), feetYaw = 90f, feetSpeed = 5.5f },
+            };
+            string text = CopState.Encode(12.5, cops).Insert(2, "3|");
+            var back = new List<CopState>();
+            Assert.IsTrue(CopState.TryDecode(text, out int id, out double time, back));
+            Assert.AreEqual((3, 12.5, 2), (id, time, back.Count));
+            Assert.AreEqual((cops[0].flags, cops[0].at, -90f), (back[0].flags, back[0].at, back[0].turn.y));
+            Assert.AreEqual((2, 2, cops[1].flags, cops[1].feet, 5.5f), (back[1].slot, back[1].uniform, back[1].flags, back[1].feet, back[1].feetSpeed));
+            Assert.IsTrue(CopState.TryDecode("c|3|1000", out _, out _, back) && back.Count == 0, "the chase is over");
+            foreach (string bad in new[] { null, "", "c|", "c|3", "c|x|1000", text + "|1", text.Replace("10.25", "NaN"), text.Replace("10.25", "1e9") }) Assert.IsFalse(CopState.TryDecode(bad, out _, out _, back), bad);
+
+            var tracks = new CopTracks();
+            tracks.Add(1.0, cops, 50.0);
+            Assert.IsTrue(tracks.All[0].car != null && tracks.All[0].feet == null && tracks.All[1].car == null && tracks.All[2].feet != null);
+            Assert.IsTrue(tracks.Any(53.0) && !tracks.Any(55.0), "gone after some silence");
+            tracks.Add(1.1, new List<CopState>(), 50.1);
+            Assert.IsTrue(tracks.All[0].car == null && tracks.All[2].feet == null);
+        }
 
         // ---- Characters ----
 

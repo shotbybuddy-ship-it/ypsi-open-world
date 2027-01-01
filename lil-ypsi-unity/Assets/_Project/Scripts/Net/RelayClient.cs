@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LilYpsi.Crime;
 using LilYpsi.People;
 using UnityEngine;
 
@@ -12,6 +13,8 @@ namespace LilYpsi.Net
         public bool staff;
         public CharacterProfile look;
         public readonly PlayerTrack track = new();
+        /// <summary>The police that are after this player.</summary>
+        public readonly CopTracks cops = new();
     }
 
     public enum Link { Solo, Connecting, Online }
@@ -27,6 +30,7 @@ namespace LilYpsi.Net
         readonly Func<ILine> connect;
         readonly Dictionary<int, Peer> peers = new();
         readonly List<string> mail = new();
+        readonly List<CopState> cops = new();
         ILine line;
         double tryAt, startedAt, wait = FirstWait;
         bool greeted, stopped;
@@ -134,6 +138,11 @@ namespace LilYpsi.Net
                 if (PlayerState.TryDecode(text, out int id, out PlayerState state) && peers.TryGetValue(id, out Peer who)) who.track.Add(state, now);
                 return;
             }
+            if (text[0] == 'c')
+            {
+                if (CopState.TryDecode(text, out int id, out double time, cops) && peers.TryGetValue(id, out Peer chased)) chased.cops.Add(time, cops, now);
+                return;
+            }
             Incoming m;
             try { m = JsonUtility.FromJson<Incoming>(text); }
             catch (ArgumentException) { return; }
@@ -195,6 +204,9 @@ namespace LilYpsi.Net
         }
 
         public void SendState(PlayerState state) { if (Online) line.Send(state.Encode()); }
+
+        /// <summary>The cruisers and officers after us. An empty list when the case is closed.</summary>
+        public void SendCops(double time, List<CopState> cops) { if (Online) line.Send(CopState.Encode(time, cops)); }
 
         public void SetLook(CharacterProfile now)
         {

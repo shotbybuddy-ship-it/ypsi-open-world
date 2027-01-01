@@ -1,5 +1,5 @@
 using LilYpsi.Core;
-using LilYpsi.Sound;
+using LilYpsi.People;
 using LilYpsi.Vehicles;
 using LilYpsi.Wayfinding;
 using LilYpsi.World;
@@ -21,6 +21,12 @@ namespace LilYpsi.Crime
         [Tooltip("Red and blue light on the street and the walls.")]
         [SerializeField] CityLight redBeam, blueBeam;
 
+        /// <summary>A cruiser on a call that gets less far than this in this time backs out and goes around, in metres and seconds.</summary>
+        public const float StuckReach = 2.5f, StuckTime = 2.5f;
+        /// <summary>How close to somebody on foot, and to the place of a call, the officer steps out.</summary>
+        public const float FootFrom = 22f, SceneReach = 45f;
+        const float SceneClose = 20f, BlockedFor = 4f, TooFarToWalk = 110f;
+
         /// <summary>The cone in front of the car, and how close it notices anybody, in metres.</summary>
         public const float SightLong = 95f, SightHalf = 55f, SightNear = 20f;
         // How a cruiser drives: on patrol, and with 1, 2 and 3 stars. The player's beater does 30 m/s, pulls 9 and grips 1.65.
@@ -34,12 +40,18 @@ namespace LilYpsi.Crime
         Rigidbody body;
         PoliceDispatch dispatch;
         PoliceDriver driver;
-        float lookAt, askAt, blink, room = 100f, onRoadsUntil, upsideDown;
+        PoliceLights lights;
+        PoliceOfficer officer;
+        float lookAt, askAt, room = 100f, onRoadsUntil, upsideDown;
+        float stillFor, blockedUntil, noDoorUntil;
+        Vector3 anchor;
+        Rigidbody blocker;
+        bool blocked, reversedWay;
         Vector2 asked;
         Vector3 before;
         int slot;
         bool searching;
-        float late, waiting, nearest, otherSirenAt;
+        float late, waiting, nearest;
         int tuned = -1;
 
         public string Name { get; private set; }
@@ -51,10 +63,21 @@ namespace LilYpsi.Crime
         public bool Responding { get; private set; }
         public CarController Car => car;
         public PoliceDriver Driver => driver;
-        public bool RedLight => red.sharedMaterial == redOn;
-        public bool BlueLight => blue.sharedMaterial == blueOn;
+        public bool RedLight => lights.Red;
+        public bool BlueLight => lights.Blue;
+        public bool SirenOn => lights.SirenOn;
+        /// <summary>The officer, in the car or out of it. Null as long as nobody ever stepped out.</summary>
+        public PoliceOfficer Officer => officer;
+        public bool OfficerOut => officer != null && officer.OnDuty;
+        /// <summary>How often it had to get itself free since it was put on the road.</summary>
+        public int Recoveries { get; private set; }
+        /// <summary>Beside the driver's door.</summary>
+        public Vector3 DoorSpot => transform.TransformPoint(new Vector3(StepOut[0].x, 0f, StepOut[0].y));
         /// <summary>It gave up getting free, lies on its roof, or waits for ever behind a parked car.</summary>
-        public bool NeedsHelp => driver.Wedged || upsideDown > 2.5f || waiting > 6f;
+        public bool NeedsHelp => !OfficerOut && (driver.Wedged || upsideDown > 2.5f || waiting > 6f);
+
+        /// <summary>It can take a call at a place: not stuck, and its officer is not busy somewhere else.</summary>
+        internal bool CanTake(Vector3 place) => !NeedsHelp && (!OfficerOut || officer.SeesSuspect || Vector3.Distance(transform.position, place) < 90f);
 
         /// <summary>On a call for a while and still not there, maybe on the wrong side of the river.</summary>
         internal bool Late => Responding && (late > 10f || late > 0.4f && driver.Route != null && driver.Left > 520f);
@@ -67,15 +90,17 @@ namespace LilYpsi.Crime
             body = GetComponent<Rigidbody>();
             car.FallLimit = -1000f; // the dispatch takes care of a car in the river
             driver = new PoliceDriver(car);
-            siren.clip = SoundBank.Wail;
-            siren.loop = true;
-            Loudness.Follow(siren, Channel.Sirens);
+            lights = new PoliceLights(red, blue, redOn, redOff, blueOn, blueOff, siren, redBeam, blueBeam);
         }
 
-        public void Hear(DispatchCall call) => askAt = 0f; // go there now, not in a second
+        public void Hear(DispatchCall call)
+        {
+            askAt = 0f; // go there now, not in a second
+            if (OfficerOut && !officer.SeesSuspect && Vector3.Distance(transform.position, call.where) > 90f) officer.Recall();
+        }
 
         /// <summary>Somewhere on the road, standing still.</summary>
-        internal void PutAt(Vector3 spot, Vector2 way)
+        public void PutAt(Vector3 spot, Vector2 way)
         {
             gameObject.SetActive(true);
             Quaternion turn = Quaternion.LookRotation(new Vector3(way.x, 0f, way.y));
@@ -86,16 +111,18 @@ namespace LilYpsi.Crime
             late = waiting = 0f;
             nearest = float.MaxValue;
             (askAt, upsideDown, SeesSuspect, onRoadsUntil, before) = (0f, 0f, false, 0f, Vector3.zero);
+            (stillFor, blockedUntil, noDoorUntil, anchor, Recoveries, blocked, reversedWay) = (0f, 0f, 0f, transform.position, 0, false, false);
         }
 
         internal void TakeOff()
         {
             SeesSuspect = Responding = false;
+            if (OfficerOut) officer.GetIn();
             gameObject.SetActive(false);
         }
 
         /// <param name="slot">0 comes from behind, 1 cuts off the way ahead, 2 comes beside.</param>
-        internal void Send(bool responding, int slot)
+        public void Send(bool responding, int slot)
         {
             this.slot = slot;
             if (Responding == responding) return;
@@ -110,7 +137,8 @@ namespace LilYpsi.Crime
         internal void Hold(bool still)
         {
             car.Hold(still);
-            if (still && siren.isPlaying) siren.Pause();
+            if (OfficerOut) officer.Hold(still);
+            if (still) lights.Pause();
         }
 
         internal void Think(float dt)
@@ -119,13 +147,134 @@ namespace LilYpsi.Crime
             if (Time.time >= lookAt)
             {
                 lookAt = Time.time + LookEvery;
-                SeesSuspect = Sees(suspect);
+                SeesSuspect = !OfficerOut && Sees(suspect); // nobody in it
                 room = RoomAhead();
+                blocked = blocker != null && blocker.linearVelocity.sqrMagnitude < 1f && !(dispatch.IsPlayersCar(blocker) && !suspect.onFoot);
             }
-            Lights(dt);
+            bool siren = Responding && !OfficerOut;
+            lights.Show(dt, Responding || OfficerOut, siren, siren && SeesSuspect && Vector3.Distance(suspect.position, transform.position) < Close);
             Tune(Responding ? dispatch.Stars : 0);
             upsideDown = transform.up.y < 0.35f ? upsideDown + dt : 0f;
-            if (!Responding) Patrol(dt); else Pursue(dt, suspect);
+            if (OfficerOut)
+            {
+                driver.Stop();
+                late = waiting = stillFor = 0f;
+                anchor = transform.position;
+                WithOfficer(dt, suspect);
+                return;
+            }
+            // A parked car in the lane: start steering around it in time.
+            if (blocked && room < 6f + Mathf.Abs(car.ForwardSpeed) * 1.2f && !driver.Passing && !driver.TurningAround && !Holds(suspect)) driver.Pass(FreeSide(), 1.3f);
+            if (!Responding) Patrol(dt);
+            else if (!StepsOut(suspect)) Pursue(dt, suspect);
+            Progress(dt, suspect);
+        }
+
+        // ---- Getting free ----
+
+        // The suspect's car is right here and stands still, so waiting beside it is the job.
+        bool Holds(Suspect suspect) => Responding && !suspect.onFoot && suspect.velocity.magnitude < 3f && Vector3.Distance(suspect.position, transform.position) < Holding * 2f;
+
+        // A car that wants to drive and gets nowhere: against a parked car, a curb, a house, whatever it is.
+        void Progress(float dt, Suspect suspect)
+        {
+            bool tries = driver.Asked > 1.5f || blocked && room < 5f;
+            if (!tries || Holds(suspect) || driver.BackingUp || driver.TurningAround || Vector3.Distance(transform.position, anchor) > StuckReach)
+            {
+                (anchor, stillFor) = (transform.position, 0f);
+                return;
+            }
+            stillFor += dt;
+            if (stillFor < StuckTime) return;
+            stillFor = 0f;
+            Recoveries++;
+            blockedUntil = Time.time + BlockedFor;
+            driver.BackOut(FreeSide());
+            // A new way: the second time one that starts in the other direction, if there is one.
+            reversedWay = Responding && Recoveries % 2 == 0;
+            onRoadsUntil = Time.time + 5f;
+            if (Responding) { Ask(asked == default ? Gps.Flat(dispatch.LastKnown ?? suspect.position) : asked, true); reversedWay = false; }
+        }
+
+        // Which side of the thing in front has room. Left when both do: that is the middle of the road.
+        float FreeSide()
+        {
+            float lean = -1f;
+            if (blocked && blocker != null && transform.InverseTransformPoint(blocker.worldCenterOfMass).x < -0.3f) lean = 1f;
+            if (Open(lean) || !Open(-lean)) return lean;
+            return -lean;
+
+            bool Open(float side)
+            {
+                int count = Physics.OverlapBoxNonAlloc(transform.TransformPoint(new Vector3(side * 2.9f, 1f, 4.5f)), new Vector3(0.9f, 0.5f, 2.6f), near, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++) if (near[i].attachedRigidbody != body) return false;
+                return true;
+            }
+        }
+
+        // ---- The officer ----
+
+        // True while it stops to let the officer out.
+        bool StepsOut(Suspect suspect)
+        {
+            if (Time.time < noDoorUntil || dispatch.Arrested || transform.up.y < 0.7f) return false;
+            float gap = Vector3.Distance(suspect.position, transform.position);
+            bool still = suspect.velocity.magnitude < 3f, close = suspect.onFoot && SeesSuspect && gap < FootFrom;
+            bool scene = false;
+            if (!dispatch.InSight && dispatch.Scene is Vector3 place && (suspect.onFoot || !dispatch.SceneChecked))
+            {
+                float away = Vector3.Distance(place, transform.position);
+                scene = away < SceneClose || away < SceneReach && driver.Route != null && !driver.TurningAround && Vector2.Distance(asked, Gps.Flat(place)) < 25f && driver.Left < 14f;
+            }
+            // Stuck, but close: then the rest of the way on foot.
+            Vector3 goal = dispatch.InSight ? suspect.position : dispatch.LastKnown ?? suspect.position;
+            bool near = Time.time < blockedUntil && (suspect.onFoot || still) && Vector3.Distance(goal, transform.position) < SceneReach;
+            if (!close && !scene && !near) return false;
+            driver.Stop();
+            if (body.linearVelocity.magnitude > 1f) return true;
+            if (!FindDoor(out Vector3 feet, out float yaw)) { noDoorUntil = Time.time + 3f; return false; }
+            if (officer == null) officer = PoliceOfficer.Make(this, dispatch);
+            officer.StepOut(feet, yaw, dispatch.Stars >= WantedLevel.Most ? PersonBody.Swat : slot % 2);
+            SeesSuspect = false;
+            if (scene) dispatch.SceneChecked = true;
+            return true;
+        }
+
+        void WithOfficer(float dt, Suspect suspect)
+        {
+            officer.Think(dt, suspect);
+            bool droveOff = !suspect.onFoot && dispatch.InSight && suspect.velocity.magnitude > 5f && Vector3.Distance(officer.Position, suspect.position) > 12f;
+            bool lost = !officer.SeesSuspect && Vector3.Distance(officer.Position, transform.position) > TooFarToWalk;
+            if (!dispatch.Arrested && (!Responding || droveOff || lost || officer.GaveUp || dispatch.InWater(officer.Position))) officer.Recall();
+            if (!officer.AtTheCar && !(officer.ReturningFor > 2.5f && !dispatch.Watched(officer.Position)) && !dispatch.InWater(officer.Position)) return;
+            officer.GetIn();
+            (askAt, lookAt, late, nearest) = (0f, 0f, 0f, float.MaxValue);
+            noDoorUntil = Time.time + 2f;
+            driver.Forget();
+        }
+
+        // Beside the car, the driver's door first. The same spots as for the player. x is right, z is forward.
+        static readonly Vector2[] StepOut = { new(-1.6f, 0.2f), new(1.6f, 0.2f), new(0f, -2.9f), new(0f, 2.9f) };
+        readonly Collider[] near = new Collider[8];
+
+        bool FindDoor(out Vector3 feet, out float yaw)
+        {
+            const float radius = 0.3f;
+            Quaternion level = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            yaw = transform.eulerAngles.y;
+            foreach (Vector2 door in StepOut)
+            {
+                feet = default;
+                if (!Physics.Raycast(transform.position + level * new Vector3(door.x, 1.5f, door.y), Vector3.down, out RaycastHit ground, 3.5f, ~0, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.7f || ground.rigidbody != null) continue;
+                feet = ground.point + Vector3.up * 0.06f;
+                if (Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (radius + 0.1f), feet + Vector3.up * (1.75f - radius), radius, near, ~0, QueryTriggerInteraction.Ignore) > 0) continue;
+                // A thin wall between the seat and the spot also counts as in the way.
+                if (!dispatch.ClearLine(transform.position + Vector3.up * 0.7f, feet + Vector3.up)) continue;
+                if (door.y == StepOut[0].y) yaw += door.x < 0f ? -90f : 90f;
+                return true;
+            }
+            feet = default;
+            return false;
         }
 
         void Tune(int stars)
@@ -190,7 +339,7 @@ namespace LilYpsi.Crime
             searching = false;
             if (dispatch.InSight && slot > 0 && !suspect.onFoot) to += Gps.Flat(suspect.velocity) * 3.5f; // not behind, but across the way
             if (driver.Route == null || Vector2.Distance(asked, to) > 22f || driver.Left < 10f) Ask(to, false);
-            driver.Follow(dt, top, 100f);
+            driver.Follow(dt, top, blocked ? Mathf.Max(room, 3.5f) : 100f);
         }
 
         // To some place around here. Of a few, the first one it can drive to without turning around.
@@ -211,7 +360,7 @@ namespace LilYpsi.Crime
             if (!now && Time.time < askAt) return;
             askAt = Time.time + AskEvery;
             asked = to;
-            driver.Take(dispatch.Roads.Find(Gps.Flat(transform.position), to, Gps.Flat(transform.forward).normalized));
+            driver.Take(dispatch.Roads.Find(Gps.Flat(transform.position), to, Gps.Flat(transform.forward).normalized * (reversedWay ? -1f : 1f)));
         }
 
         /// <summary>In the cone or very close, and nothing solid in between.</summary>
@@ -230,8 +379,9 @@ namespace LilYpsi.Crime
             const float most = 26f;
             int count = Physics.SphereCastNonAlloc(transform.position + Vector3.up * 0.4f, 0.8f, transform.forward, hits, most, ~0, QueryTriggerInteraction.Ignore);
             float free = 100f;
+            blocker = null;
             for (int i = 0; i < count; i++)
-                if (hits[i].rigidbody != body && (hits[i].rigidbody != null || hits[i].collider is CharacterController)) free = Mathf.Min(free, hits[i].distance - 1.5f);
+                if (hits[i].rigidbody != body && (hits[i].rigidbody != null || hits[i].collider is CharacterController) && hits[i].distance - 1.5f < free) (free, blocker) = (hits[i].distance - 1.5f, hits[i].rigidbody);
             return Mathf.Max(free, 0f);
         }
 
@@ -248,20 +398,44 @@ namespace LilYpsi.Crime
             if (theirs > RamSpeed && theirs > ours + 1f) dispatch.Rammed(this);
         }
 
-        void Lights(float dt)
+        // ---- For the other players ----
+
+        /// <summary>What the others see of this cruiser and its officer.</summary>
+        internal CopState Report(int number)
         {
-            blink += dt * (Responding ? 5.5f : 0.9f);
-            bool one = Mathf.Repeat(blink, 2f) < 1f;
-            Material r = one ? redOn : redOff, b = one ? blueOff : blueOn;
-            if (red.sharedMaterial != r) red.sharedMaterial = r;
-            if (blue.sharedMaterial != b) blue.sharedMaterial = b;
-            float bright = Responding ? 3.2f : 0.7f;
-            redBeam.Strength = one ? bright : 0f;
-            blueBeam.Strength = one ? 0f : bright;
-            // The slow wail on the way, the quick yelp once they are on somebody's bumper.
-            AudioClip wants = SeesSuspect && Vector3.Distance(dispatch.Suspect.position, transform.position) < Close ? SoundBank.Yelp : SoundBank.Wail;
-            if (siren.clip != wants && Time.time > otherSirenAt) (siren.clip, otherSirenAt) = (wants, Time.time + 5f); // this stops it
-            if (Responding != siren.isPlaying) { if (Responding) siren.Play(); else siren.Stop(); }
+            var s = new CopState { slot = number, at = transform.position, turn = transform.eulerAngles, speed = body.isKinematic ? Vector3.zero : body.linearVelocity, steer = car.Steering };
+            if (Responding || OfficerOut) s.flags |= CopState.Flag.Lights;
+            if (lights.SirenOn) s.flags |= CopState.Flag.Siren;
+            if (siren.clip == Sound.SoundBank.Yelp) s.flags |= CopState.Flag.Yelp;
+            if (car.Braking && !OfficerOut) s.flags |= CopState.Flag.Braking;
+            if (!OfficerOut) return s;
+            s.flags |= CopState.Flag.OfficerOut;
+            if (officer.Body.Armed) s.flags |= CopState.Flag.Armed;
+            if (officer.Body.Jumping) s.flags |= CopState.Flag.InAir;
+            (s.uniform, s.feet, s.feetYaw, s.feetSpeed) = (officer.Body.Uniform, officer.Position, officer.transform.eulerAngles.y, officer.Person.enabled ? officer.Person.Speed : 0f);
+            return s;
+        }
+
+        /// <summary>A cruiser of another player: the same looks, lights and siren, and nothing that can push anybody.</summary>
+        internal static RemoteCruiser MakeRemote(PoliceCar prefab, Transform parent)
+        {
+            var shelf = new GameObject("Shelf"); // switched off, so nothing in the copy wakes up before it is stripped
+            shelf.SetActive(false);
+            PoliceCar copy = Instantiate(prefab, shelf.transform);
+            GameObject made = copy.gameObject;
+            var lights = new PoliceLights(copy.red, copy.blue, copy.redOn, copy.redOff, copy.blueOn, copy.blueOff, copy.siren, copy.redBeam, copy.blueBeam);
+            var engine = made.GetComponent<CarController>();
+            Transform[] wheels = engine.Wheels;
+            DestroyImmediate(copy);
+            DestroyImmediate(engine);
+            DestroyImmediate(made.GetComponent<Rigidbody>());
+            foreach (Collider c in made.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+            var cruiser = made.AddComponent<RemoteCruiser>();
+            cruiser.Begin(lights, wheels);
+            made.SetActive(false);
+            made.transform.SetParent(parent, false);
+            Destroy(shelf);
+            return cruiser;
         }
     }
 }

@@ -33,6 +33,8 @@ namespace LilYpsi.People
         public Anchor[] bags;
         public Mesh chain;
         public Mesh[] straps;
+        [Tooltip("Officers only: the pistol in the right hand. Only shown while aiming.")]
+        public GameObject sidearm;
 
         static readonly int topId = Shader.PropertyToID("_TopTint"), bottomId = Shader.PropertyToID("_BottomTint"), hatId = Shader.PropertyToID("_UnderHat"), studioId = Shader.PropertyToID("_Studio"), colourId = Shader.PropertyToID("_GearColour"), letterId = Shader.PropertyToID("_LetterTint");
         // A white letter does not show on a white cap.

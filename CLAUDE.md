@@ -29,12 +29,13 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Ypsi World & Economy Pass (December 31, 2026):** the "Lil-" names, the Lil-YATA Transit Center, five Lil-Fill gas stations with fuel, gas cans and roadside help, and three diners with energy and sprint boosts
 - [x] **Milestone 1, Phase 3A (December 31, 2026):** rigged male and female characters with a Character Creator, multiplayer over WebSockets with chat, and the Admin menu behind a PIN
 - [x] **Milestone 1, character update (January 1, 2027):** Mixamo people instead of bodies sculpted in code, a wardrobe with fitted caps, skullies, shades, chains and bags, a driver who really sits in the car, and a phone chat button that covers nothing
-- [ ] **Next: Milestone 2**, see the locked milestones right below
+- [x] **Milestone 2, part 1 (January 1, 2027):** every house robbery is reported, cruisers that free themselves, and Mixamo officers who step out, run after the player and make the arrest
+- [ ] **Next: the rest of Milestone 2**, see the locked milestones right below
 
 ## MILESTONES: LOCKED (from the owner, December 31, 2026)
 Three big passes, in this order. They win over the order of the older roadmap further down.
 1. **Milestone 1: Characters + Multiplayer + Admin Menu.** Done.
-2. **Milestone 2: On-Foot YPD + Walkable Robbery Interiors + Melee/Guns + Hood Red Zones.**
+2. **Milestone 2** (the on-foot YPD is done): **On-Foot YPD + Walkable Robbery Interiors + Melee/Guns + Hood Red Zones.**
 3. **Milestone 3: Map v2 Hills & Civ Jobs.**
 
 ## Build & Quota Discipline (permanent, from the owner, December 31, 2026)
@@ -124,7 +125,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 1. **Character creator:** male and female, with faces, hair and clothes. *Done in Milestone 1: whole characters to choose from, with colourways and accessories.*
 2. **House robberies you walk through:** each one its own copy of a made-up inside, so players do not meet by accident.
 3. **Fighting:** fists and melee first, firearms after that.
-4. **On-Foot YPD Arrests** (part of the future Character & Animation pass): replace car-to-car proximity busts with uniformed officers exiting cruisers to chase on foot and cuff the player face-to-face once rigged human character models are added.
+4. **On-Foot YPD Arrests:** uniformed officers leave the cruiser, chase on foot and make the arrest. *Done. Putting on the cuffs has no animation of its own yet.*
 5. **Hood Red Zones:** Sycamore Meadows, parts of the South Side, parts of West Willow. Higher risk, higher pay. These are real neighborhoods with real people: the danger is made up for the game, the edges are ours, and screens never claim anything about the real place.
 
 ## Strict rules
@@ -151,13 +152,13 @@ lil-ypsi-unity/Assets/
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground), CityMap (the whole city as one small flat map)
     Scripts/Wayfinding/  RoadGraph (finds the way, A*), Route (the line and its turns), Gps (where to go now, new route after a wrong turn)
     Scripts/People/      WalkingPerson (walk, run, jump), CharacterProfile and MyCharacter (who somebody is, and saving it), Wardrobe (everything to wear, and Closet: what somebody owns), FitRig (one character with its hat, chain and bag), GearSet (the accessories), PersonBody (animation and sitting), Studio (films it for the creator)
-    Scripts/Net/         PlayerState and Messages (what is sent), PlayerTrack (smooth motion), RelayClient (the session, no 3D), Lines (the connection), Multiplayer (brings it into the game), RemotePlayer, RemoteCar
+    Scripts/Net/         PlayerState and Messages (what is sent), PlayerTrack (smooth motion), RemotePolice (the cruisers and officers after another player), RelayClient (the session, no 3D), Lines (the connection), Multiplayer (brings it into the game), RemotePlayer, RemoteCar
     Scripts/Admin/       AdminAccess (the PIN), AdminActions (everything the staff menu does)
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip, handbrake slide. CarLights: brake lights. TouchSteering: gentle steering for thumbs
     Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Lil-Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
-    Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots, the siren itself is in PoliceCar
+    Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, PoliceOfficer (on foot), PoliceLights (light bar and siren), CopState and RemoteCruiser (the police of other players), LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots
     Scripts/Town/        FuelTank, PumpMeter, Energy and Dish (the rules, no 3D), Supplies (gas, cans and energy, and saving them), FuelManager, DinerManager
     Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
     Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
@@ -278,14 +279,18 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Rob a house:** 36 houses in 12 neighborhoods, amber icons on the full map and an amber light at the door. On foot, hold E (4 to 6.5 s). Jump forces the door: quicker, but louder. Easy, Medium and Tough houses pay $25-36, $34-48, $46-60 in cash and $120-180, $180-260, $260-350 in hot goods; the alarm goes off in 15, 30 or 50% of tries. After a robbery or an alarm that door is shut for 8 minutes. All numbers are in `Burglaries`.
 - **Never save or show a real address, name or house number for a robbery.** `CrimeSpots` holds only a neighborhood, a difficulty and a place. How hard a neighborhood is was made up for the game; on screen say only Easy, Medium and Tough.
 - **Hot goods** are worth nothing until sold at one of two Shady Fences, not while the police are watching. Busted first, and they are gone.
-- **Stars** (`WantedLevel`): 1 for an alarm, 2 for finishing with the alarm on, ramming a cruiser, evading or a breakout, 3 for more trouble after a breakout or a long chase with three offences. While a cruiser sees the player the stars flash and nothing cools down. Out of sight: 14 s for each star. Seen again: it starts over.
+- **Every finished robbery is reported. Keep it that way.** With no alarm a neighbor calls it in: 1 star, and the call names the exact door (`PoliceDispatch.Scene`, for 75 s), so cruisers go to the house and not to where the player ran.
+- **Stars** (`WantedLevel`): 1 for an alarm or a quiet robbery, 2 for finishing with the alarm on, ramming a cruiser, evading or a breakout, 3 for more trouble after a breakout or a long chase with three offences. While a cruiser sees the player the stars flash and nothing cools down. Out of sight: 14 s for each star. Seen again: it starts over.
 - **Trouble means:** off duty from Lil-Yber, no Lil-Yber, no bus. R in the car only puts it back where it was a moment ago, or R would be the way out of every chase.
 - **Cruisers** (`PoliceDispatch`, `PoliceCar`): three cars in all, two patrol around the player, one comes per star. They drive on `RoadGraph` with the ordinary `CarController`. A cruiser sees 95 m ahead in a cone and 20 m all around, never through walls. Cars that are far away or stuck are put on another road, only where the player is not looking. So is one whose way to a call is long: a single star cools off after 28 s, so the police must be there sooner (they need 5 to 20 s). The dispatch remembers the last 6 places where a cruiser got stuck, and sends the next one another way.
 - **Harder per star** (`PoliceCar`): on patrol a cruiser drives like the starter car's big brother. At 1, 2 and 3 stars top speed goes 36, 40, 44 m/s, pull 10, 11.5, 13, grip 1.68, 1.71, 1.75, and it brakes later for bends (`PoliceDriver.Nerve`). The player's car has 30, 9 and 1.65, so nobody gets away on a straight road: turn, and get out of sight. A test checks that every star is harder, and another that a scripted driver can shake them off at 1, 2 and 3 stars (about one try in five at 3 stars, hard on purpose).
+- **Never stuck:** a cruiser that should be driving and gets less than 2.5 m further in 2.5 s backs out to the freer side and asks for another way (`PoliceCar.Progress`, `PoliceDriver.BackOut`). It also goes around a car that stands in its way (`Pass`). A cruiser that is stuck or whose officer is out never counts as the one sent to a new call; if all are busy, the worst one is replaced.
+- **Officers on foot** (`PoliceOfficer`): when the player is on foot within 22 m, or the cruiser is at the house or blocked within 45 m, the officer steps out on the driver's side. Ch15 and Ch18 are patrol, Swat comes at 3 stars. They run a bit slower than a sprinting player (5.7 to 6.3 m/s), follow the way the player ran, and draw the pistol up close; nobody shoots yet. The siren stops and the lights stay on. If the player drives off or gets away, they walk back and the cruiser goes on.
+- **On foot only an officer can arrest**, from 2.4 m; a cruiser parked nearby cannot.
 - **Out of sight** the police only know the last place (`PoliceDispatch.LastKnown`). A sighting, call or ping moves it; it never follows the player by itself, and in the hunt for a monitor new cruisers come from around that place.
 - **Staying on the road:** the old drifting came from new routes that began in the opposite direction: one wide U-turn over the lawns. Now `PoliceDriver.TurnAround` does a turn in several moves between the curbs, and a patrol picks places that lie ahead (`Wander`). A cruiser on a call is only swapped as "late" when it has stopped getting closer.
 - Cruisers stop once they have a car that stands still. If they kept pushing, they would shove it free again.
-- **Busted:** 3 s nearly still next to a cruiser, or 1.6 s on foot. Hot goods gone, $25 for towing if there is that much, then the YPD yard: 60, 90 or 120 s, or bail for $75, $125 or $175.
+- **Busted:** 3 s nearly still in the car next to a cruiser, or 1.6 s on foot with an officer within reach. Hot goods gone, $25 for towing if there is that much, then the YPD yard: 60, 90 or 120 s, or bail for $75, $125 or $175.
 - **The yard** stands on an empty lot beside S Huron St, where the owner wants it, facing the street, with room at the curb. It is **our own made-up building**. The real police station is somewhere else (W Michigan Ave); do not mark it as well. Its size is in `JailManager`, and `CrimeMaker` builds to it.
 - **Breakout:** up the crates and over the low part of the back fence. Then the **ankle monitor**. First an **18 s head start** (`JailSentence.HeadStart`): no stars, no call. Then the first ping: at least 2 stars, and again every **22 s** (`PingEvery`) it tells the police where the player is at that moment. In between they search that area. Reloading keeps the head start as it was. Cut it off for $200 at a Back-Alley Cut-Off (one last 15 s call goes out), or last 5 minutes until the battery is empty. Caught with it on: double time and double bail, at most 10 minutes and $700.
 - **Standoff:** while the player is in the yard or has the head start, no patrol comes within 90 m of the way out (`JailManager.Standoff`). They are not put there, do not drive through, and one that is there is taken away when nobody looks. It ends with the first ping.
@@ -294,7 +299,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Lil Ypsi > Place The Crime Spots** (`CrimeMaker`) only reads the map. It picks the places and builds the yard and the police car. **Rebuild All Of Crime** does that, then the city map and the menus.
 - The siren is a real American one: the slow wail on the way, the quick yelp when a cruiser is close and sees the player. It fades evenly to nothing at 190 m.
 - **Rebuild The YPD Yard** and **Rebuild The Police Car** change only the looks. Use those, because **Place The Crime Spots** picks all places again.
-- Tests: `CrimeRulesTests` (no game needed), `YpsiCrimeTests`, `YpsiCrimeReloadTests`, `YpsiPoliceTests`. Other tests run without police (`PoliceDispatch.Quiet`).
+- Tests: `CrimeRulesTests` (no game needed), `YpsiCrimeTests`, `YpsiCrimeReloadTests`, `YpsiPoliceTests`, `YpsiFootPoliceTests`. Other tests run without police (`PoliceDispatch.Quiet`).
 
 ### Settings, graphics and touch
 - The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Day Speed, Audio (see "Sound"), Show Touch Controls, the steering style (Buttons or Thumbstick) and Steering Sensitivity (50 to 150%), and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
@@ -351,7 +356,8 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Shader `LilYpsi/Fit`** is URP Lit's own light plus the city's street lamps, matte. Colours of the mesh say what is cloth and what hides under a hat. In gear, a point with uv.x above 1.5 keeps its own colour.
 - **`PersonBody`** plays the animations, and puts somebody in a seat: 0.89 of their size only while seated, leaning back 10 degrees, hands on the wheel and feet on the floor. A test checks that every cap stays under the roof.
 - **`CabinMaker`** opens the floor of the starter car for legs and lowers its front seats and steering wheel; the floor of the model is as high as the windows. Only the car people are seen in gets this. **Rebuild The Sedan** runs it. Then run **Build The Menus And Minimap**, the car of other players is a copy.
-- **Combat and pistol clips** for Milestone 2 are ready in `Assets/Models/Characters/Animations/Combat` and `/Pistol`, and the three officers in `Prefabs/Police`. Nothing uses them yet.
+- **The three officers** are in `Resources/Officers` (not in Git), with their own animation controller and a plain pistol of our own. **Lil Ypsi > Characters > Make The Officers Ready** (`OfficerMaker`) makes them again. Never run `MoveMaker` by itself for the civilians: a new controller file means every fit must be made again.
+- **Combat and the other pistol clips** for the rest of Milestone 2 are ready in `Assets/Models/Characters/Animations/Combat` and `/Pistol`. Only "pistol idle" is used so far.
 - `CharacterCreator` opens before the neighborhood picker on a first visit, and from **Settings > Customize Character**. Done saves, Esc changes nothing (the first time there is no Esc).
 - Tests: `CharacterAndNetRulesTests`, `YpsiOnlineTests`, `SedanTests`.
 
@@ -362,7 +368,8 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Only WebSockets**, never raw UDP or TCP: a browser cannot do those. `ILine` is the connection: `WebLine` in the browser, `SocketLine` in the editor (set the environment variable `LILYPSI_RELAY` before starting Unity).
 - **What is sent:** small JSON messages (`t` says which: hello, look, chat, login, admin; back come welcome, join, left, look, staff, chat, say, clock, login, admin, announce, bring, kicked). Positions are a short text 12 times a second, 2 to 3 times when standing still: `s|milliseconds|driving|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer`, and on foot `|x|y|z|yaw` of the parked car.
 - Others are shown 0.17 s in the past, between two known positions (`PlayerTrack`). **They cannot be bumped into yet**: remote cars have no physics, so a bad connection never throws our car around.
-- Shared: characters, cars, names, clock, chat. **Not shared yet:** traffic cops, robberies, passengers and cash. Everybody has their own.
+- **Police:** while cruisers are after a player, that player's game sends them 8 times a second (`c|milliseconds|`, then 18 fields per cruiser, see `CopState`), and everybody else sees the cruisers, lights, siren and officers. They are pictures only: everybody is chased by their own police. A relay started before January 1, 2027 drops these messages, so start it again after an update.
+- Shared: characters, cars, names, clock, chat, and how the police look. **Not shared yet:** robberies, passengers and cash. Everybody has their own.
 - Chat and names are cleaned twice, by the game and by the relay: no `<` or `>`, no control signs, 160 letters at most, 5 lines in 6 seconds.
 
 ### Admin menu

@@ -7,7 +7,7 @@ const { start, Reader } = require('./relay.js');
 let time = 1e6;
 const made = () => new World({ pin: '4455', now: () => time });
 function join(world, name, address = name) {
-  const got = [], p = world.connect({ send: t => got.push(t[0] === 's' ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
+  const got = [], p = world.connect({ send: t => got.push('sc'.includes(t[0]) ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
   world.message(p, JSON.stringify({ t: 'hello', v: 2, look: { name, frame: 1, fit: 10, colourway: 4, hat: 1, hatColour: 9, shades: 2, chain: 1, bag: 2 } }));
   p.got = got;
   p.last = kind => got.filter(m => m.t === kind).pop();
@@ -46,6 +46,20 @@ const tests = {
     assert.equal(b.got.length, before);
     for (let i = 0; i < 500; i++) a.say(AT);
     assert.ok(b.got.length - before < 90, 'a flood is cut off');
+  },
+  'the police after somebody are shown to the others'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo');
+    const one = '|0|3|0|10.5|2|-30.25|90|0|0|12|0|0|0.5|0|0|0|0|0', chase = 'c|1000' + one + one.replace('|0|3', '|1|9');
+    a.say(chase);
+    assert.ok(b.got.includes('c|1|' + chase.slice(2)) && !a.got.some(t => t[0] === 'c'));
+    const late = join(w, 'Cy');
+    assert.ok(late.got.includes('c|1|' + chase.slice(2)), 'also to somebody who comes later');
+    const before = b.got.length;
+    for (const bad of ['c', 'c|', 'c|1000|1', chase + '|1', 'c|1000' + one.repeat(4), chase.replace('10.5', 'NaN'), chase + '\n']) a.say(bad);
+    assert.equal(b.got.length, before);
+    a.say('c|1200');
+    assert.ok(b.got.includes('c|1|1200'), 'the chase is over');
+    assert.ok(!join(w, 'Di').got.some(t => t[0] === 'c'));
   },
   'chat'() {
     const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo');

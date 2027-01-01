@@ -65,6 +65,8 @@ namespace LilYpsi.Vehicles
         /// <summary>Forward speed in metres per second. Negative when reversing.</summary>
         public float ForwardSpeed => Vector3.Dot(body.linearVelocity, transform.forward);
         public int WheelsOnGround { get; private set; }
+        /// <summary>Front left, front right, rear left, rear right.</summary>
+        public Transform[] Wheels => wheels;
         public float TopSpeed => topSpeed;
         public float Acceleration => acceleration;
         public float Grip => grip;

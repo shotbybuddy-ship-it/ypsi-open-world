@@ -38,13 +38,14 @@ namespace LilYpsi.Crime
         [SerializeField] int patrols = 2;
 
         const float Guess = 3.5f; // seconds they think ahead when they lose sight
+        const float SceneFor = 75f, SameScene = 5f; // seconds a house is watched after a call, metres
         const float TooFar = 420f, PlanEvery = 0.5f, InView = 170f;
 
         /// <summary>Off in tests that are about something else.</summary>
         public static bool Quiet { get; set; }
 
         readonly List<IPoliceUnit> units = new();
-        readonly List<PoliceCar> cars = new(), ready = new();
+        readonly List<PoliceCar> cars = new(), ready = new(), busy = new();
         // Where cruisers got stuck lately. The next one comes another way.
         readonly Queue<Vector2> trouble = new();
         const int Remembered = 6;
@@ -53,7 +54,9 @@ namespace LilYpsi.Crime
         readonly Collider[] near = new Collider[4];
         Rigidbody playerBody;
         Vector3 lastSpot, footSpeed;
-        float planAt;
+        float planAt, sceneUntil;
+        Vector3? scene;
+        int misses;
 
         public IReadOnlyList<IPoliceUnit> Units => units;
         public IReadOnlyList<PoliceCar> Cars => cars;
@@ -64,6 +67,14 @@ namespace LilYpsi.Crime
         /// <summary>A circle that patrols stay out of, or null. See JailManager.KeepsPatrolsAway.</summary>
         public (Vector2 middle, float reach)? Standoff { get; private set; }
         public Suspect Suspect { get; private set; }
+        /// <summary>The house the last burglary call was about, as long as somebody should still go and look there.</summary>
+        public Vector3? Scene => scene != null && Time.time < sceneUntil && wanted.Stars > 0 ? scene : null;
+        /// <summary>An officer already stood at that door.</summary>
+        internal bool SceneChecked { get; set; }
+        /// <summary>They have the player, who is on the way to the yard.</summary>
+        internal bool Arrested => jail.Arriving;
+        /// <summary>For showing the cruisers of other players.</summary>
+        public PoliceCar Cruiser => cruiser;
         internal Vector3 PlayersSpeedBefore { get; private set; }
         public event Action<DispatchCall> Called;
 
@@ -90,16 +101,21 @@ namespace LilYpsi.Crime
         public void Call(CallKind kind, Vector3 where, bool last = false)
         {
             LastKnown = where;
+            if (kind is CallKind.HouseAlarm or CallKind.BurglarySeen or CallKind.Burglary)
+            {
+                if (scene is not Vector3 old || Vector3.Distance(old, where) > SameScene || Time.time > sceneUntil) SceneChecked = false;
+                (scene, sceneUntil) = (where, Time.time + SceneFor);
+            }
             var call = new DispatchCall { kind = kind, where = where, stars = wanted.Stars, last = last };
             foreach (IPoliceUnit unit in units) if (unit.OnDuty) unit.Hear(call);
-            planAt = 0f;
+            (planAt, misses) = (0f, 0);
             Called?.Invoke(call);
         }
 
         /// <summary>The chase is over: nobody remembers anything, and the cars leave.</summary>
         public void StandDown()
         {
-            LastKnown = null;
+            LastKnown = scene = null;
             InSight = false;
             foreach (PoliceCar car in cars) car.TakeOff();
         }
@@ -107,12 +123,17 @@ namespace LilYpsi.Crime
         internal bool IsPlayersCar(Rigidbody body) => body != null && body == playerBody;
         internal void Rammed(PoliceCar car) => wanted.Offend(Offence.RammedCruiser, car.Position);
 
-        /// <summary>Metres to the closest cruiser on the case that sees the player.</summary>
+        internal void PassThroughPlayersCar(Collider who) { foreach (Collider c in playerCar.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(who, c); }
+
+        /// <summary>
+        /// Metres to the closest one on the case that sees the player and can make the arrest. Somebody on foot is
+        /// arrested by an officer on foot, not by a car.
+        /// </summary>
         public float ClosestGap()
         {
             float best = float.MaxValue;
             foreach (IPoliceUnit unit in units)
-                if (unit.OnDuty && unit.Responding && unit.SeesSuspect) best = Mathf.Min(best, Vector3.Distance(unit.Position, Suspect.position));
+                if (unit.OnDuty && unit.Responding && unit.SeesSuspect && !(Suspect.onFoot && unit is PoliceCar)) best = Mathf.Min(best, Vector3.Distance(unit.Position, Suspect.position));
             return best;
         }
 
@@ -166,7 +187,11 @@ namespace LilYpsi.Crime
             foreach (IPoliceUnit unit in units) if (unit.IsPlayer && unit.OnDuty) officers++;
             int chasing = Mathf.Clamp(wanted.Stars - officers, 0, cars.Count), needed = Mathf.Max(chasing, patrols);
 
+            // Every car that can take the call, and the ones that cannot right now: stuck in view, or with an officer out
+            // somewhere else. Those never keep another one from being sent.
+            Vector3 goal = LastKnown ?? here;
             ready.Clear();
+            busy.Clear();
             foreach (PoliceCar car in cars)
             {
                 if (!car.OnDuty) continue;
@@ -181,20 +206,33 @@ namespace LilYpsi.Crime
                     trouble.Enqueue(Gps.Flat(car.Position));
                     if (trouble.Count > Remembered) trouble.Dequeue();
                 }
-                if (gone || stuck || late || camping) car.TakeOff(); else ready.Add(car);
+                if (gone || stuck || late || camping) car.TakeOff(); else (chasing == 0 || car.CanTake(goal) ? ready : busy).Add(car);
             }
-            Vector3 goal = LastKnown ?? here;
-            ready.Sort((a, b) => Vector3.SqrMagnitude(a.Position - goal).CompareTo(Vector3.SqrMagnitude(b.Position - goal)));
+            // One whose officer is already after the player keeps the case.
+            ready.Sort((a, b) => a.OfficerOut != b.OfficerOut ? (a.OfficerOut ? -1 : 1) : Vector3.SqrMagnitude(a.Position - goal).CompareTo(Vector3.SqrMagnitude(b.Position - goal)));
+            // All of them busy or stuck: one has to go, even in view, or a crime would get no police at all.
+            if (chasing > 0 && ready.Count == 0 && busy.Count == cars.Count)
+            {
+                PoliceCar worst = busy.Find(c => !Watched(c.Position)) ?? busy[0];
+                foreach (PoliceCar car in busy) if (!Watched(car.Position) == !Watched(worst.Position) && Vector3.Distance(car.Position, here) > Vector3.Distance(worst.Position, here)) worst = car;
+                worst.TakeOff();
+                busy.Remove(worst);
+            }
             foreach (PoliceCar car in cars)
             {
                 if (ready.Count >= needed) break;
-                if (car.OnDuty || !FindRoad(110f, chasing > 0 ? 230f : 330f, out Vector3 spot, out Vector2 way)) continue;
+                if (car.OnDuty) continue;
+                // No good road found for a call: look a bit further away every time, so somebody always comes.
+                if (!FindRoad(110f, chasing > 0 ? 230f + Mathf.Min(misses, 6) * 25f : 330f, out Vector3 spot, out Vector2 way)) { misses++; continue; }
+                misses = 0;
                 car.PutAt(spot, way);
                 ready.Add(car);
             }
             // An extra car of the last chase drives away when nobody sees it.
             if (ready.Count > needed && !Watched(ready[^1].Position)) { ready[^1].TakeOff(); ready.RemoveAt(ready.Count - 1); }
             for (int i = 0; i < ready.Count; i++) ready[i].Send(i < chasing, i);
+            // The others keep trying while there is work left.
+            for (int i = 0; i < busy.Count; i++) busy[i].Send(ready.Count + i < chasing, ready.Count + i);
         }
 
         // ---- Places ----
@@ -255,7 +293,16 @@ namespace LilYpsi.Crime
             return false;
         }
 
-        bool Watched(Vector3 spot)
+        internal bool InWater(Vector3 feet) => streamer.ChunkAt(feet) is not MapChunk chunk || chunk.WaterAt(Gps.Flat(feet), out float water) && feet.y < water - 0.3f;
+
+        /// <summary>The cruisers on a case, for the other players in the session.</summary>
+        public void Report(List<CopState> to)
+        {
+            to.Clear();
+            for (int i = 0; i < cars.Count; i++) if (cars[i].OnDuty && (cars[i].Responding || cars[i].OfficerOut)) to.Add(cars[i].Report(i));
+        }
+
+        internal bool Watched(Vector3 spot)
         {
             Camera eye = Camera.main;
             if (eye == null) return false;

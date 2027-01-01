@@ -131,7 +131,7 @@ namespace LilYpsi.Tests
         [Test]
         public void EveryOffenceHasItsStars()
         {
-            foreach ((Offence what, int stars) in new[] { (Offence.HouseAlarm, 1), (Offence.BurglarySeen, 1), (Offence.AlarmedBurglary, 2), (Offence.RammedCruiser, 2), (Offence.Evading, 2), (Offence.Jailbreak, 2) })
+            foreach ((Offence what, int stars) in new[] { (Offence.HouseAlarm, 1), (Offence.BurglarySeen, 1), (Offence.Burglary, 1), (Offence.AlarmedBurglary, 2), (Offence.RammedCruiser, 2), (Offence.Evading, 2), (Offence.Jailbreak, 2) })
             {
                 var w = new WantedLevel();
                 w.Offend(what);
@@ -240,7 +240,8 @@ namespace LilYpsi.Tests
             Run(4f, 5f, 8f, false);
             Assert.AreEqual(0f, a.Progress, "drove off in time");
             Assert.IsTrue(Run(3.2f, 5f, 0f, false));
-            Assert.IsTrue(Run(2f, 4f, 6f, true), "on foot running does not help close to the car");
+            Assert.IsFalse(Run(20f, 4f, 0f, true), "on foot it takes an officer within reach");
+            Assert.IsTrue(Run(2f, 2f, 6f, true), "running does not help with an officer right behind");
         }
 
         // ---- Jail ----

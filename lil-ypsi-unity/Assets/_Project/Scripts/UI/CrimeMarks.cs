@@ -119,7 +119,7 @@ namespace LilYpsi.UI
                 b.icon.localRotation = Quaternion.Euler(0f, 0f, big ? -yaw : minimap.TurnOf(yaw));
                 Paint(b.dot, units[i].Responding ? one ? red : blue : blue);
                 Show(b.cone.rectTransform, !outside);
-                b.cone.rectTransform.sizeDelta = Vector2.one * (PoliceCar.SightLong * 2f * scale);
+                b.cone.rectTransform.sizeDelta = Vector2.one * (PoliceCar.SightLong * 2f * scale * (units[i] is PoliceOfficer ? PoliceOfficer.SightPart : 1f));
                 Paint(b.cone, units[i].SeesSuspect && wanted.Stars > 0 ? new Color(1f, 0.25f, 0.2f, 0.5f) : new Color(0.45f, 0.65f, 1f, 0.32f));
             }
 

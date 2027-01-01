@@ -26,7 +26,7 @@ namespace LilYpsi.People
         public static readonly Vector2 ClipSpeeds = new(1.57f, 4.1f), HerClipSpeeds = new(1.57f, 3.54f);
 
         const float WalkUntil = 2.9f, SprintFrom = 4.1f, InAirAfter = 0.09f, HipsOverSeat = 0.28f, SeatedSize = 0.89f, Recline = 10f;
-        static readonly int blendId = Animator.StringToHash("Blend"), rateId = Animator.StringToHash("Rate"), jumpId = Animator.StringToHash("Jump"), seatedId = Animator.StringToHash("Seated"), emoteId = Animator.StringToHash("Emote"), whichId = Animator.StringToHash("Which");
+        static readonly int blendId = Animator.StringToHash("Blend"), rateId = Animator.StringToHash("Rate"), jumpId = Animator.StringToHash("Jump"), seatedId = Animator.StringToHash("Seated"), armedId = Animator.StringToHash("Armed"), emoteId = Animator.StringToHash("Emote"), whichId = Animator.StringToHash("Which");
 
         FitRig rig;
         float moving, running, offGround, lean;
@@ -39,6 +39,13 @@ namespace LilYpsi.People
         public float Speed { get; set; }
         public bool Jumping { get; set; }
         public bool Seated { get => seated; set => seated = value; }
+        /// <summary>Officers only: stands with the pistol out, aiming ahead. Not while walking.</summary>
+        public bool Armed { get; set; }
+        /// <summary>Which of Uniforms an officer wears, or -1 for everybody else.</summary>
+        public int Uniform { get; private set; } = -1;
+        /// <summary>The officers from Mixamo, in Resources/Officers: two for patrols, and SWAT for three stars.</summary>
+        public static readonly string[] Uniforms = { "Ch15", "Ch18", "Swat" };
+        public const int Swat = 2;
         /// <summary>-1 to 1, leans and looks into the bend.</summary>
         public float Steer { get; set; }
         public Pose Pose { get; private set; }
@@ -58,6 +65,26 @@ namespace LilYpsi.People
             body.transform.SetParent(parent, false);
             body.Wear(profile);
             return body;
+        }
+
+        /// <summary>A police officer instead of a character from the wardrobe.</summary>
+        /// <param name="person">Who it follows, or null when something else sets Speed.</param>
+        public static PersonBody MakeOfficer(Transform parent, int uniform, WalkingPerson person = null)
+        {
+            var body = new GameObject("Officer body").AddComponent<PersonBody>();
+            body.transform.SetParent(parent, false);
+            body.person = person;
+            body.WearUniform(uniform);
+            return body;
+        }
+
+        public void WearUniform(int uniform)
+        {
+            uniform = Mathf.Clamp(uniform, 0, Uniforms.Length - 1);
+            if (Uniform == uniform) return;
+            (Uniform, Wearing, worn) = (uniform, new CharacterProfile(), null);
+            Put(Resources.Load<FitRig>("Officers/" + Uniforms[uniform]));
+            if (rig != null) rig.Dress(Wearing);
         }
 
         void Awake()
@@ -83,16 +110,19 @@ namespace LilYpsi.People
             worn = now;
             bool same = rig != null && Wearing.fit == profile.fit;
             Wearing = profile;
-            if (!same)
-            {
-                if (rig != null) { rig.gameObject.SetActive(false); if (Application.isPlaying) Destroy(rig.gameObject); else DestroyImmediate(rig.gameObject); }
-                // Only the fits that somebody wears are in memory.
-                rig = Instantiate(Resources.Load<FitRig>("Fits/" + profile.Fit.File), transform, false);
-                rig.transform.localPosition = Vector3.up * rig.lift;
-                size = rig.transform.localScale;
-            }
+            if (!same) Put(Resources.Load<FitRig>("Fits/" + profile.Fit.File)); // only the fits that somebody wears are in memory
             rig.Dress(profile);
             if (studio) rig.Studio = true;
+        }
+
+        void Put(FitRig prefab)
+        {
+            if (rig != null) { rig.gameObject.SetActive(false); if (Application.isPlaying) Destroy(rig.gameObject); else DestroyImmediate(rig.gameObject); }
+            rig = null;
+            if (prefab == null && Uniform >= 0) return; // a copy of the project without the Mixamo files: nobody to see
+            rig = Instantiate(prefab, transform, false);
+            rig.transform.localPosition = Vector3.up * rig.lift;
+            size = rig.transform.localScale;
         }
 
         void Update()
@@ -126,6 +156,12 @@ namespace LilYpsi.People
             a.SetFloat(rateId, moving < 0.05f ? 1f : rate);
             a.SetBool(jumpId, Jumping && !seated);
             a.SetBool(seatedId, seated);
+            if (Uniform >= 0)
+            {
+                bool aims = Armed && speed < 0.6f && !Jumping;
+                a.SetBool(armedId, aims);
+                if (rig.sidearm != null && rig.sidearm.activeSelf != aims) rig.sidearm.SetActive(aims);
+            }
             rig.BagHidden = seated;
         }
 

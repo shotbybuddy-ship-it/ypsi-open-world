@@ -1,3 +1,4 @@
+using LilYpsi.Crime;
 using LilYpsi.People;
 using LilYpsi.Vehicles;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace LilYpsi.Net
         Peer peer;
         PersonBody body, driver;
         RemoteCar car;
+        RemotePolice cops;
         Transform sign, eye;
         Text words;
 
@@ -24,12 +26,13 @@ namespace LilYpsi.Net
         public PersonBody Body => body;
         public PersonBody Driver => driver;
         public RemoteCar Car => car;
+        public RemotePolice Cops => cops;
         public string NameShown => words.text;
         public bool Driving { get; private set; }
         /// <summary>Where this player is now, feet or car.</summary>
         public Vector3 Position { get; private set; }
 
-        public static RemotePlayer Make(Peer peer, RemoteCar carPrefab, Font font)
+        public static RemotePlayer Make(Peer peer, RemoteCar carPrefab, Font font, PoliceCar cruiser = null)
         {
             var made = new GameObject("Player " + peer.id).AddComponent<RemotePlayer>();
             made.peer = peer;
@@ -38,6 +41,9 @@ namespace LilYpsi.Net
             made.driver = PersonBody.Make(made.car.transform, peer.look);
             made.driver.transform.localPosition = PersonBody.Seat;
             made.driver.Seated = true;
+            made.cops = new GameObject("Police").AddComponent<RemotePolice>();
+            made.cops.transform.SetParent(made.transform, false);
+            made.cops.Begin(peer, cruiser);
             made.MakeSign(font);
             made.Refresh();
             made.Show(false, false);

@@ -8,6 +8,8 @@ const VERSION = 2, MOST_PLAYERS = 32, LONGEST_CHAT = 160, LONGEST_NAME = 16, USU
 const LOOKS = { frame: 2, fit: 11, colourway: 7, hat: 3, hatColour: 10, shades: 3, chain: 3, bag: 3 };
 // s|time|mode|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer, and on foot also where the parked car is: |x|y|z|yaw
 const STATE = /^s\|(\d{1,13})\|([01])((?:\|-?\d{1,6}(?:\.\d{1,4})?){11}|(?:\|-?\d{1,6}(?:\.\d{1,4})?){15})$/;
+// The police after a player: c|time, and for each of at most 3 cruisers |slot|flags|uniform|x|y|z|yaw|pitch|roll|vx|vy|vz|steer, and the officer |x|y|z|yaw|speed
+const COPS = /^c\|(\d{1,13})((?:\|-?\d{1,6}(?:\.\d{1,4})?){18}){0,3}$/;
 
 function cleanName(typed) {
   let name = '';
@@ -64,7 +66,7 @@ class World {
 
   /** send(text, canSkip) and close(reason) belong to the connection. */
   connect({ send, close, address = '' }) {
-    return { id: 0, send, close, address, staff: false, look: null, state: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0 };
+    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0 };
   }
 
   leave(p) {
@@ -85,6 +87,7 @@ class World {
   message(p, text) {
     if (typeof text !== 'string' || text.length > 2048 || !this.mayTalk(p)) return;
     if (text[0] === 's') return this.state(p, text);
+    if (text[0] === 'c') return this.cops(p, text);
     let m;
     try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object') return;
@@ -118,7 +121,10 @@ class World {
     const others = [...this.players.values()];
     this.players.set(p.id, p);
     World.to(p, { ...this.clock(), t: 'welcome', id: p.id, players: others.map(o => ({ id: o.id, staff: o.staff, look: o.look })) });
-    for (const o of others) if (o.state) p.send(`s|${o.id}|${o.state}`);
+    for (const o of others) {
+      if (o.state) p.send(`s|${o.id}|${o.state}`);
+      if (o.cops) p.send(`c|${o.id}|${o.cops}`);
+    }
     this.tell({ t: 'join', player: { id: p.id, staff: false, look: p.look } }, p);
     this.log(`${p.look.name} (${p.id}) joined, ${this.players.size} here`);
   }
@@ -129,6 +135,14 @@ class World {
     p.state = text.slice(2);
     const on = `s|${p.id}|${p.state}`;
     for (const o of this.players.values()) if (o !== p) o.send(on, true);
+  }
+
+  // Somebody who sees the chase from the sidewalk gets the cruisers and officers too.
+  cops(p, text) {
+    if (!p.id || !COPS.test(text)) return;
+    const over = text.split('|').length === 2, on = `c|${p.id}|${text.slice(2)}`;
+    p.cops = over ? null : text.slice(2);
+    for (const o of this.players.values()) if (o !== p) o.send(on, !over); // the end of a chase must always arrive
   }
 
   chat(p, typed) {
@@ -198,4 +212,4 @@ class World {
   }
 }
 
-module.exports = { World, cleanName, cleanText, cleanLook, STATE, VERSION, MOST_PLAYERS };
+module.exports = { World, cleanName, cleanText, cleanLook, STATE, COPS, VERSION, MOST_PLAYERS };

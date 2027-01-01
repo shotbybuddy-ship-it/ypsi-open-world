@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LilYpsi.Core;
+using LilYpsi.Crime;
 using LilYpsi.MapData;
 using LilYpsi.People;
 using LilYpsi.Player;
@@ -28,7 +29,7 @@ namespace LilYpsi.Net
         [SerializeField] RemoteCar carPrefab;
         [SerializeField] Font font;
 
-        const float SendEvery = 1f / 12f, StillEvery = 0.4f, Room = 6f;
+        const float SendEvery = 1f / 12f, StillEvery = 0.4f, CopsEvery = 1f / 8f, Room = 6f;
 
         /// <summary>Makes the connection. Null means always alone. The tests put a pretend one here.</summary>
         public static Func<ILine> MakeLine { get; set; }
@@ -48,7 +49,10 @@ namespace LilYpsi.Net
 
         readonly Dictionary<int, RemotePlayer> others = new();
         Rigidbody body;
-        float sendAt, stillAt;
+        readonly List<CopState> cops = new();
+        PoliceDispatch dispatch;
+        float sendAt, stillAt, copsAt;
+        bool copsOut;
         string sent;
 
         public RelayClient Relay { get; private set; }
@@ -60,8 +64,9 @@ namespace LilYpsi.Net
             // The game must go on in a window behind another one, or the others would see us freeze.
             Application.runInBackground = true;
             body = car.GetComponent<Rigidbody>();
+            dispatch = FindAnyObjectByType<PoliceDispatch>(FindObjectsInactive.Include);
             Relay = new RelayClient(MakeLine, MyCharacter.Mine);
-            Relay.Joined += p => others[p.id] = RemotePlayer.Make(p, carPrefab, font);
+            Relay.Joined += p => others[p.id] = RemotePlayer.Make(p, carPrefab, font, dispatch != null ? dispatch.Cruiser : null);
             Relay.Left += p => { if (others.Remove(p.id, out RemotePlayer gone) && gone != null) Destroy(gone.gameObject); };
             Relay.LookChanged += p => { if (others.TryGetValue(p.id, out RemotePlayer there)) there.Refresh(); };
             Relay.ClockSet += CityClock.Share;
@@ -82,6 +87,7 @@ namespace LilYpsi.Net
         void Update()
         {
             Relay.Update(Time.realtimeSinceStartupAsDouble);
+            SendCops();
             if (!Relay.Online || picker.Waiting || streamer.Covered || Time.unscaledTime < sendAt) return;
             sendAt = Time.unscaledTime + SendEvery;
             PlayerState now = Mine();
@@ -92,6 +98,18 @@ namespace LilYpsi.Net
             Relay.SendState(now);
 
             static string Same(PlayerState s) { s.time = 0; return s.Encode(); }
+        }
+
+        // The police that are after us, so the others see the same chase. Nothing is sent while nobody is after us.
+        void SendCops()
+        {
+            if (!Relay.Online) { copsOut = false; return; }
+            if (dispatch == null || Time.unscaledTime < copsAt) return;
+            copsAt = Time.unscaledTime + CopsEvery;
+            dispatch.Report(cops);
+            if (cops.Count == 0 && !copsOut) return;
+            copsOut = cops.Count > 0;
+            Relay.SendCops(Time.realtimeSinceStartupAsDouble, cops);
         }
 
         /// <summary>What the others get to know about our player.</summary>

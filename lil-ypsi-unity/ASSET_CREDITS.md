@@ -31,9 +31,9 @@ Characters and animations from **Adobe Mixamo**, https://www.mixamo.com. Royalty
 |---|---|
 | Civilians, male | Ch01, Ch06, Ch08, Ch12, Ch16, Ch23, Ch31, Ch42, Remy |
 | Civilians, female | Ch02, Ch22 |
-| Officers, for Milestone 2 | Ch15, Ch18, Swat |
+| YPD officers on foot | Ch15, Ch18, Swat |
 | Moving around | Idle, Walking, Running, Jumping, turns, strafes, taunts, Driving, and the male and female locomotion packs |
-| For Milestone 2 | punches, hooks, elbows, uppercut, slide, dying, and the pistol pack |
+| For Milestone 2 | punches, hooks, elbows, uppercut, slide, dying, and the pistol pack (the officers already use its "pistol idle") |
 
 What we changed: pictures made smaller (1024 dots at most) and matte, unused parts taken out of the files, and our own colourways on the cloth.
 

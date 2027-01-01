@@ -7,16 +7,17 @@ namespace LilYpsi.EditorTools
 {
     /// <summary>
     /// Makes the two animator controllers, his and hers: stand, walk and sprint in one blend, jump, sit at the wheel, and two
-    /// taunts. PersonBody sets the numbers. The pistol and combat clips are not in here yet, they are for Milestone 2.
+    /// taunts. PersonBody sets the numbers. Officers get a third one that can
+    /// also stand with the pistol out. The punches and the moving pistol clips are not in here yet, they are for Milestone 2.
     /// </summary>
     static class MoveMaker
     {
         const string Folder = "Assets/_Project/Data/Moves/";
 
-        public static AnimatorController Make(Frame who)
+        public static AnimatorController Make(Frame who, bool officer = false)
         {
             bool she = who == Frame.Female;
-            string group = she ? "Female" : "Male", path = Folder + group + ".controller";
+            string group = she ? "Female" : "Male", path = Folder + (officer ? "Officer" : group) + ".controller";
             System.IO.Directory.CreateDirectory(Folder);
             AssetDatabase.DeleteAsset(path);
             AnimatorController all = AnimatorController.CreateAnimatorControllerAtPath(path);
@@ -46,6 +47,14 @@ namespace LilYpsi.EditorTools
             (sit.hasExitTime, sit.duration, sit.canTransitionToSelf) = (false, 0f, false);
             sit.AddCondition(AnimatorConditionMode.If, 0f, "Seated");
             Go(seated, move, 0f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Seated");
+
+            if (officer)
+            {
+                all.AddParameter("Armed", AnimatorControllerParameterType.Bool);
+                AnimatorState aim = State("Aim", MixamoImport.ClipOf("Pistol", "pistol idle"));
+                Go(move, aim, 0.18f).AddCondition(AnimatorConditionMode.If, 0f, "Armed");
+                Go(aim, move, 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Armed");
+            }
 
             string[] taunts = { "Taunt", "Taunt Gesture" };
             for (int i = 0; i < taunts.Length; i++)

@@ -391,6 +391,49 @@ namespace LilYpsi.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShowsThePoliceAfterAnotherPlayer()
+        {
+            yield return Join();
+            Vector3 right = car.transform.right, ahead = car.transform.forward, start = car.transform.position + ahead * 11f, feet = car.transform.position + ahead * 7f - right * 2f;
+            feet.y = SurfaceAt(Gps.Flat(feet)).point.y;
+            float yaw = Quaternion.LookRotation(right).eulerAngles.y;
+            IEnumerator Chase(float seconds, bool stands)
+            {
+                float from = Time.time, next = 0f;
+                for (float t = 0f; t < seconds; t = Time.time - from)
+                {
+                    if (t >= next)
+                    {
+                        next += 1f / 8f;
+                        var c = new CopState { slot = 1, flags = CopState.Flag.Lights | CopState.Flag.OfficerOut | (stands ? CopState.Flag.Armed : 0), at = start, turn = new Vector3(0f, yaw, 0f), feet = stands ? feet + right * 4f : feet + right * (4f * t / seconds), feetYaw = yaw, feetSpeed = stands ? 0f : 4f / seconds };
+                        line.coming.Add(CopState.Encode(Time.realtimeSinceStartupAsDouble, new System.Collections.Generic.List<CopState> { c }).Insert(2, "3|"));
+                    }
+                    yield return null;
+                }
+            }
+            yield return Moves(0.3f, false, _ => feet + right * 6f, Vector3.zero, 0, start + ahead * 9f);
+            yield return Chase(1f, false);
+            RemotePolice police = Net.Others[3].Cops;
+            RemoteCruiser cruiser = police.Cars[1];
+            PersonBody officer = police.Officers[1];
+            Assert.IsTrue(cruiser.gameObject.activeSelf && officer.gameObject.activeSelf && police.Cars[0] == null);
+            Assert.Less(Vector3.Distance(cruiser.transform.position, start), 0.05f);
+            Assert.IsTrue(cruiser.Bar.Red || cruiser.Bar.Blue);
+            Assert.IsFalse(cruiser.Bar.SirenOn, "the officer stepped out");
+            Assert.Greater(officer.Speed, 2f);
+            Assert.IsEmpty(police.GetComponentsInChildren<Collider>(true), "cannot push anybody");
+            Assert.IsEmpty(police.GetComponentsInChildren<Rigidbody>(true));
+            Assert.AreEqual(0, The<WantedManager>().Stars, "they are not after us");
+            yield return Chase(0.9f, true);
+            Assert.IsTrue(officer.Armed && officer.Pose == Pose.Idle);
+            PhotoOfScreen("net_police");
+            line.coming.Add("c|3|" + (long)(Time.realtimeSinceStartupAsDouble * 1000));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(cruiser.gameObject.activeSelf || officer.gameObject.activeSelf, "the chase is over");
+        }
+
+        [UnityTest]
         public IEnumerator SendsWhereWeAreAndWhoWeAre()
         {
             yield return Join();
