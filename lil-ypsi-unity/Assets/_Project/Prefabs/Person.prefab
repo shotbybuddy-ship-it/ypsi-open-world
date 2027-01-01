@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1133995550047202767
+--- !u!1 &855304479487312143
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 764143334567547782}
-  - component: {fileID: 550424255369374559}
+  - component: {fileID: 718476637676886994}
+  - component: {fileID: 9129558080462663252}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -17,13 +17,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &764143334567547782
+--- !u!4 &718476637676886994
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1133995550047202767}
+  m_GameObject: {fileID: 855304479487312143}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -32,20 +32,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3360090989904585253}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &550424255369374559
+--- !u!114 &9129558080462663252
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1133995550047202767}
+  m_GameObject: {fileID: 855304479487312143}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e7c35ff2fcba6364b847c0cd682bd4f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LilYpsi::LilYpsi.People.PersonBody
   person: {fileID: 7767131938241311694}
-  material: {fileID: 2100000, guid: 96549a87652414c438bd12823c660cc3, type: 2}
   isMine: 1
   seated: 0
 --- !u!1 &4733802472080755832
@@ -80,7 +79,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 764143334567547782}
+  - {fileID: 718476637676886994}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!143 &2701162320973378186

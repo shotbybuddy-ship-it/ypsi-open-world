@@ -1,10 +1,11 @@
 #ifndef LILYPSI_CITY
 #define LILYPSI_CITY
-// Shared by all passes of "LilYpsi/City".
+// Shared by all passes of "LilYpsi/City", and the lamps also by "LilYpsi/Fit".
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
 
+#ifndef LILYPSI_OWN_MATERIAL // the shader of people brings its own
 TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 TEXTURE2D(_ReliefMap); SAMPLER(sampler_ReliefMap);
 
@@ -14,6 +15,7 @@ half4 _BaseColor, _EmissionColor;
 float4 _LampUv;
 half _Smoothness, _Metallic, _Bump, _Patchy, _WorldMetres, _NightGlow, _PictureGlow, _Coat, _Mixed, _Solid;
 CBUFFER_END
+#endif
 
 // Set by NightLights and DayNight for the whole city.
 #define MOST_LIGHTS 24

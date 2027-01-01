@@ -71,7 +71,7 @@ namespace LilYpsi.Tests
             Assert.IsTrue(creator.Open, "nothing to go back to");
 
             creator.Frames[(int)Frame.Female].onClick.Invoke();
-            creator.Skins[3].onClick.Invoke();
+            Assert.AreEqual(Frame.Female, creator.Draft.Fit.Frame, "her own clothes");
             creator.NameField.Begin();
             creator.NameField.Value = "";
             yield return Type("Tasha E1\b");
@@ -80,11 +80,12 @@ namespace LilYpsi.Tests
             Assert.AreEqual("Tasha E", creator.Draft.name);
             PhotoOfScreen("creator_me");
 
-            foreach ((CharacterCreator.Page page, int style, int colour) in new[] { (CharacterCreator.Page.Hair, (int)Hair.BoxBraids, 1), (CharacterCreator.Page.Hat, (int)Hat.BucketHat, 4), (CharacterCreator.Page.Top, (int)Top.VarsityJacket, 7), (CharacterCreator.Page.Bottoms, (int)Bottoms.CargoPants, 6), (CharacterCreator.Page.Sneakers, (int)Shoes.HighTops, 3) })
+            foreach ((CharacterCreator.Page page, int style, int colour) in new[] { (CharacterCreator.Page.Fit, 1, 4), (CharacterCreator.Page.Hat, (int)Hat.FittedCap, 3), (CharacterCreator.Page.Shades, (int)Shades.Dark, -1), (CharacterCreator.Page.Chain, (int)Chain.Gold, -1), (CharacterCreator.Page.Bag, (int)Bag.Backpack, -1) })
             {
                 creator.Tabs[(int)page].onClick.Invoke();
                 creator.Buttons[style].onClick.Invoke();
-                creator.Colours[colour].onClick.Invoke();
+                if (colour >= 0) creator.Colours[colour].onClick.Invoke();
+                else Assert.IsFalse(creator.Colours[0].gameObject.activeSelf, "no colours here");
                 yield return new WaitForSeconds(0.6f);
                 PhotoOfScreen("creator_" + page);
             }
@@ -93,7 +94,8 @@ namespace LilYpsi.Tests
             yield return null;
             Assert.AreEqual(chosen, MyCharacter.Mine.ToJson());
             CharacterProfile mine = MyCharacter.Mine;
-            Assert.AreEqual((1, 3, (int)Hair.BoxBraids, 1, (int)Hat.BucketHat, 4, (int)Top.VarsityJacket, 7, (int)Bottoms.CargoPants, 6, (int)Shoes.HighTops, 3), (mine.frame, mine.skin, mine.hair, mine.hairColour, mine.hat, mine.hatColour, mine.top, mine.topColour, mine.bottoms, mine.bottomsColour, mine.shoes, mine.shoesColour));
+            Assert.AreEqual((1, 10, 4, 1, 3), (mine.frame, mine.fit, mine.colourway, mine.hat, mine.hatColour));
+            Assert.AreEqual((1, 1, 1), (mine.shades, mine.chain, mine.bag));
             yield return new WaitForSeconds(0.3f);
             Assert.IsTrue(!creator.Open && picker.Open, "now the neighborhood");
             Assert.AreNotEqual(0, Camera.main.cullingMask, "the city is back");
@@ -135,13 +137,13 @@ namespace LilYpsi.Tests
             settings.CustomizeButton.onClick.Invoke();
             yield return null;
             Creator.Tabs[(int)CharacterCreator.Page.Hat].onClick.Invoke();
-            yield return Tap(Key.Digit4);
+            yield return Tap(Key.Digit3);
             Creator.Done.onClick.Invoke();
             yield return null;
-            Assert.AreEqual((int)Hat.Beanie, MyCharacter.Mine.hat);
+            Assert.AreEqual((int)Hat.Skully, MyCharacter.Mine.hat);
             Player.WalkFrom(car.transform.position + Vector3.left * 3f, 0f);
             yield return null;
-            Assert.AreEqual((int)Hat.Beanie, The<WalkingPerson>().GetComponentInChildren<PersonBody>().Wearing.hat);
+            Assert.AreEqual((int)Hat.Skully, The<WalkingPerson>().GetComponentInChildren<PersonBody>().Wearing.hat);
             Assert.IsFalse(car.GetComponentsInChildren<PersonBody>().Any(), "nobody at the wheel while walking");
         }
 
@@ -326,7 +328,7 @@ namespace LilYpsi.Tests
     {
         PretendLine line;
         protected override System.Func<ILine> Line => () => line = new PretendLine { Open = true, Answer = new[] { PretendLine.Card(3, tasha) } };
-        static readonly CharacterProfile tasha = new() { name = "Tasha", frame = 1, hair = (int)Hair.BoxBraids, top = (int)Top.Puffer, topColour = 7 };
+        static readonly CharacterProfile tasha = new() { name = "Tasha", frame = 1, fit = 10, colourway = 4, hat = 1, hatColour = 7, shades = 1, chain = 1, bag = 1 };
 
         IEnumerator Join()
         {
@@ -376,10 +378,10 @@ namespace LilYpsi.Tests
             Assert.IsEmpty(her.GetComponentsInChildren<Collider>(true), "cannot push anybody");
             PhotoOfScreen("net_driving");
 
-            line.coming.Add("{\"t\":\"look\",\"id\":3,\"look\":{\"name\":\"Tash\",\"frame\":1,\"hat\":3}}");
+            line.coming.Add("{\"t\":\"look\",\"id\":3,\"look\":{\"name\":\"Tash\",\"frame\":1,\"hat\":2}}");
             yield return null;
             yield return null;
-            Assert.AreEqual(("Tash", 3), (her.NameShown, her.Body.Wearing.hat));
+            Assert.AreEqual(("Tash", 2), (her.NameShown, her.Body.Wearing.hat));
             line.coming.Add("{\"t\":\"left\",\"id\":3}");
             yield return null;
             yield return null;

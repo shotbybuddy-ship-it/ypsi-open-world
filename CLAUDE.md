@@ -28,6 +28,7 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Driving overhaul and breakout balance (December 31, 2026):** quick launch, tight steering, strong brakes, instant reverse, a real handbrake slide, and a head start for a jailbreak
 - [x] **Ypsi World & Economy Pass (December 31, 2026):** the "Lil-" names, the Lil-YATA Transit Center, five Lil-Fill gas stations with fuel, gas cans and roadside help, and three diners with energy and sprint boosts
 - [x] **Milestone 1, Phase 3A (December 31, 2026):** rigged male and female characters with a Character Creator, multiplayer over WebSockets with chat, and the Admin menu behind a PIN
+- [x] **Milestone 1, character update (January 1, 2027):** Mixamo people instead of bodies sculpted in code, a wardrobe with fitted caps, skullies, shades, chains and bags, a driver who really sits in the car, and a phone chat button that covers nothing
 - [ ] **Next: Milestone 2**, see the locked milestones right below
 
 ## MILESTONES: LOCKED (from the owner, December 31, 2026)
@@ -53,7 +54,8 @@ The owner locked the map's edges after Step 8. **Do not extend, shrink or move t
 - Every visit starts at **4:30 PM, late afternoon, overcast**.
 - New things use the shader `LilYpsi/City`, with worn pictures and relief. No flat bright colours.
 - No real car make, badge or logo. The two cars are generic CC0 models with our own paint and YPD lettering.
-- Outside assets must be CC0 or public domain, and go in `lil-ypsi-unity/ASSET_CREDITS.md`.
+- Outside assets must be CC0 or public domain, **or Adobe Mixamo** (royalty-free characters and animations, allowed by the owner for personal and commercial game builds). All go in `lil-ypsi-unity/ASSET_CREDITS.md`. Do not turn Mixamo files down, and do not go back to Quaternius or to people sculpted in code.
+- Mixamo is **not** CC0: the characters may be used inside the game, but the files must not be passed on by themselves (such as in a public download).
 
 ## Roadmap (locked in by the owner)
 The numbers are the owner's phases. "Phase 2" means item 2.
@@ -119,7 +121,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 - Rule 6 still holds: landmarks may be named because the owner asked, but never show a real person, and never let a crime happen at a named real business.
 
 ### Later FiveM phases
-1. **Character creator:** male and female, with faces, hair and clothes. *Done in Milestone 1, without faces to choose from.*
+1. **Character creator:** male and female, with faces, hair and clothes. *Done in Milestone 1: whole characters to choose from, with colourways and accessories.*
 2. **House robberies you walk through:** each one its own copy of a made-up inside, so players do not meet by accident.
 3. **Fighting:** fists and melee first, firearms after that.
 4. **On-Foot YPD Arrests** (part of the future Character & Animation pass): replace car-to-car proximity busts with uniformed officers exiting cruisers to chase on foot and cuff the player face-to-face once rigged human character models are added.
@@ -142,12 +144,13 @@ lil-ypsi-unity/Assets/
   Settings/              URP quality settings, one file per graphics preset (Balanced is "Mobile_RPAsset")
   Audio/Real/            recorded sounds (CC0), see ASSET_CREDITS.md
   Models/Vehicles/       the two car models (CC0)
+  Models/Characters/, Materials/Characters/   Mixamo people, animations and pictures. NOT in Git, only on the owner's computer
   Textures/Real/         photos of asphalt, concrete and brick (CC0). Only the painting scripts read them, they are not in the game itself
   _Project/              everything we make
     Scripts/Core/        Controls (every button), Permissions (who is an admin), Wallet (cash) and WalletStore (where it is saved), GameSettings (preset, touch on/off, steering style and sensitivity) and SettingsStore, TouchDevice (is this a phone?)
     Scripts/MapData/     CityRoads, CityBuildings and CityWalks (one city's data), mesh builders (PavementMeshBuilder is for airport concrete), RoofPlan, FrontTiles, SceneryDrawer, AdaptiveGrid (ground), CityMap (the whole city as one small flat map)
     Scripts/Wayfinding/  RoadGraph (finds the way, A*), Route (the line and its turns), Gps (where to go now, new route after a wrong turn)
-    Scripts/People/      WalkingPerson (walk, run, jump), CharacterProfile and MyCharacter (who somebody is, and saving it), Clay and BodyBuilder (model the body), PersonBody (bones and animation), Studio (films it for the creator)
+    Scripts/People/      WalkingPerson (walk, run, jump), CharacterProfile and MyCharacter (who somebody is, and saving it), Wardrobe (everything to wear, and Closet: what somebody owns), FitRig (one character with its hat, chain and bag), GearSet (the accessories), PersonBody (animation and sitting), Studio (films it for the creator)
     Scripts/Net/         PlayerState and Messages (what is sent), PlayerTrack (smooth motion), RelayClient (the session, no 3D), Lines (the connection), Multiplayer (brings it into the game), RemotePlayer, RemoteCar
     Scripts/Admin/       AdminAccess (the PIN), AdminActions (everything the staff menu does)
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip, handbrake slide. CarLights: brake lights. TouchSteering: gentle steering for thumbs
@@ -320,12 +323,37 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Turn admin on for testing:** in Unity tick **Lil Ypsi > Admin Mode In The Editor**. In the web version add `?admin` to the address, such as `http://localhost:8124/?admin`. That only works on this computer, never on a real website.
 - The relay checks every command that touches other players by itself, because anything in a browser can be changed by its user. What somebody does to their own cash or car is not checked yet: that needs the server to keep them.
 
-### Characters and the Character Creator
-- **What is saved** is a `CharacterProfile`: `version`, `name` (2 to 16 letters, digits, spaces and `_-.'`), and small numbers for `frame` (0 male, 1 female), `skin` (10), `hair` (15) and `hairColour` (10), `hat` (7), `top` (7), `bottoms` (6), `shoes` (5), and `hatColour`, `topColour`, `bottomsColour`, `shoesColour` (14 each). As JSON under the key `LilYpsi.Character` in the browser's storage, through `IProfileStore`. The same JSON goes to the other players.
-- **A new style:** add it at the END of its list and its names in `CharacterProfile`, shape it in `BodyBuilder`, and raise the count in `LOOKS` in `Server/world.js`. Never change the order, old numbers are saved.
-- **The bodies are our own**, modelled in code: one mesh of 8,000 to 9,600 points and 17 bones per person, so nothing has to be downloaded. `PersonBody` moves the bones: Idle, Walk, Sprint, Jump and Seated. The material is `People.mat` (shader `LilYpsi/City` with `_PEOPLE`).
+### Characters, wardrobe and the Character Creator
+- **The people are Adobe Mixamo characters** (11 civilians, 3 officers). The owner approved their look on January 1, 2027: do not redo or swap them without being asked.
+- **Their files are NOT in Git**, because Mixamo does not allow them as a download and this repository is public. They are only on the owner's computer, in the folders listed at the end of `lil-ypsi-unity/.gitignore`. Never commit those folders, a file made from them, or `Builds/`. A fresh copy of the repository opens, but its people are invisible until the files are put back. How to do that is in `ASSET_CREDITS.md`.
+- **Keep a backup of `MixamoOriginals/`, `Assets/Models/Characters/` and `Assets/Materials/Characters/`**, Git does not have one.
+- **Lil Ypsi > Characters > Everything In One Go** runs the four steps: 1 Import The Mixamo Files (`MixamoImport`, humanoid bones, clips that stay on the spot), 2 Make The Accessories (`GearMaker`), 3 Make The Fits (`FitMaker`, and `MoveMaker` for the animation controllers), 4 Put Them In The Game (`CharacterMaker`). After that **Build The Menus And Minimap**.
+- **A new character:** slim the download first with `node Tools/fbx-slim.js in.fbx out.fbx [picture folder]` (raw ones are 43 to 115 MB, none in the project may be over 50 MB), then add it to `Wardrobe.Fits`.
+
+**What is saved and sent** is a `CharacterProfile`, `version` 2, as JSON under `LilYpsi.Character`, through `IProfileStore`. The same JSON goes to the other players. A save of version 1 keeps its name and picks a new look once.
+
+| Field | Choices | What |
+|---|---|---|
+| `name` | 2 to 16 letters, digits, spaces, `_-.'` | over the head |
+| `frame` | 2 | 0 male, 1 female. Decides which fits there are |
+| `fit` | 11 | 0 to 8 male, 9 and 10 female. One whole Mixamo character each |
+| `colourway` | 7 | 0 is the original. Dyes only cloth, never skin, hair or shoes |
+| `hat`, `hatColour` | 3, 10 | none, Fitted Cap with our Y, Skully |
+| `shades` | 3 | none, Dark, Rimless Tinted |
+| `chain` | 3 | none, Gold Cuban, Silver Cuban |
+| `bag` | 3 | none, Street Backpack, Duffel Bag |
+
+- **`Wardrobe` lists everything there is to wear**, each with an `Id` (such as `hat.fitted`), a price in game dollars and `Free`. A new thing goes at the END of its list, and its count goes up in `LOOKS` in `Server/world.js`. Never change the order or an id: both are saved.
+- **For the clothing stores of Milestone 2 and 3:** set `free: false` and call `MyCharacter.Closet.TryBuy(item, wallet)`. What is owned is kept by id under `LilYpsi.Closet` (`IClosetStore`). For now everything is free. The relay does not check who owns what yet.
+- **Where things hang** (`FitRig` on each prefab in `Resources/Fits`): hat and shades on the head bone, bags on the chest bone, each fitted per character by `FitMaker`. Chains and straps are skinned to the same bones as the clothes and bend with them. The bag is hidden while sitting in a car.
+- **Hoods (Ch06, Ch08):** the chain ends under the edge of the hood, and the backpack straps run beside it. Over the folds both would crumple.
+- **The Y on a cap** is white, and dark charcoal on a cap lighter than `FitRig.LightCap`.
+- **Shader `LilYpsi/Fit`** is URP Lit's own light plus the city's street lamps, matte. Colours of the mesh say what is cloth and what hides under a hat. In gear, a point with uv.x above 1.5 keeps its own colour.
+- **`PersonBody`** plays the animations, and puts somebody in a seat: 0.89 of their size only while seated, leaning back 10 degrees, hands on the wheel and feet on the floor. A test checks that every cap stays under the roof.
+- **`CabinMaker`** opens the floor of the starter car for legs and lowers its front seats and steering wheel; the floor of the model is as high as the windows. Only the car people are seen in gets this. **Rebuild The Sedan** runs it. Then run **Build The Menus And Minimap**, the car of other players is a copy.
+- **Combat and pistol clips** for Milestone 2 are ready in `Assets/Models/Characters/Animations/Combat` and `/Pistol`, and the three officers in `Prefabs/Police`. Nothing uses them yet.
 - `CharacterCreator` opens before the neighborhood picker on a first visit, and from **Settings > Customize Character**. Done saves, Esc changes nothing (the first time there is no Esc).
-- After changing them run **Lil Ypsi > Make The Characters**, and **Build The Menus And Minimap** (that one also makes the car of other players).
+- Tests: `CharacterAndNetRulesTests`, `YpsiOnlineTests`, `SedanTests`.
 
 ### Multiplayer
 - **The relay** is `lil-ypsi-unity/Server/relay.js`, plain Node.js with nothing to install, on **port 8126**. `world.js` holds the rules (who is here, chat, clock, staff), `config.json` the port, PIN and clock. At most 32 players.

@@ -52,7 +52,7 @@ namespace LilYpsi.Tests
                 PlayerPrefs.DeleteKey(key);
                 MyCharacter.Load(new LocalProfileStore(key));
                 Assert.IsFalse(MyCharacter.Made, "nobody made one yet");
-                var made = new CharacterProfile { name = "Big Mo", frame = (int)who, skin = 2, hair = (int)(who == Frame.Male ? Hair.Cornrows : Hair.BoxBraids), hairColour = 3, hat = (int)Hat.Durag, hatColour = 7, top = (int)Top.Puffer, topColour = 4, bottoms = (int)Bottoms.CargoPants, bottomsColour = 6, shoes = (int)Shoes.HighTops, shoesColour = 1 };
+                var made = new CharacterProfile { name = "Big Mo", frame = (int)who, fit = Wardrobe.Fits.Last(f => f.Frame == who).Number, colourway = 3, hat = (int)Hat.Skully, hatColour = 7, shades = (int)Shades.Rimless, chain = (int)Chain.Silver, bag = (int)Bag.Duffel };
                 int changes = 0;
                 MyCharacter.Changed += () => changes++;
                 MyCharacter.Save(made);
@@ -73,8 +73,10 @@ namespace LilYpsi.Tests
         {
             Assert.IsNull(CharacterProfile.FromJson("not json"));
             Assert.IsNull(CharacterProfile.FromJson(""));
-            CharacterProfile odd = CharacterProfile.FromJson("{\"name\":\"<size=99>\\u202e\",\"frame\":9,\"skin\":-4,\"hair\":999,\"topColour\":77}");
-            Assert.AreEqual((0, 0, 0, 0), (odd.frame, odd.skin, odd.hair, odd.topColour));
+            CharacterProfile odd = CharacterProfile.FromJson("{\"name\":\"<size=99>\\u202e\",\"frame\":9,\"fit\":-4,\"hat\":999,\"colourway\":77,\"bag\":3}");
+            Assert.AreEqual((0, 0, 0, 0, 0), (odd.frame, odd.fit, odd.hat, odd.colourway, odd.bag));
+            CharacterProfile swapped = CharacterProfile.FromJson("{\"frame\":1,\"fit\":0}");
+            Assert.AreEqual(Frame.Female, swapped.Fit.Frame, "a fit for somebody else becomes one that fits");
             Assert.AreEqual("size99", odd.name);
             Assert.AreEqual(CharacterProfile.UsualName, CharacterProfile.CleanName("  ! "));
             Assert.AreEqual("Mo D", CharacterProfile.CleanName("  Mo   D  "));
@@ -82,38 +84,130 @@ namespace LilYpsi.Tests
         }
 
         [Test]
-        public void EveryStyleHasABodyWithBones([Values] Frame who)
+        public void ACharacterFromBeforeTheNewFitsKeepsItsName()
         {
-            int most = new[] { CharacterProfile.HairNames.Length, CharacterProfile.HatNames.Length, CharacterProfile.TopNames.Length, CharacterProfile.BottomsNames.Length, CharacterProfile.ShoesNames.Length }.Max();
-            for (int i = 0; i < most; i++)
-            {
-                var look = new CharacterProfile { frame = (int)who, hair = i, hat = 0, top = i % CharacterProfile.TopNames.Length, bottoms = i % CharacterProfile.BottomsNames.Length, shoes = i % CharacterProfile.ShoesNames.Length };
-                foreach (int hat in new[] { 0, 1 + i % (CharacterProfile.HatNames.Length - 1) })
+            var old = new MemoryProfileStore();
+            MyCharacter.Load(old);
+            CharacterProfile read = CharacterProfile.FromJson("{\"version\":1,\"name\":\"Big Mo\",\"frame\":1,\"skin\":4,\"hair\":9,\"hat\":5,\"top\":6}");
+            Assert.AreEqual(("Big Mo", 1, 0, true), (read.name, read.frame, read.hat, read.Old), "the creator opens once more, with the name filled in");
+            MyCharacter.Load(new MemoryProfileStore(new CharacterProfile()));
+        }
+
+        [Test]
+        public void AStoreCanSellAnythingInTheWardrobe()
+        {
+            WearItem[] all = Enum.GetValues(typeof(Slot)).Cast<Slot>().SelectMany(Wardrobe.Of).ToArray();
+            Assert.AreEqual(all.Length, all.Select(i => i.Id).Distinct().Count(), "every id once");
+            foreach (Slot slot in Enum.GetValues(typeof(Slot))) for (int i = 0; i < Wardrobe.Of(slot).Count; i++) Assert.AreEqual((slot, i), (Wardrobe.Of(slot)[i].Slot, Wardrobe.Of(slot)[i].Number));
+            foreach (Frame who in Enum.GetValues(typeof(Frame))) Assert.IsTrue(Wardrobe.FirstFit(who).Free, "nobody starts without clothes");
+
+            WearItem fresh = Wardrobe.Chains[1].ForSale();
+            var kept = new MemoryClosetStore();
+            var closet = new Closet(kept);
+            IWalletStore before = Wallet.Store;
+            Wallet Purse(int cash) { Wallet.Store = new MemoryWalletStore(cash); return new GameObject("Purse").AddComponent<Wallet>(); }
+            Wallet wallet = Purse(1000), poor = Purse(899);
+            Wallet.Store = before;
+            int changes = 0;
+            closet.Changed += () => changes++;
+            Assert.IsFalse(closet.Owns(fresh));
+            Assert.IsTrue(closet.TryBuy(fresh, wallet));
+            Assert.AreEqual((true, 100, 1), (closet.Owns(fresh), wallet.Cash, changes));
+            Assert.IsFalse(closet.TryBuy(fresh, wallet), "not twice");
+            Assert.AreEqual(100, wallet.Cash);
+            Assert.IsTrue(new Closet(kept).Owns(fresh), "still there after a visit");
+            Assert.IsFalse(new Closet(new MemoryClosetStore()).TryBuy(fresh, poor), "not without the cash");
+            UnityEngine.Object.DestroyImmediate(wallet.gameObject);
+            UnityEngine.Object.DestroyImmediate(poor.gameObject);
+        }
+
+        static PersonBody Somebody(WearItem fit, int hat = 0, int shades = 0, int chain = 0, int bag = 0)
+        {
+            PersonBody body = PersonBody.Make(null, new CharacterProfile { frame = (int)fit.Frame, fit = fit.Number, hat = hat, shades = shades, chain = chain, bag = bag });
+            body.Rig.animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // there is no camera that sees them
+            return body;
+        }
+
+        static Vector3[] PointsOf(SkinnedMeshRenderer skin)
+        {
+            var now = new Mesh();
+            skin.BakeMesh(now, true);
+            Vector3[] at = now.vertices.Select(skin.transform.TransformPoint).ToArray();
+            UnityEngine.Object.DestroyImmediate(now);
+            return at;
+        }
+
+        [UnityTest]
+        public IEnumerator EveryFitStandsOnTheGroundAndWearsEverything()
+        {
+            foreach (WearItem fit in Wardrobe.Fits)
+                for (int i = 1; i <= 2; i++)
                 {
-                    look.hat = hat;
-                    Mesh mesh = BodyBuilder.Build(look);
-                    Assert.That(mesh.vertexCount, Is.InRange(3000, 16000), $"{who} {i}: light enough for a phone");
-                    Assert.AreEqual(BodyBuilder.BoneCount, mesh.bindposes.Length);
-                    Assert.That(mesh.bounds.size.y, Is.InRange(1.6f, 2.2f));
-                    Assert.IsFalse(mesh.vertices.Any(v => float.IsNaN(v.x + v.y + v.z)));
-                    UnityEngine.Object.DestroyImmediate(mesh);
+                    PersonBody body = Somebody(fit, i, i, i, i);
+                    FitRig rig = body.Rig;
+                    body.Move(0.5f);
+                    Vector3[] at = PointsOf(rig.skin);
+                    Assert.That(at.Min(p => p.y), Is.InRange(-0.03f, 0.03f), $"{fit.Name}: soles on the ground");
+                    Assert.That(rig.height, Is.InRange(1.74f, 1.83f), $"{fit.Name}: as tall as a real person");
+                    Assert.IsTrue(rig.animator.isHuman && !rig.animator.applyRootMotion);
+                    Assert.IsTrue(rig.skin.sharedMaterials.All(m => m != null && m.shader.name == "LilYpsi/Fit" && m.mainTexture != null), $"{fit.Name}: no pink");
+                    Assert.Less(rig.skin.sharedMaterials.Max(m => m.GetFloat("_Smoothness")), 0.35f, $"{fit.Name}: no plastic");
+                    Assert.AreEqual((rig.head, rig.head, rig.chest), (rig.HatOn.transform.parent, rig.ShadesOn.transform.parent, rig.BagOn.transform.parent));
+                    Assert.IsNotNull(rig.ChainOn);
+
+                    // At a sprint everything is still where it belongs.
+                    body.Speed = 6f;
+                    for (int f = 0; f < 30; f++) body.Move(1f / 30f);
+                    Vector3 face = rig.head.position;
+                    Assert.Less(Vector3.Distance(rig.HatOn.GetComponent<Renderer>().bounds.center, face), 0.27f, $"{fit.Name}: hat");
+                    Assert.Less(Vector3.Distance(rig.ShadesOn.GetComponent<Renderer>().bounds.center, face), 0.2f, $"{fit.Name}: shades");
+                    Vector3[] cloth = PointsOf(rig.skin), links = PointsOf(rig.ChainOn.GetComponent<SkinnedMeshRenderer>());
+                    for (int k = 0; k < links.Length; k += 97) Assert.Less(cloth.Min(p => (p - links[k]).sqrMagnitude), 0.045f * 0.045f, $"{fit.Name}: the chain lies on the clothes");
+
+                    body.Seated = true;
+                    body.Move(0.1f);
+                    Assert.IsFalse(rig.BagOn.activeSelf, "no bag between driver and seat");
+                    Assert.AreEqual(0.28f, body.transform.InverseTransformPoint(rig.hips.position).y, 0.01f, $"{fit.Name}: hips on the seat");
+                    Assert.Less(rig.HatOn.GetComponent<MeshFilter>().sharedMesh.vertices.Max(p => rig.HatOn.transform.TransformPoint(p).y) - body.transform.position.y, 1.04f, $"{fit.Name}: the cap stays under the roof");
+                    UnityEngine.Object.Destroy(body.gameObject);
+                    yield return null;
                 }
+        }
+
+        [UnityTest]
+        public IEnumerator AColourwayIsForClothesOnly()
+        {
+            foreach (WearItem fit in Wardrobe.Fits)
+            {
+                PersonBody body = Somebody(fit);
+                Color32[] marks = body.Rig.skin.sharedMesh.colors32;
+                Assert.Greater(marks.Count(c => c.r > 0), 800, $"{fit.Name}: a top");
+                Assert.Greater(marks.Count(c => c.g > 0), 400, $"{fit.Name}: bottoms");
+                Assert.IsFalse(marks.Any(c => c.r > 0 && c.g > 0));
+                BoneWeight[] bones = body.Rig.skin.sharedMesh.boneWeights;
+                int head = Array.IndexOf(body.Rig.skin.bones, body.Rig.head);
+                // The edge of a hood moves with the head. That is cloth too, but it is never in front of the face.
+                Vector3[] at = PointsOf(body.Rig.skin);
+                float chin = body.Rig.head.position.y + 0.03f, front = body.Rig.head.position.z + 0.07f;
+                Assert.AreEqual(0, Enumerable.Range(0, marks.Length).Count(i => bones[i].boneIndex0 == head && marks[i].r + marks[i].g > 0 && at[i].y > chin && at[i].z > front), $"{fit.Name}: never the face");
+                UnityEngine.Object.Destroy(body.gameObject);
+                yield return null;
             }
         }
 
         [UnityTest]
         public IEnumerator ABodyStandsWalksSprintsJumpsAndSits()
         {
-            PersonBody body = PersonBody.Make(null, null, new CharacterProfile());
+            PersonBody body = Somebody(Wardrobe.Fits[0]);
             yield return null;
             foreach ((float speed, bool jumping, bool seated, Pose pose) in new[] { (0f, false, false, Pose.Idle), (1.6f, false, false, Pose.Walk), (5.5f, false, false, Pose.Sprint), (2f, true, false, Pose.Jump), (0f, false, true, Pose.Seated) })
             {
                 (body.Speed, body.Jumping, body.Seated) = (speed, jumping, seated);
-                float leg = 0f, lastLeg = body.Of(Bone.ThighL).localEulerAngles.x;
+                float leg = 0f, lastLeg = body.Of(HumanBodyBones.LeftUpperLeg).localEulerAngles.x;
                 for (int i = 0; i < 60; i++)
                 {
                     body.Move(1f / 60f);
-                    leg += Mathf.Abs(Mathf.DeltaAngle(lastLeg, lastLeg = body.Of(Bone.ThighL).localEulerAngles.x));
+                    leg += Mathf.Abs(Mathf.DeltaAngle(lastLeg, lastLeg = body.Of(HumanBodyBones.LeftUpperLeg).localEulerAngles.x));
                 }
                 Assert.AreEqual(pose, body.Pose);
                 if (pose is Pose.Walk or Pose.Sprint) Assert.Greater(leg, 40f, "the legs move");
@@ -216,7 +310,7 @@ namespace LilYpsi.Tests
         [Test]
         public void SaysHelloAndKnowsEverybody()
         {
-            var her = new CharacterProfile { name = "Tasha", frame = 1, hair = (int)Hair.BoxBraids };
+            var her = new CharacterProfile { name = "Tasha", frame = 1, fit = 10, chain = 1, hat = 2, hatColour = 6, bag = 1 }.Tidy();
             (RelayClient client, PretendLine line) = Online(PretendLine.Card(3, her, true));
             Assert.IsTrue(line.Said("\"t\":\"hello\"") && line.Said("\"name\":\"Me\""));
             Assert.AreEqual((Link.Online, 7, 2), (client.Link, client.Id, client.Count));
@@ -355,7 +449,7 @@ namespace LilYpsi.Tests
         {
             string address = Environment.GetEnvironmentVariable("LILYPSI_TEST_RELAY");
             if (string.IsNullOrEmpty(address)) Assert.Ignore("needs a relay");
-            var ann = new RelayClient(() => new SocketLine(address), new CharacterProfile { name = "Ann", frame = 1, hair = (int)Hair.Locs });
+            var ann = new RelayClient(() => new SocketLine(address), new CharacterProfile { name = "Ann", frame = 1, fit = 10, colourway = 4, hat = 1, hatColour = 9, shades = 2, chain = 1, bag = 2 });
             var bo = new RelayClient(() => new SocketLine(address), new CharacterProfile { name = "Bo" });
             string heard = null, kicked = null;
             float hour = -1f;
@@ -369,7 +463,8 @@ namespace LilYpsi.Tests
             }
             yield return Until(() => ann.Count == 2 && bo.Count == 2, "they see each other");
             Peer her = bo.Peers.Values.First();
-            Assert.AreEqual(("Ann", (int)Hair.Locs), (her.look.name, her.look.hair));
+            Assert.AreEqual(("Ann", 1, 10, 4, 1, 9), (her.look.name, her.look.frame, her.look.fit, her.look.colourway, her.look.hat, her.look.hatColour));
+            Assert.AreEqual((2, 1, 2), (her.look.shades, her.look.chain, her.look.bag));
             ann.SendState(Driving(5, new Vector3(1f, 2f, 3f), Vector3.forward));
             ann.Say("hey <Bo>");
             yield return Until(() => her.track.Count == 1 && heard != null, "moving and talking");

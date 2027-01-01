@@ -88,7 +88,7 @@ namespace LilYpsi.EditorTools
             MakeTown(hud.transform, fuel, diners, player, gps);
             MakeTouch(streamer, player, yber, fuel, circle);
             var net = new GameObject("Multiplayer").AddComponent<Multiplayer>();
-            Set(net, ("player", player), ("car", driver), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("picker", picker), ("gps", gps), ("carPrefab", RemoteCarMaker.Make()), ("skin", CharacterMaker.Skin), ("font", font));
+            Set(net, ("player", player), ("car", driver), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("picker", picker), ("gps", gps), ("carPrefab", RemoteCarMaker.Make()), ("font", font));
             var staff = net.gameObject.AddComponent<AdminActions>();
             Set(staff, ("net", net), ("car", driver), ("gps", gps), ("wallet", wallet), ("wanted", wanted), ("jail", jail), ("fuel", fuel), ("supplies", supplies), ("city", city));
             CharacterCreator creator = MakeCreator(picker);
@@ -909,7 +909,7 @@ namespace LilYpsi.EditorTools
             } : new (string what, Vector2 corner, Vector2 at, Vector2 size, float scale)[]
             {
                 ("Players online", Vector2.up, new(190f, -106f), new(150f, 24f), 0.8f),
-                ("Chat log", Vector2.zero, new(300f, 118f), new(276f, 160f), 0.68f),
+                ("Chat log", Vector2.zero, new(300f, 58f), new(276f, 160f), 0.68f) /* ends below the hint, which is at 176 */,
                 ("Minimap", Vector2.up, new(14f, -10f), new(268f, 188f), 0.63f),
                 ("Turn banner", Vector2.up, new(190f, -10f), new(268f, 60f), 0.82f),
                 ("Gauge", Vector2.up, new(190f, -64f), new(82f, 36f), 1f),
@@ -1010,17 +1010,21 @@ namespace LilYpsi.EditorTools
                 Label(b, name, 19);
                 return b;
             }).ToArray();
-            Caption(me.transform, "Skin tone", -218f);
-            Button[] skins = Swatches(me.transform, "Skin", CharacterProfile.Skins.Length, 5, -242f, 52f);
+            Text tip = Words(me.transform, "Tip", "Pick a full fit and its colorway, then add a hat, shades, a chain or a bag. You can change all of it later in Settings.", 16, Soft, TextAnchor.UpperLeft, FontStyle.Normal);
+            Put(tip.rectTransform, Vector2.up, Vector2.up, new(side + 2f, -226f), new(inner - 4f, 70f));
+            tip.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            Button[] options = Enumerable.Range(0, CharacterProfile.HairNames.Length).Select(i =>
+            Button[] options = Enumerable.Range(0, 12).Select(i =>
             {
                 float third = (inner - 2f * gap) / 3f;
                 Button b = MakeButton(style.transform, "Style " + (i + 1), Vector2.up, new(side + i % 3 * (third + gap), -60f - i / 3 * 44f), new(third, 38f));
                 Label(b, "", 16);
+                Shrink(b.GetComponentInChildren<Text>());
                 return b;
             }).ToArray();
-            Button[] colours = Swatches(style.transform, "Colour", CharacterProfile.Clothes.Length, 7, -286f, 42f);
+            Text colourName = Words(style.transform, "Colour name", "", 15, Gold, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Put(colourName.rectTransform, Vector2.up, Vector2.up, new(side + 2f, -240f), new(inner - 4f, 24f));
+            Button[] colours = Swatches(style.transform, "Colour", Math.Max(Wardrobe.Colourways.Count, Wardrobe.HatColours.Length), 7, -268f, 50f);
 
             Button random = MakeButton(box, "Random", Vector2.zero, new(side, 10f), new(inner * 0.36f, 48f)), done = MakeButton(box, "Done", Vector2.right, new(-side, 10f), new(inner * 0.64f - gap, 48f));
             Label(random, "Random", 18);
@@ -1028,11 +1032,10 @@ namespace LilYpsi.EditorTools
             done.image.color = new Color(0.1f, 0.45f, 0.27f);
 
             var creator = screen.gameObject.AddComponent<CharacterCreator>();
-            Set(creator, ("panel", back.gameObject), ("mePage", me), ("stylePage", style), ("nameField", field), ("random", random), ("done", done), ("view", view), ("turn", turn), ("picker", picker), ("skin", CharacterMaker.Skin));
+            Set(creator, ("panel", back.gameObject), ("mePage", me), ("stylePage", style), ("nameField", field), ("random", random), ("done", done), ("view", view), ("turn", turn), ("picker", picker), ("colourName", colourName));
             SetList(creator, "buttons", options);
             SetList(creator, "tabs", tabs);
             SetList(creator, "frames", frames);
-            SetList(creator, "skins", skins);
             SetList(creator, "colours", colours);
             back.gameObject.SetActive(false);
             return creator;

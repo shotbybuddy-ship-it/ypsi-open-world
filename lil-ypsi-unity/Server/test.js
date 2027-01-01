@@ -8,7 +8,7 @@ let time = 1e6;
 const made = () => new World({ pin: '4455', now: () => time });
 function join(world, name, address = name) {
   const got = [], p = world.connect({ send: t => got.push(t[0] === 's' ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
-  world.message(p, JSON.stringify({ t: 'hello', v: 1, look: { name, frame: 1, hair: 9, skin: 4 } }));
+  world.message(p, JSON.stringify({ t: 'hello', v: 2, look: { name, frame: 1, fit: 10, colourway: 4, hat: 1, hatColour: 9, shades: 2, chain: 1, bag: 2 } }));
   p.got = got;
   p.last = kind => got.filter(m => m.t === kind).pop();
   p.say = m => world.message(p, typeof m === 'string' ? m : JSON.stringify(m));
@@ -23,20 +23,20 @@ const tests = {
     assert.equal(cleanName('A'.repeat(50)).length, 16);
     assert.equal(cleanText(' <color=red>hi</color>\n\u202e there\u0000 '), 'color=redhi/color there');
     assert.equal(cleanText('y'.repeat(500)).length, 160);
-    assert.deepEqual([cleanLook({ hair: 99 }).hair, cleanLook({ skin: -1 }).skin, cleanLook({ hat: 1.5 }).hat, cleanLook(null).name], [0, 0, 0, 'Ypsi Local']);
+    assert.deepEqual([cleanLook({ fit: 11 }).fit, cleanLook({ chain: -1 }).chain, cleanLook({ hat: 1.5 }).hat, cleanLook(null).name], [0, 0, 0, 'Ypsi Local']);
   },
   'players see each other come, look, move and go'() {
     const w = made(), a = join(w, 'Ann');
     a.say(AT);
     const b = join(w, 'Bo');
-    assert.deepEqual(b.last('welcome').players.map(p => [p.id, p.look.name, p.look.hair]), [[1, 'Ann', 9]]);
+    assert.deepEqual(b.last('welcome').players.map(p => p.look), [{ version: 2, name: 'Ann', frame: 1, fit: 10, colourway: 4, hat: 1, hatColour: 9, shades: 2, chain: 1, bag: 2 }], 'the whole look gets across');
     assert.ok(b.got.includes('s|1|' + AT.slice(2)), 'a new player hears at once where the others are');
     assert.equal(a.last('join').player.look.name, 'Bo');
     b.say(AT);
     assert.ok(a.got.includes('s|2|' + AT.slice(2)));
     assert.ok(!b.got.includes('s|2|' + AT.slice(2)), 'nobody gets an echo');
-    b.say({ t: 'look', look: { name: 'Bobby', top: 3 } });
-    assert.deepEqual([a.last('look').look.name, a.last('look').look.top], ['Bobby', 3]);
+    b.say({ t: 'look', look: { name: 'Bobby', bag: 2 } });
+    assert.deepEqual([a.last('look').look.name, a.last('look').look.bag], ['Bobby', 2]);
     w.leave(b);
     assert.equal(a.last('left').id, 2);
   },
@@ -114,7 +114,7 @@ const tests = {
     const url = `ws://127.0.0.1:${server.address().port}`;
     const open = name => new Promise((done, fail) => {
       const s = new WebSocket(url), got = [];
-      s.onopen = () => s.send(JSON.stringify({ t: 'hello', v: 1, look: { name } }));
+      s.onopen = () => s.send(JSON.stringify({ t: 'hello', v: 2, look: { name } }));
       s.onerror = fail;
       s.onmessage = e => { got.push(e.data); if (e.data.includes('welcome')) done({ s, got }); };
       s.onclose = () => got.push('closed');

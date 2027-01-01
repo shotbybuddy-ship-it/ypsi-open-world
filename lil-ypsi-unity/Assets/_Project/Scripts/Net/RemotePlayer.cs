@@ -29,13 +29,13 @@ namespace LilYpsi.Net
         /// <summary>Where this player is now, feet or car.</summary>
         public Vector3 Position { get; private set; }
 
-        public static RemotePlayer Make(Peer peer, RemoteCar carPrefab, Material skin, Font font)
+        public static RemotePlayer Make(Peer peer, RemoteCar carPrefab, Font font)
         {
             var made = new GameObject("Player " + peer.id).AddComponent<RemotePlayer>();
             made.peer = peer;
-            made.body = PersonBody.Make(made.transform, skin, peer.look);
+            made.body = PersonBody.Make(made.transform, peer.look);
             made.car = Instantiate(carPrefab, made.transform, false);
-            made.driver = PersonBody.Make(made.car.transform, skin, peer.look);
+            made.driver = PersonBody.Make(made.car.transform, peer.look);
             made.driver.transform.localPosition = PersonBody.Seat;
             made.driver.Seated = true;
             made.MakeSign(font);

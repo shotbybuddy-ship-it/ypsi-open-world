@@ -26,7 +26,6 @@ namespace LilYpsi.Net
         [SerializeField] SpawnPicker picker;
         [SerializeField] Gps gps;
         [SerializeField] RemoteCar carPrefab;
-        [SerializeField] Material skin;
         [SerializeField] Font font;
 
         const float SendEvery = 1f / 12f, StillEvery = 0.4f, Room = 6f;
@@ -62,7 +61,7 @@ namespace LilYpsi.Net
             Application.runInBackground = true;
             body = car.GetComponent<Rigidbody>();
             Relay = new RelayClient(MakeLine, MyCharacter.Mine);
-            Relay.Joined += p => others[p.id] = RemotePlayer.Make(p, carPrefab, skin, font);
+            Relay.Joined += p => others[p.id] = RemotePlayer.Make(p, carPrefab, font);
             Relay.Left += p => { if (others.Remove(p.id, out RemotePlayer gone) && gone != null) Destroy(gone.gameObject); };
             Relay.LookChanged += p => { if (others.TryGetValue(p.id, out RemotePlayer there)) there.Refresh(); };
             Relay.ClockSet += CityClock.Share;

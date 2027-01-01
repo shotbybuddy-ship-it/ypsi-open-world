@@ -3,8 +3,9 @@
 'use strict';
 const crypto = require('crypto');
 
-const VERSION = 1, MOST_PLAYERS = 32, LONGEST_CHAT = 160, LONGEST_NAME = 16, USUAL_NAME = 'Ypsi Local';
-const LOOKS = { frame: 2, skin: 10, hair: 15, hairColour: 10, hat: 7, hatColour: 14, top: 7, topColour: 14, bottoms: 6, bottomsColour: 14, shoes: 5, shoesColour: 14 };
+const VERSION = 2, MOST_PLAYERS = 32, LONGEST_CHAT = 160, LONGEST_NAME = 16, USUAL_NAME = 'Ypsi Local';
+// How many there are of everything in Wardrobe.cs. A new fit or hat: make the number here bigger too.
+const LOOKS = { frame: 2, fit: 11, colourway: 7, hat: 3, hatColour: 10, shades: 3, chain: 3, bag: 3 };
 // s|time|mode|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer, and on foot also where the parked car is: |x|y|z|yaw
 const STATE = /^s\|(\d{1,13})\|([01])((?:\|-?\d{1,6}(?:\.\d{1,4})?){11}|(?:\|-?\d{1,6}(?:\.\d{1,4})?){15})$/;
 
@@ -28,7 +29,7 @@ function cleanText(typed, most = LONGEST_CHAT) {
 }
 
 function cleanLook(look) {
-  const clean = { version: 1, name: cleanName(look && look.name) };
+  const clean = { version: VERSION, name: cleanName(look && look.name) };
   for (const [part, count] of Object.entries(LOOKS)) {
     const n = look ? look[part] : 0;
     clean[part] = Number.isInteger(n) && n >= 0 && n < count ? n : 0;

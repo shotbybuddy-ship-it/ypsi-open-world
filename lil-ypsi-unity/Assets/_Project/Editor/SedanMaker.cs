@@ -25,11 +25,13 @@ namespace LilYpsi.EditorTools
             public CarPainter.Brush brush;
             public float coat;
             public Color rim;
+            /// <summary>Somebody can be seen in it, so it needs room for legs.</summary>
+            public bool driven;
         }
 
         internal static readonly Style Beater = new()
         {
-            name = "Sedan", brush = CarPainter.Beater, coat = 0.35f, rim = new Color(0.17f, 0.165f, 0.16f),
+            name = "Sedan", driven = true, brush = CarPainter.Beater, coat = 0.35f, rim = new Color(0.17f, 0.165f, 0.16f),
             model = new CarModel.Source
             {
                 file = "1980s-sedan", frontWheel = 1.3804f, backWheel = -1.2695f, wheelHeight = 0.30f, wheelRadius = 0.30f, arch = 0.36f,
@@ -65,6 +67,7 @@ namespace LilYpsi.EditorTools
             var model = new CarModel(style.model);
             CarPainter.Paint(model, style.model, style.name + "Paint", style.brush);
             Mesh paint = model.ToMesh("Paint", "Paint"), inside = model.ToMesh("Inside", "Inside"), chrome = model.ToMesh("Chrome", "Chrome"), glass = model.ToMesh("Glass", "Glass"), heads = model.ToMesh("Headlights", "Headlights"), tails = model.ToMesh("Taillights", "Taillights");
+            if (style.driven) CabinMaker.Open(inside, paint);
             Mesh glow = Glow("Brake glow", tails.bounds, Vector3.back), headGlow = Glow("Headlight glow", heads.bounds, Vector3.forward), shade = Shade();
             Mesh tyre = model.ToMesh("Tyre", "Tyre"), rim = model.ToMesh("Rim", "Rim1", "Rim2", "Rim3");
             MapFiles.SaveMeshes(new[] { paint, inside, chrome, glass, heads, tails, glow, headGlow, shade, tyre, rim }, MeshFolder + style.name + "Meshes.asset");

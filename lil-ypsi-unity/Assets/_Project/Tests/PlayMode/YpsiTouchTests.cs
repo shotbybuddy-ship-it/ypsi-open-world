@@ -495,6 +495,33 @@ namespace LilYpsi.Tests
         [Test]
         public void NothingAsksForAKeyboard() => Assert.IsEmpty(Object.FindObjectsByType<InputField>(FindObjectsInactive.Include));
 
+        /// <summary>The chat on a phone is never under or over the words of "E   Lil-YATA $5", however long they are.</summary>
+        [UnityTest]
+        public IEnumerator TheChatNeverCoversAPrompt()
+        {
+            Text hint = Find("Hint").GetComponent<Text>();
+            RectTransform log = Find("Chat log"), chat = Find("Chat button");
+            foreach (string words in new[] { "E   Exit", "E   Lil-YATA $5", "Hold E   Force the door, or Jump to kick it in", "Hold E   Pump gas at Lil-Fill Washtenaw Corridor" })
+                foreach ((int w, int h) in Phones)
+                    InWindow(w, h, () =>
+                    {
+                        hint.text = words;
+                        hint.SendMessage("LateUpdate");
+                        // Only as big as the words.
+                        Rect r = hint.rectTransform.rect;
+                        float wide = Mathf.Min(hint.preferredWidth, r.width) / r.width, high = Mathf.Min(hint.preferredHeight, r.height) / r.height;
+                        Rect all = Place(hint.rectTransform);
+                        var at = new Rect(all.center.x - all.width * wide / 2f, all.center.y - all.height * high / 2f, all.width * wide, all.height * high);
+                        foreach (RectTransform part in new[] { log, chat, Find("Handbrake"), Find("Steering pads") })
+                        {
+                            Assert.IsFalse(at.Overlaps(Place(part)), $"{part.name} covers '{words}' at {w} x {h}");
+                            if (part != log) Assert.IsFalse(Place(part).Overlaps(Place(log)), $"the chat is over {part.name} at {w} x {h}");
+                        }
+                        OnScreen(log, $"at {w} x {h}");
+                    });
+            yield return null;
+        }
+
         static RectTransform Find(string name) => Object.FindObjectsByType<RectTransform>().First(r => r.name == name && r.gameObject.activeInHierarchy);
 
         // Where it is in the picture, in parts of its size. Names of streets are as wide as their words.

@@ -8,31 +8,23 @@ using UnityEngine;
 namespace LilYpsi.EditorTools
 {
     /// <summary>
-    /// Menu: Lil Ypsi > Make The Characters. Gives the player, the driver in the car and the Yber passenger the body that
-    /// BodyBuilder models. Running it again is fine.
+    /// Menu: Lil Ypsi > Characters. Gives the player, the driver in the car and the Lil-Yber passenger a body. Which fit it
+    /// shows is decided while playing. Everything In One Go also imports the files and makes the fits.
     /// </summary>
     public static class CharacterMaker
     {
-        const string PersonPath = "Assets/_Project/Prefabs/Person.prefab", MaterialPath = "Assets/_Project/Materials/People.mat";
+        const string PersonPath = "Assets/_Project/Prefabs/Person.prefab";
 
-        public static Material Skin
+        [MenuItem("Lil Ypsi/Characters/Everything In One Go")]
+        public static void All()
         {
-            get
-            {
-                var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-                if (material == null)
-                {
-                    material = new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Materials/City.shader")) { name = "People" };
-                    AssetDatabase.CreateAsset(material, MaterialPath);
-                }
-                material.EnableKeyword("_PEOPLE");
-                material.SetFloat("_People", 1f);
-                EditorUtility.SetDirty(material);
-                return material;
-            }
+            MixamoImport.Run();
+            GearMaker.Make();
+            FitMaker.Make();
+            Make();
         }
 
-        [MenuItem("Lil Ypsi/Make The Characters")]
+        [MenuItem("Lil Ypsi/Characters/4 Put Them In The Game")]
         public static void Make()
         {
             GameObject person = PrefabUtility.LoadPrefabContents(PersonPath);
@@ -78,7 +70,6 @@ namespace LilYpsi.EditorTools
             body.transform.SetParent(parent, false);
             var fields = new SerializedObject(body);
             fields.FindProperty("person").objectReferenceValue = person;
-            fields.FindProperty("material").objectReferenceValue = Skin;
             fields.FindProperty("isMine").boolValue = mine;
             fields.ApplyModifiedPropertiesWithoutUndo();
             return body;

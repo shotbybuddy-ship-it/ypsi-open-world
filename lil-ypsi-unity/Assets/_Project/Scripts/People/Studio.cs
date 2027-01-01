@@ -13,7 +13,6 @@ namespace LilYpsi.People
         const float Angle = 24f, Sharpest = 1400f;
 
         Camera lens;
-        Material lit;
         Mesh disc;
         float yaw = 158f, low, high, wide;
 
@@ -21,13 +20,12 @@ namespace LilYpsi.People
         public Camera Lens => lens;
         public RenderTexture Film { get; private set; }
 
-        public static Studio Make(Material skin, CharacterProfile look)
+        public static Studio Make(CharacterProfile look)
         {
             var studio = new GameObject("Studio").AddComponent<Studio>();
             studio.transform.position = High;
-            studio.lit = new Material(skin);
-            studio.lit.SetColor("_EmissionColor", new Color(1.25f, 1.2f, 1.12f));
-            studio.Body = PersonBody.Make(studio.transform, studio.lit, look);
+            studio.Body = PersonBody.Make(studio.transform, look);
+            studio.Body.InStudio = true;
             studio.MakeFloor();
 
             studio.lens = new GameObject("Studio camera").AddComponent<Camera>();
@@ -58,7 +56,11 @@ namespace LilYpsi.People
             var floor = new GameObject("Floor", typeof(MeshFilter), typeof(MeshRenderer));
             floor.transform.SetParent(transform, false);
             floor.GetComponent<MeshFilter>().sharedMesh = disc;
-            floor.GetComponent<MeshRenderer>().sharedMaterial = lit;
+            var looks = floor.GetComponent<MeshRenderer>();
+            looks.sharedMaterial = GearSet.Get.strap;
+            var block = new MaterialPropertyBlock();
+            block.SetFloat("_Studio", 1f);
+            looks.SetPropertyBlock(block);
         }
 
         /// <summary>The picture gets this many dots.</summary>
@@ -103,7 +105,6 @@ namespace LilYpsi.People
         void OnDestroy()
         {
             if (Film != null) Destroy(Film);
-            Destroy(lit);
             Destroy(disc);
         }
     }

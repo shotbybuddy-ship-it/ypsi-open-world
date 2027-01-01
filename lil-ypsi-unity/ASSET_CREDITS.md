@@ -1,6 +1,10 @@
 # Free assets used in Lil Ypsi
 
-All of these are free to use, change and sell, with no credit needed (CC0 1.0 or public domain). We list them anyway.
+Two kinds of outside assets are allowed: **CC0 or public domain**, and **Adobe Mixamo** (royalty-free, see below).
+
+## CC0 and public domain
+
+All of these are free to use, change and sell, with no credit needed. We list them anyway.
 
 | What | Where in the project | Source |
 |---|---|---|
@@ -17,4 +21,24 @@ All of these are free to use, change and sell, with no credit needed (CC0 1.0 or
 
 What we changed: the cars are repainted, fitted to our wheels and carry our own YPD lettering. The recordings are cut into loops, evened out and made mono. The photos are toned down and mixed into our own pictures.
 
-Everything else is made by our own scripts, also the characters: bodies, hair, clothes and animations come from `BodyBuilder` and `PersonBody`, not from a download. Map data has its own credits, see `docs/CREDITS.md` and the loading screen.
+## Adobe Mixamo
+
+Characters and animations from **Adobe Mixamo**, https://www.mixamo.com. Royalty-free for personal and commercial projects, including games. No credit is required, we give it anyway. Mixamo is a service of Adobe; Lil Ypsi is not made or endorsed by Adobe.
+
+**The files themselves may not be passed on**, only as part of the game. This repository is public, so they are not in it: the folders at the end of `.gitignore` exist only on the owner's computer.
+
+| What | Mixamo files |
+|---|---|
+| Civilians, male | Ch01, Ch06, Ch08, Ch12, Ch16, Ch23, Ch31, Ch42, Remy |
+| Civilians, female | Ch02, Ch22 |
+| Officers, for Milestone 2 | Ch15, Ch18, Swat |
+| Moving around | Idle, Walking, Running, Jumping, turns, strafes, taunts, Driving, and the male and female locomotion packs |
+| For Milestone 2 | punches, hooks, elbows, uppercut, slide, dying, and the pistol pack |
+
+What we changed: pictures made smaller (1024 dots at most) and matte, unused parts taken out of the files, and our own colourways on the cloth.
+
+**To put them back in a fresh copy of the project:** download the characters from Mixamo with your own Adobe account (FBX, T-pose), slim each one with `node Tools/fbx-slim.js in.fbx out.fbx [picture folder]`, and put them in `Assets/Models/Characters/Male`, `Female` and `Police`, the pictures in `Assets/Materials/Characters/<name>`, and the clips in `Assets/Models/Characters/Animations` under `Shared`, `Male`, `Female`, `Combat` and `Pistol`. Then run **Lil Ypsi > Characters > Everything In One Go**.
+
+## Our own
+
+Everything else is made by our own scripts, also the fitted caps with the Y, skullies, shades, chains and bags (`GearMaker`, `FitMaker`). Map data has its own credits, see `docs/CREDITS.md` and the loading screen.

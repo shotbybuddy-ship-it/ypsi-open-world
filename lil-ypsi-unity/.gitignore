@@ -21,3 +21,23 @@
 
 # Your own admin PIN for the relay
 /Server/config.local.json
+
+# The untouched Mixamo downloads (43 to 115 MB each). The game uses the small copies in Assets/Models/Characters
+/MixamoOriginals/
+
+# Adobe Mixamo characters and animations, and everything made from them. Mixamo allows them inside a game, not as files to
+# download, and this repository is public. They stay on the owner's computer. See ASSET_CREDITS.md for making them again
+/Assets/Models/Characters/
+/Assets/Models/Characters.meta
+/Assets/Materials/
+/Assets/Materials.meta
+/Assets/_Project/Data/Fits/
+/Assets/_Project/Data/Fits.meta
+/Assets/_Project/Data/Moves/
+/Assets/_Project/Data/Moves.meta
+/Assets/_Project/Materials/Fits/
+/Assets/_Project/Materials/Fits.meta
+/Assets/_Project/Prefabs/Police/
+/Assets/_Project/Prefabs/Police.meta
+/Assets/_Project/Resources/Fits/
+/Assets/_Project/Resources/Fits.meta

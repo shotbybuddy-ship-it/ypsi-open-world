@@ -80,7 +80,7 @@ namespace LilYpsi.Net
 
     // ---- What the game sends. Small ones, because JsonUtility always writes every field. ----
 
-    [Serializable] class HelloMessage { public string t = "hello"; public int v = 1; public CharacterProfile look; }
+    [Serializable] class HelloMessage { public string t = "hello"; public int v = 2; public CharacterProfile look; }
     [Serializable] class LookMessage { public string t = "look"; public CharacterProfile look; }
     [Serializable] class ChatMessage { public string t = "chat"; public string text; }
     [Serializable] class LoginMessage { public string t = "login"; public string pin; }
