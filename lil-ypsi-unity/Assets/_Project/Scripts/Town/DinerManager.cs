@@ -18,7 +18,7 @@ namespace LilYpsi.Town
     /// E and pick something. On foot the player sits down on the bench and eats, and HP comes back with every bite. In the car,
     /// or with the police around, it is food to go and works at once. Also looks after the player's breath on foot. The rules are in Energy.
     /// </summary>
-    public class DinerManager : MonoBehaviour
+    public class DinerManager : MonoBehaviour, Controls.IHandsOff
     {
         [SerializeField] CityPlaces city;
         [SerializeField] GetInAndOut player;

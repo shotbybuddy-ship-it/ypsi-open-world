@@ -275,6 +275,30 @@ namespace LilYpsi.Tests
                 });
         }
 
+        /// <summary>A long street name stays away from the Chat button, and a short message from the clock.</summary>
+        [UnityTest]
+        public IEnumerator LongNamesAndMessagesCoverNothing([Values(false, true)] bool walking)
+        {
+            if (walking) yield return Tap(Touch.Use);
+            string[] parts = { "Row", "Toast", "Chat button", "Clock", "Cash", "Gear", "Yber duty", "Health", "Minimap" };
+            Object.FindAnyObjectByType<YberHud>().Tell("You are not close enough to the door. Walk up to it first", false);
+            yield return null;
+            Text street = Find("Street").GetComponent<Text>();
+            (int, int)[] sizes = Phones.Concat(new[] { (390, 844), (360, 640), (430, 932), (320, 568), (768, 1024) }).ToArray();
+            string before = street.text;
+            foreach ((int w, int h) in sizes)
+                InWindow(w, h, () =>
+                {
+                    street.text = "North Martin Luther King Junior Boulevard";
+                    Canvas.ForceUpdateCanvases();
+                    foreach (PlaceNames names in Object.FindObjectsByType<PlaceNames>()) names.SendMessage("LateUpdate");
+                    Canvas.ForceUpdateCanvases();
+                    Apart(walking ? parts.Concat(new[] { "Jump", "E", "Y", "Stick" }).ToArray() : parts.Append("E").ToArray(), $"at {w} x {h}");
+                    Photo($"long_{(walking ? "walk" : "drive")}_{w}x{h}", null, w, h);
+                });
+            street.text = before;
+        }
+
         /// <summary>Hit, the pistol, Fire and Reload with thumbs, also on a phone that stands upright.</summary>
         [UnityTest]
         public IEnumerator FightsWithThumbs()

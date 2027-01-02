@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LilYpsi.Core;
+using LilYpsi.Creator;
 using LilYpsi.Crime;
 using LilYpsi.MapData;
 using LilYpsi.Net;
@@ -30,6 +31,8 @@ namespace LilYpsi.Admin
         [SerializeField] JailManager jail;
         [SerializeField] FuelManager fuel;
         [SerializeField] Supplies supplies;
+        [SerializeField] DroneCam drone;
+        [SerializeField] CleanFeed feed;
         [Tooltip("Made by Lil Ypsi > Make Bus Stops.")]
         [SerializeField] CityHubs city;
 
@@ -58,7 +61,13 @@ namespace LilYpsi.Admin
             Access = new AdminAccess(net.Relay, () => Time.realtimeSinceStartupAsDouble);
             net.Relay.AdminAnswered += (ok, words) => Said?.Invoke(words, ok);
             net.Relay.Brought += (_, _, who) => Said?.Invoke($"{who} brought you here", true);
-            Access.Changed += () => { if (!Access.Ready) fuel.Infinite = false; };
+            Access.Changed += () =>
+            {
+                if (Access.Ready) return;
+                fuel.Infinite = false;
+                drone.Leave();
+                CityClock.StopFilming();
+            };
         }
 
         bool May => Access.Ready;
@@ -138,9 +147,52 @@ namespace LilYpsi.Admin
         public bool SetTime(float hour)
         {
             if (!May) return false;
+            CityClock.StopFilming(); // or nothing would seem to happen
             if (net.Online) return net.Relay.SetTime(hour); // the relay answers and tells everybody
             CityClock.Set(hour, CityClock.Day + (hour < CityClock.Hour ? 1 : 0));
             return Done("It is " + CityClock.Words);
+        }
+
+        // ---- Filming: only on our own screen ----
+
+        public DroneCam Drone => drone;
+        public CleanFeed Feed => feed;
+
+        /// <summary>Another hour on our own screen. Everybody else keeps the time of the city.</summary>
+        public bool FilmTime(float hour)
+        {
+            if (!May) return false;
+            CityClock.Film(Mathf.Min(hour, 23.98f));
+            return true;
+        }
+
+        public bool ToggleFreeze()
+        {
+            if (!May) return false;
+            CityClock.Freeze(!CityClock.Frozen);
+            return Done(CityClock.Frozen ? $"The light stays as it is at {CityClock.Words}" : "The time goes on from here");
+        }
+
+        public bool BackToCityTime()
+        {
+            if (!May) return false;
+            CityClock.StopFilming();
+            return Done("Back to the time of the city: " + CityClock.Words);
+        }
+
+        /// <summary>Takes off, or lands again.</summary>
+        public bool ToggleDrone()
+        {
+            if (!May) return false;
+            if (drone.Flying) { drone.Leave(); return Done("The drone is back"); }
+            return drone.Trouble is string why ? No(why) : drone.TakeOff();
+        }
+
+        public bool ToggleFeed()
+        {
+            if (!May) return false;
+            feed.Set(!feed.On);
+            return Done(!feed.On ? "Everything shows again" : GameSettings.TouchControls ? "Clean picture when you close this. Tap to go back" : "Clean picture when you close this. H to go back");
         }
 
         // ---- Players ----

@@ -38,7 +38,7 @@ namespace LilYpsi.World
 
         [SerializeField] Light sun;
 
-        static readonly int nightId = Shader.PropertyToID("_CityNight"), sunId = Shader.PropertyToID("_SunColour");
+        static readonly int nightId = Shader.PropertyToID("_CityNight"), mirrorId = Shader.PropertyToID("_CityMirror"), sunId = Shader.PropertyToID("_SunColour");
         static readonly int[] skyIds = Array.ConvertAll(new[] { "_Horizon", "_Middle", "_Top", "_Ground", "_CloudColour", "_CloudShade", "_CloudAmount", "_Stars", "_Moon" }, Shader.PropertyToID);
 
         Material sky, original;
@@ -68,6 +68,7 @@ namespace LilYpsi.World
         void Awake()
         {
             (shown, indoors) = (this, false);
+            CityClock.StopFilming();
             CityClock.Set(CityClock.FirstHour);
             // A copy, or playing in the editor would change the project's sky.
             original = RenderSettings.skybox;
@@ -84,6 +85,7 @@ namespace LilYpsi.World
             Destroy(sky);
             Night = 0f; // the practice scene has no night
             Shader.SetGlobalFloat(nightId, 0f);
+            Shader.SetGlobalColor(mirrorId, Color.clear);
         }
 
         void Update()
@@ -101,24 +103,23 @@ namespace LilYpsi.World
             Look look = Now = LookAt(hour);
             Night = look.night;
             bool moon = hour < Sunrise || hour > Sunset;
-            // Phones do without the film colours of the other presets, which make everything a bit darker.
-            float plain = GameSettings.Quality == QualityPreset.Performance ? 0.86f : 1f;
 
             sun.transform.rotation = Quaternion.LookRotation(-SunWay(hour));
             sun.color = look.sunColour;
-            sun.intensity = look.sun * plain;
+            sun.intensity = look.sun;
             sun.shadowStrength = look.shadows;
 
-            RenderSettings.ambientSkyColor = look.sky * plain;
-            RenderSettings.ambientEquatorColor = look.side * plain;
-            RenderSettings.ambientGroundColor = look.ground * plain;
-            RenderSettings.reflectionIntensity = look.mirror * plain;
+            RenderSettings.ambientSkyColor = look.sky;
+            RenderSettings.ambientEquatorColor = look.side;
+            // The sun on the street throws some of its colour back up, under roofs, cars and chins.
+            RenderSettings.ambientGroundColor = look.ground + look.sunColour * (look.sun * (1f - look.night) * 0.07f);
+            RenderSettings.reflectionIntensity = look.mirror;
             RenderSettings.fogColor = look.horizon;
 
             if (indoors)
             {
                 sun.intensity = 0f;
-                (RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor, RenderSettings.reflectionIntensity) = (roomAbove * plain, roomSide * plain, roomBelow * plain, 0.12f);
+                (RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor, RenderSettings.reflectionIntensity) = (roomAbove, roomSide, roomBelow, 0.12f);
             }
 
             sky.SetColor(skyIds[0], look.horizon);
@@ -132,6 +133,24 @@ namespace LilYpsi.World
             sky.SetFloat(skyIds[8], moon ? 1f : 0f);
             sky.SetColor(sunId, look.sunColour * Mathf.Clamp01(look.sun * (moon ? 3f : 1f)));
             Shader.SetGlobalFloat(nightId, look.night);
+            Shader.SetGlobalColor(mirrorId, Mirror(look));
+        }
+
+        // Paint, glass and water mirror one small sky picture, made for the first hour. This gives it the colours of this hour:
+        // warm at dusk, blue at night. How bright it is comes from Look.mirror.
+        static readonly Color madeFor = Hue(LookAt(CityClock.FirstHour));
+        static Color Mirror(Look look)
+        {
+            Color now = Hue(look);
+            float bright = Mathf.Lerp(1f, 0.74f, look.night);
+            return new Color(now.r / madeFor.r * bright, now.g / madeFor.g * bright, now.b / madeFor.b * bright, 1f);
+        }
+
+        // The colour of the sky without how bright it is.
+        static Color Hue(Look look)
+        {
+            Color c = (look.horizon * 2f + look.middle + look.cloud) / 4f;
+            return c / Mathf.Max(0.001f, c.r * 0.3f + c.g * 0.59f + c.b * 0.11f);
         }
 
         /// <summary>Where the sun is, or at night the moon. It rises in the east, is south at noon and sets in the west.</summary>

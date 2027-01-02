@@ -40,9 +40,9 @@ namespace LilYpsi.Player
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern int MouseIsCaught();
-        static bool Caught => MouseIsCaught() == 1;
+        internal static bool Caught => MouseIsCaught() == 1;
 #else
-        static bool Caught => Cursor.lockState == CursorLockMode.Locked;
+        internal static bool Caught => Cursor.lockState == CursorLockMode.Locked;
 #endif
 
         /// <summary>Off means the mouse always looks around, without catching it first. Used by the tests.</summary>
@@ -55,7 +55,8 @@ namespace LilYpsi.Player
 
         void OnDisable()
         {
-            hadMouse = false;
+            hadMouse = TakesClicks = false;
+            if (hint != null) hint.enabled = false;
             Cursor.lockState = CursorLockMode.None;
         }
 

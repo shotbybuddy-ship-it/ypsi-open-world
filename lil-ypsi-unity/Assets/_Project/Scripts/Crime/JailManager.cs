@@ -15,7 +15,7 @@ namespace LilYpsi.Crime
     /// monitor with the place that cuts it off. The rules are in JailSentence. It also saves all trouble with
     /// the law, so closing or reloading the page does not get anybody out.
     /// </summary>
-    public class JailManager : MonoBehaviour, IJail
+    public class JailManager : MonoBehaviour, Controls.IHandsOff, IJail
     {
         [SerializeField] CrimeSpots city;
         [SerializeField] ChunkStreamer streamer;

@@ -58,11 +58,25 @@ namespace LilYpsi.Core
         public static readonly InputAction AdminJump = Button(menu, "Admin jump", "<Keyboard>/f8");
         /// <summary>F9: the staff menu. It asks for a PIN.</summary>
         public static readonly InputAction Staff = Button(menu, "Staff", "<Keyboard>/f9");
+        /// <summary>H: hides everything that is drawn over the game, for filming. CleanFeed checks that the player is staff.</summary>
+        public static readonly InputAction CleanFeed = Button(menu, "Clean feed", "<Keyboard>/h");
         /// <summary>Enter and Backspace, for the PIN.</summary>
         public static readonly InputAction Enter = Button(menu, "Enter", "<Keyboard>/enter", "<Keyboard>/numpadEnter"), Erase = Button(menu, "Erase", "<Keyboard>/backspace");
         /// <summary>1 to 9, then 0 and the key beside it: the rows of a menu.</summary>
         public static readonly IReadOnlyList<InputAction> Rows = MakeRows();
         public static readonly string[] RowNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-" };
+
+        // Flying the Drone Cam. Only on while it flies.
+        static readonly InputActionMap drone = new("Drone");
+        public static readonly InputAction FlyAhead = Pair("Fly ahead", "s", "w"), FlyRight = Pair("Fly right", "a", "d"), FlyUp = Pair("Fly up", "q", "e");
+        /// <summary>A fast sweep, and a slow crawl. C does the same as Ctrl, because a browser closes the tab on Ctrl + W.</summary>
+        public static readonly InputAction FlyFast = Button(drone, "Fly fast", "<Keyboard>/shift"), FlySlow = Button(drone, "Fly slow", "<Keyboard>/ctrl", "<Keyboard>/c");
+        /// <summary>- and = change how fast the drone usually flies.</summary>
+        public static readonly InputAction FlySpeed = Pair("Fly speed", "minus", "equals");
+        public static readonly InputAction Zoom = drone.AddAction("Zoom", InputActionType.Value, "<Mouse>/scroll/y"), Aim = drone.AddAction("Aim", InputActionType.Value, "<Mouse>/delta");
+        /// <summary>T: lets the drone follow somebody, and then the next one.</summary>
+        public static readonly InputAction Track = Button(drone, "Track", "<Keyboard>/t");
+        public static readonly InputAction LeaveDrone = Button(drone, "Leave drone", "<Keyboard>/escape");
 
         // On also while typing.
         static readonly InputActionMap pointer = new("Pointer");
@@ -90,6 +104,23 @@ namespace LilYpsi.Core
 
         /// <summary>True while a menu covers the game. The car and the person get no input then.</summary>
         public static bool InMenu => menus.Count > 0;
+        /// <summary>Something that stops the controls but covers nothing, such as the Drone Cam.</summary>
+        public interface IHandsOff { }
+        /// <summary>A real menu is open, one with buttons. Not only the Drone Cam or an arrest.</summary>
+        public static bool MenuInFront
+        {
+            get
+            {
+                foreach (object who in menus) if (who is not IHandsOff) return true;
+                return false;
+            }
+        }
+        /// <summary>Nothing else stops the controls but this one.</summary>
+        public static bool Only(object who) => menus.Count == 1 && menus.Contains(who);
+
+        /// <summary>The keys of the Drone Cam, on or off.</summary>
+        public static void SetDrone(bool on) { if (on) drone.Enable(); else drone.Disable(); }
+
         /// <summary>The frame in which a menu last opened or closed. The same press must not do something else too.</summary>
         public static int MenuChanged { get; private set; } = -1;
         /// <summary>True while the player paused with the Settings menu. Clocks of jobs should wait.</summary>
@@ -133,6 +164,7 @@ namespace LilYpsi.Core
             MenuChanged = -1;
             Paused = false;
             SetTyping(false);
+            SetDrone(false);
             Typed = null;
             dragged = Vector2.zero;
             play.Enable();
@@ -153,6 +185,14 @@ namespace LilYpsi.Core
             InputAction action = play.AddAction(name, InputActionType.Value, processors: "axisDeadzone(min=0.15,max=0.95)"); // a worn stick is never quite 0
             foreach ((string a, string b) in new[] { ("<Keyboard>/" + less, "<Keyboard>/" + more), ("<Keyboard>/" + less2, "<Keyboard>/" + more2), ("<Gamepad>/" + stickLess, "<Gamepad>/" + stickMore) })
                 action.AddCompositeBinding("1DAxis").With("Negative", a).With("Positive", b);
+            return action;
+        }
+
+        // Two keys of the Drone Cam, -1 to 1.
+        static InputAction Pair(string name, string less, string more)
+        {
+            InputAction action = drone.AddAction(name, InputActionType.Value);
+            action.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/" + less).With("Positive", "<Keyboard>/" + more);
             return action;
         }
 

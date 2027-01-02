@@ -142,6 +142,8 @@ namespace LilYpsi.Tests
             foreach (PickerLayout layout in Object.FindObjectsByType<PickerLayout>()) layout.SendMessage("LateUpdate");
             foreach (BusLayout layout in Object.FindObjectsByType<BusLayout>()) layout.SendMessage("LateUpdate");
             foreach (SheetLayout layout in Object.FindObjectsByType<SheetLayout>()) layout.SendMessage("LateUpdate");
+            foreach (ToastPlace layout in Object.FindObjectsByType<ToastPlace>()) layout.SendMessage("LateUpdate");
+            foreach (PlaceNames layout in Object.FindObjectsByType<PlaceNames>()) layout.SendMessage("LateUpdate");
             foreach (CombatButtons layout in Object.FindObjectsByType<CombatButtons>()) layout.SendMessage("LateUpdate");
             Canvas.ForceUpdateCanvases();
             look();

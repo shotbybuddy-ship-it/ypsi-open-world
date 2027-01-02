@@ -77,6 +77,10 @@ namespace LilYpsi.Streaming
         public int InMemory => loaded.Count;
         /// <summary>True while the loading screen is up.</summary>
         public bool Covered { get; private set; } = true;
+        /// <summary>Where the Drone Cam is. The map then loads around it, and the ground around the player stays too.</summary>
+        public Vector3? Eye { get; set; }
+        /// <summary>There is map at this spot, loaded or not.</summary>
+        public bool OnMap(Vector3 spot) => exists != null && exists.Contains(MapChunk.CellAt(new Vector2(spot.x, spot.z)));
         float? settle;
         /// <summary>Goes up every time a chunk is finished, so others know there is something new.</summary>
         public int Finished { get; private set; }
@@ -318,14 +322,16 @@ namespace LilYpsi.Streaming
                 // The rooms of a house are far below the ground, and there is no river in there.
                 if (here != null) person.WaterHeight = player.Porch != null ? -10000f : Lowest(here, at, 0.2f);
             }
+            Vector2Int home = PlayerCell();
+            at = Eye ?? at;
             Vector3 moved = at - lastSpot;
             lastSpot = at;
             if (moved.sqrMagnitude > 1e-4f) heading = Vector2.Lerp(heading, new Vector2(moved.x, moved.z).normalized, 0.1f);
 
-            Vector2Int middle = PlayerCell();
             var spot = new Vector2(at.x, at.z);
-            Choose(middle, spot, spot + heading * (MapChunk.Size * 0.5f));
-            ThrowAway(spot);
+            Choose(MapChunk.CellAt(spot), spot, spot + heading * (MapChunk.Size * 0.5f));
+            if (Eye != null) KeepHome(home);
+            ThrowAway(spot, home);
             Download();
             Build(Hurry ? 500f : Covered ? buildTimeCovered : buildTime);
             ClearHaze();
@@ -347,6 +353,17 @@ namespace LilYpsi.Streaming
             float Distance(Vector2Int c) => c == middle ? -1f : ((c + Vector2.one * 0.5f) * MapChunk.Size - ahead).sqrMagnitude;
         }
 
+        // The ground the player stands on, while the drone is somewhere else.
+        void KeepHome(Vector2Int home)
+        {
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    Vector2Int c = home + new Vector2Int(x, y);
+                    if (exists.Contains(c) && !order.Contains(c)) order.Add(c);
+                }
+        }
+
         // Metres from here to the closest part of a chunk.
         static float Away(Vector2Int c, Vector2 spot)
         {
@@ -354,11 +371,11 @@ namespace LilYpsi.Streaming
             return new Vector2(Mathf.Max(low.x, high.x, 0f), Mathf.Max(low.y, high.y, 0f)).magnitude;
         }
 
-        void ThrowAway(Vector2 spot)
+        void ThrowAway(Vector2 spot, Vector2Int home)
         {
             far.Clear();
             foreach (Vector2Int c in loaded.Keys)
-                if (Away(c, spot) > loadDistance + keepExtra) far.Add(c);
+                if (Away(c, spot) > loadDistance + keepExtra && (Mathf.Abs(c.x - home.x) > 1 || Mathf.Abs(c.y - home.y) > 1)) far.Add(c);
             // One or two a frame is plenty while driving. Behind the loading screen, all at once.
             for (int i = 0; i < far.Count && (Covered || i < 2); i++) Remove(loaded[far[i]]);
         }

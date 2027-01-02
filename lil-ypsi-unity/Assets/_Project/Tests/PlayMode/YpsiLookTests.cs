@@ -104,16 +104,24 @@ namespace LilYpsi.Tests
                     GameSettings.Quality = preset;
                     yield return At(hour);
                     bool rich = preset != QualityPreset.Performance;
-                    Assert.AreEqual((rich, rich, rich), (finish.Finished, lens.renderPostProcessing, Shader.IsKeywordEnabled("LILYPSI_RICH")), preset.ToString());
+                    Assert.AreEqual((rich, true, rich), (finish.Finished, lens.renderPostProcessing, Shader.IsKeywordEnabled("LILYPSI_RICH")), preset.ToString());
                     var asset = (UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
-                    Assert.AreEqual(rich, asset.supportsHDR, preset.ToString());
+                    Assert.IsTrue(asset.supportsHDR, preset.ToString());
                     Assert.AreEqual(rich ? 0 : 1, QualitySettings.globalTextureMipmapLimit, "sharpness of the bumps");
                     Assert.LessOrEqual(The<NightLights>().Count, NightLights.Limits[(int)preset]);
                     Look($"finish_{preset}_{hour:00}", new Vector3(1.5f, 2.2f, -7f), new Vector3(0f, 0.9f, 4f));
-                    if (!rich) continue;
                     Assert.IsTrue(finish.Profile.TryGet(out Tonemapping film) && film.mode.value == TonemappingMode.ACES);
                     Assert.IsTrue(finish.Profile.TryGet(out Bloom bloom) && bloom.intensity.value > 0f && bloom.threshold.value >= 1f, "only lights glow");
-                    Assert.AreEqual(preset == QualityPreset.High, finish.Profile.Has<Vignette>());
+                    bool high = preset == QualityPreset.High;
+                    Assert.AreEqual((high, high), (finish.Profile.Has<Vignette>(), finish.Profile.Has<DepthOfField>()));
+                    Assert.AreEqual(high ? 1f : 0f, Shader.GetGlobalFloat("_CityWet"), "damp streets");
+                    Assert.AreEqual(high, LookOfPreset.StudioLook != null, "soft background in the shops");
+                    if (high)
+                    {
+                        Assert.IsTrue(finish.Profile.TryGet(out DepthOfField lens2) && !lens2.active, "sharp while playing");
+                        Assert.IsTrue(finish.Profile.TryGet(out ScreenSpaceAmbientOcclusionVolumeOverride corners) && corners.depthSource == ScreenSpaceAmbientOcclusionDepthSource.Depth, "with normals it would see nothing");
+                    }
+                    if (!rich) Assert.IsTrue(bloom.downscale.value == BloomDownscaleMode.Quarter && bloom.maxIterations.value <= 3, "a light glow for phones");
                 }
         }
 

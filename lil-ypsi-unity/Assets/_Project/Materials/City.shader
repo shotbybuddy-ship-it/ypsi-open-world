@@ -21,6 +21,7 @@ Shader "LilYpsi/City"
         _LampUv ("Lamps are between these picture positions", Vector) = (2, 3, 0, 0)
         _Patchy ("Dirt and wear", Range(0, 1)) = 0
         _WorldMetres ("Picture laid flat over the world, metres (0 = off)", Float) = 0
+        _Wets ("Gets damp patches on High", Range(0, 1)) = 0
         _Solid ("How solid. Below 1 it is glass to look through", Range(0, 1)) = 1
         [HideInInspector] _Behind ("What is behind it", Float) = 0
         [HideInInspector] _Depth ("Hides what is behind it", Float) = 1
@@ -73,6 +74,7 @@ Shader "LilYpsi/City"
                 o.world = TransformObjectToWorld(v.at.xyz);
                 #if defined(_LEAVES)
                 o.local = v.at.xyz;
+                o.world += CityWind(v.at.xyz, v.uv);
                 #endif
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normal);
@@ -145,7 +147,31 @@ Shader "LilYpsi/City"
                     colour *= 1 + wear * 0.9;
                     colour = lerp(colour, dot(colour, half3(0.3, 0.6, 0.1)) * half3(1.04, 1, 0.93), saturate(-wear) * 0.8);
                     smooth *= 1 - wear;
+                    #if defined(LILYPSI_RICH)
+                    // Close by: the fine grain of concrete, brick and paint, which no picture is sharp enough for.
+                    float2 grain = abs(i.normal.y) > 0.6 ? i.world.xz : float2(i.world.x + i.world.z, i.world.y);
+                    half close = (half)saturate(1.3 - 26 * length(fwidth(grain)));
+                    if (close > 0)
+                    {
+                        half a = (half)CityNoise(grain * 15), b = (half)CityNoise(grain * 15 + float2(5.2, 11.3));
+                        smooth *= 1 + (a - 0.5) * 0.5 * close;
+                        n = normalize(n + half3(a - 0.5, 0, b - 0.5) * (0.16 * close * _Patchy));
+                    }
+                    #endif
                 }
+
+                #if defined(LILYPSI_RICH) && defined(_RELIEF) && !defined(_FRONTS)
+                // After the rain: damp patches in the low spots, darker and smoother, that mirror the sky and the lamps.
+                half wet = (half)_CityWet * _Wets;
+                if (wet > 0)
+                {
+                    float pool = CityNoise(i.world.xz * 0.16 + 20) * 0.68 + CityNoise(i.world.xz * 0.71 + 7) * 0.32;
+                    wet *= (half)(smoothstep(0.54, 0.70, pool) * saturate(i.normal.y * 8 - 7));
+                    colour *= 1 - 0.38 * wet;
+                    smooth = lerp(smooth, 0.86, wet * 0.9);
+                    n = normalize(lerp(n, (half3)normalize(i.normal), wet * 0.85));
+                }
+                #endif
 
                 #if defined(_FRONTS)
                 // Gravel and old puddle marks on flat roofs.
@@ -191,8 +217,14 @@ Shader "LilYpsi/City"
                 half2 wave = half2(CityNoise(w * 0.55 + float2(t * 0.35, t * 0.22)) - CityNoise(w * 0.62 + float2(9 - t * 0.31, 4)),
                                    CityNoise(w * 0.58 + float2(3, t * 0.38)) - CityNoise(w * 0.5 + float2(t * 0.27, 7)));
                 wave += half2(CityNoise(w * 2.3 + t * 0.7) - 0.5, CityNoise(w * 2.1 - t * 0.6) - 0.5) * 0.35;
-                wave *= (half)saturate(1.5 - 2.5 * length(fwidth(w))); // far away they would only flicker
+                float dots = length(fwidth(w));
+                wave *= (half)saturate(1.5 - 2.5 * dots); // far away they would only flicker
+                #if defined(LILYPSI_RICH)
+                half3 swell = lerp(half3(0, 1, 0), CityWaves(w, t), (half)saturate(1.4 - 0.9 * dots));
+                n = normalize(half3(swell.x + wave.x * 0.07, swell.y, swell.z + wave.y * 0.07));
+                #else
                 n = normalize(half3(wave.x * 0.16, 1, wave.y * 0.16));
+                #endif
                 colour *= 0.75 + 0.5 * (half)CityNoise(w * 0.05);
                 #endif
 
@@ -214,10 +246,19 @@ Shader "LilYpsi/City"
                 half3 c = (body + mirror * shine) * sunlight * nl;
                 #if defined(_LEAVES)
                 if (leaf) c += body * sunlight * saturate(-dot(n, sun.direction)) * 0.35; // light through the leaves
+                #if defined(LILYPSI_RICH)
+                if (leaf)
+                {
+                    // The light creeps around a crown, and its edge glows a little when the sun is behind it.
+                    half round = dot(n, sun.direction);
+                    c += body * sunlight * (saturate((round + 0.4) / 1.4) - saturate(round)) * 0.45;
+                    c += colour * sunlight * half3(1.1, 1, 0.7) * (pow(1 - nv, 3) * saturate(0.35 - dot(view, sun.direction)) * 0.4);
+                }
+                #endif
                 #endif
                 half3 sky = SampleSHPixel(half3(0, 0, 0), n);
                 half fresnel = Pow4(1 - nv);
-                half3 nightMirror = lerp(half3(1, 1, 1), half3(0.55, 0.7, 1.15), (half)_CityNight); // the sky picture was made for the day
+                half3 nightMirror = CityMirrorTint();
                 half3 mirrored = GlossyEnvironmentReflection(reflect(-view, n), rough, ao, true) * nightMirror;
                 half3 gloss = lerp(mirror, max(half3(smooth, smooth, smooth), mirror), fresnel) / (a2 + 1);
                 c += body * sky * ao + mirrored * gloss;
@@ -256,13 +297,18 @@ Shader "LilYpsi/City"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_vertex _LEAVES
             #include "City.hlsl"
             float3 _LightDirection;
-            struct Attributes { float4 at : POSITION; float3 normal : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 at : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             float4 vert (Attributes v) : SV_POSITION
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                float4 clip = TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(v.at.xyz), TransformObjectToWorldNormal(v.normal), _LightDirection));
+                float3 world = TransformObjectToWorld(v.at.xyz);
+                #if defined(_LEAVES)
+                world += CityWind(v.at.xyz, v.uv); // the shadow moves along
+                #endif
+                float4 clip = TransformWorldToHClip(ApplyShadowBias(world, TransformObjectToWorldNormal(v.normal), _LightDirection));
                 return ApplyShadowClamping(clip);
             }
             half4 frag () : SV_Target { return 0; }
@@ -279,12 +325,17 @@ Shader "LilYpsi/City"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_vertex _LEAVES
             #include "City.hlsl"
-            struct Attributes { float4 at : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 at : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             float4 vert (Attributes v) : SV_POSITION
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                return TransformObjectToHClip(v.at.xyz);
+                float3 world = TransformObjectToWorld(v.at.xyz);
+                #if defined(_LEAVES)
+                world += CityWind(v.at.xyz, v.uv);
+                #endif
+                return TransformWorldToHClip(world);
             }
             half4 frag (float4 clip : SV_POSITION) : SV_Target { return clip.z; }
             ENDHLSL

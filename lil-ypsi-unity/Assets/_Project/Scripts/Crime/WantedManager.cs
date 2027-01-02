@@ -37,6 +37,8 @@ namespace LilYpsi.Crime
         public float Arresting => arrest.Progress;
         /// <summary>The player is knocked out: no offences and no arrest until they are back on their feet.</summary>
         public bool KnockedOut { get; set; }
+        /// <summary>The player flies the Drone Cam. The chase goes on for the picture, but nobody gets handcuffs.</summary>
+        public bool Filming { get; set; }
         /// <summary>The player has trouble with the law: no bus, no Yber, no starting over.</summary>
         public bool InTrouble => Stars > 0 || jail.State != Custody.Free || jail.Arriving;
         /// <summary>The game goes on: a neighborhood was picked, the map is there and nothing is paused.</summary>
@@ -103,6 +105,7 @@ namespace LilYpsi.Crime
                 if (before > 0) Said?.Invoke("You lost the YPD!", true);
                 return;
             }
+            if (Filming) { arrest.Reset(); return; }
             // Nobody walks up to an armed player with handcuffs: first they have to put the pistol away.
             if (arrest.Tick(Time.deltaTime, dispatch.Danger ? float.MaxValue : dispatch.ClosestGap(), suspect.velocity.magnitude, suspect.onFoot)) jail.Arrest(Stars);
         }

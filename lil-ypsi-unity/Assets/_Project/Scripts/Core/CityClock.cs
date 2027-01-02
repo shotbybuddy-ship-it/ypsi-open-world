@@ -15,8 +15,29 @@ namespace LilYpsi.Core
         public const float FirstHour = 16.5f;
         static readonly float[] minutesPerDay = { 144f, 48f, 12f };
 
-        /// <summary>0 to 24. 16.5 is 4:30 PM.</summary>
-        public static float Hour { get; private set; } = FirstHour;
+        // The time everybody has, and the time for filming that only our own screen shows.
+        static float city = FirstHour;
+        static float? film;
+
+        /// <summary>0 to 24, as it shows on our screen. 16.5 is 4:30 PM.</summary>
+        public static float Hour => film ?? city;
+        /// <summary>The same without the time for filming: what everybody else in the session has.</summary>
+        public static float CityHour => city;
+        /// <summary>Our screen shows a time of its own, for filming.</summary>
+        public static bool Filming => film != null;
+        /// <summary>The time for filming stands still.</summary>
+        public static bool Frozen { get; private set; }
+
+        /// <summary>Another hour, only on our own screen. The time of the city goes on behind it.</summary>
+        public static void Film(float hour) => film = Mathf.Repeat(hour, 24f);
+        /// <summary>Holds the light as it is now, or lets it go on from here.</summary>
+        public static void Freeze(bool on)
+        {
+            if (on) film ??= city;
+            Frozen = on;
+        }
+        /// <summary>Back to the time of the city.</summary>
+        public static void StopFilming() => (film, Frozen) = (null, false);
         /// <summary>Days since the visit started.</summary>
         public static int Day { get; private set; }
         /// <summary>Stands still until the player has picked a neighborhood.</summary>
@@ -42,19 +63,25 @@ namespace LilYpsi.Core
         public static void StopSharing() => sharedRate = 0f;
 
         /// <summary>Time for headlights.</summary>
-        public static bool Dark => Hour < 6.5f || Hour > 19.5f;
+        public static bool Dark => IsDark(Hour);
+        /// <summary>The same for everybody else, who do not see our time for filming.</summary>
+        public static bool DarkInCity => IsDark(city);
+        static bool IsDark(float hour) => hour < 6.5f || hour > 19.5f;
 
         /// <summary>Lets real time pass.</summary>
         public static void Tick(float seconds)
         {
-            if (Shared || !Held) Set(Hour + seconds / (Shared ? sharedRate : SecondsPerMinute(GameSettings.DaySpeed)) / 60f, Day);
+            if (!Shared && Held) return;
+            float hours = seconds / (Shared ? sharedRate : SecondsPerMinute(GameSettings.DaySpeed)) / 60f;
+            Set(city + hours, Day);
+            if (film is float own && !Frozen) Film(own + hours);
         }
 
         /// <summary>An hour past midnight goes on into the next day.</summary>
         public static void Set(float hour, int day = 0)
         {
             int days = Mathf.FloorToInt(hour / 24f);
-            Hour = hour - days * 24f;
+            city = hour - days * 24f;
             Day = day + days;
         }
 
@@ -63,6 +90,7 @@ namespace LilYpsi.Core
         {
             Held = false;
             sharedRate = 0f;
+            StopFilming();
             Set(FirstHour);
         }
 

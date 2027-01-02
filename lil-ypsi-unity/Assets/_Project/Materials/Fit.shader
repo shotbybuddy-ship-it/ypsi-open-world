@@ -151,6 +151,14 @@ Shader "LilYpsi/Fit"
                 sun.color *= corner.directAmbientOcclusion;
                 half3 c = GlobalIllumination(brdf, SampleSHPixel(half3(0, 0, 0), n), corner.indirectAmbientOcclusion, i.world, n, view);
                 c += LightingPhysicallyBased(brdf, sun, n, view);
+                #if defined(LILYPSI_RICH) && !defined(_GEAR) && !defined(_ALPHATEST_ON)
+                // Skin: the light runs on a little past the edge of the shade, warm, and glows at the rim. Cloth stays matt.
+                half skin = (1 - saturate(i.mark.r + i.mark.g)) * smoothstep(0.02, 0.10, picture.r - picture.b);
+                half round = dot(n, sun.direction);
+                half3 warm = sun.color * (sun.shadowAttenuation * sun.distanceAttenuation * skin);
+                c += brdf.diffuse * half3(1, 0.62, 0.45) * warm * ((saturate((round + 0.45) / 1.45) - saturate(round)) * 0.55);
+                c += brdf.diffuse * half3(1, 0.8, 0.62) * (pow(1 - saturate(dot(n, view)), 3) * skin * 0.35) * (warm * saturate(round + 0.5) + SampleSHPixel(half3(0, 0, 0), n));
+                #endif
                 c += CityLights(i.world, n, view, lerp(brdf.diffuse, colour, metal * 0.5), smooth * smooth); // squared: under a street lamp cloth and skin stay matt, and metal and glass still shine
                 c = BlendDistanceFog(c, i.clip);
                 return half4(c, _Solid < 1 ? saturate(_Solid + Pow4(1 - saturate(dot(n, view)))) : 1);

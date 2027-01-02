@@ -34,6 +34,10 @@ namespace LilYpsi.UI
         [Header("World")]
         [SerializeField] Button[] times;
         [SerializeField] Text worldWords;
+        [Header("World: filming, only on our own screen")]
+        [SerializeField] Slider filmTime;
+        [SerializeField] Text filmWords;
+        [SerializeField] Button freeze, cityTime, drone, feed;
 
         [Header("Players")]
         [SerializeField] GameObject[] rows;
@@ -58,6 +62,11 @@ namespace LilYpsi.UI
         public Button[] Deeds => deeds;
         public Button[] Stars => stars;
         public Button[] Times => times;
+        public Slider FilmTime => filmTime;
+        public Button Freeze => freeze;
+        public Button CityTime => cityTime;
+        public Button Drone => drone;
+        public Button Feed => feed;
         public Button[] PlaceButtons => places;
         public GameObject[] Rows => rows;
         public TypeField AnnouncementField => announcement;
@@ -78,6 +87,12 @@ namespace LilYpsi.UI
             lastPlaces.onClick.AddListener(() => PagePlaces(-1));
             nextPlaces.onClick.AddListener(() => PagePlaces(1));
             Each(times, i => actions.SetTime(AdminActions.Moments[i].hour));
+            (filmTime.minValue, filmTime.maxValue) = (0f, 24f);
+            filmTime.onValueChanged.AddListener(hour => { actions.FilmTime(hour); Refresh(); });
+            freeze.onClick.AddListener(() => { actions.ToggleFreeze(); Refresh(); });
+            cityTime.onClick.AddListener(() => { actions.BackToCityTime(); Refresh(); });
+            drone.onClick.AddListener(() => Go(actions.ToggleDrone));
+            feed.onClick.AddListener(() => { actions.ToggleFeed(); Refresh(); });
             lastPlayers.onClick.AddListener(() => playersFrom = Mathf.Max(0, playersFrom - rows.Length));
             nextPlayers.onClick.AddListener(() => playersFrom += rows.Length);
             for (int i = 0; i < rows.Length; i++)
@@ -133,7 +148,8 @@ namespace LilYpsi.UI
 
         public void Show()
         {
-            if (Open || Controls.InMenu) return;
+            // Also while the Drone Cam flies, to change the light. It waits in the air.
+            if (Open || Controls.InMenu && !Controls.Only(actions.Drone)) return;
             SetOpen(true);
             pin = "";
             Say("", true);
@@ -216,7 +232,13 @@ namespace LilYpsi.UI
                 places[i].gameObject.SetActive(there);
                 if (there) places[i].GetComponentInChildren<Text>().text = actions.Places[placesFrom + i].name;
             }
-            worldWords.text = $"It is {CityClock.Words} in the city.\n" + (actions.Net.Online ? "A change is for every player in the session." : "You play solo: a change is only for you.");
+            filmTime.SetValueWithoutNotify(CityClock.Hour);
+            filmWords.text = CityClock.Words;
+            Mark(freeze, CityClock.Frozen, "Freeze Time: " + (CityClock.Frozen ? "On" : "Off"));
+            Mark(drone, actions.Drone.Flying, actions.Drone.Flying ? "Exit Drone" : "Drone Cam");
+            Mark(feed, actions.Feed.On, "Clean Feed (H): " + (actions.Feed.On ? "On" : "Off"));
+            cityTime.interactable = CityClock.Filming;
+            worldWords.text = (CityClock.Filming ? "Your screen shows a film time. " : $"It is {CityClock.Words} in the city. ") + (actions.Net.Online ? "These four are for every player:" : "You play solo:");
 
             RelayClient relay = actions.Net.Relay;
             List<Peer> peers = relay.Peers.Values.OrderBy(p => p.id).ToList();
@@ -238,6 +260,12 @@ namespace LilYpsi.UI
                 kick.interactable = !peer.staff;
                 kick.GetComponentInChildren<Text>().text = kicking == peer.id ? "Sure?" : "Kick";
             }
+        }
+
+        void Mark(Button button, bool lit, string words)
+        {
+            button.image.color = lit ? on : off;
+            button.GetComponentInChildren<Text>().text = words;
         }
 
         // Twice, so a slip of the thumb throws nobody out.

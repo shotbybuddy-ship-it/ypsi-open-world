@@ -1,4 +1,6 @@
+using LilYpsi.World;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace LilYpsi.People
@@ -13,7 +15,9 @@ namespace LilYpsi.People
         const float Angle = 24f, Sharpest = 1400f;
 
         Camera lens;
-        Mesh disc;
+        Mesh disc, lights;
+        VolumeProfile soft;
+        const int OwnLayer = 31; // so the film colours of the city stay out of the studio
         float yaw = 158f, low, high, wide;
 
         public PersonBody Body { get; private set; }
@@ -34,6 +38,7 @@ namespace LilYpsi.People
             (studio.lens.fieldOfView, studio.lens.nearClipPlane, studio.lens.farClipPlane, studio.lens.allowHDR) = (Angle, 0.3f, 14f, false);
             UniversalAdditionalCameraData more = studio.lens.GetUniversalAdditionalCameraData();
             (more.renderPostProcessing, more.renderShadows) = (false, false);
+            if (LookOfPreset.StudioLook != null) studio.MakeBackdrop(LookOfPreset.StudioLook, more);
             studio.Frame(0f, 1.95f, 1.1f, true);
             return studio;
         }
@@ -53,14 +58,49 @@ namespace LilYpsi.People
                 (faces[i * 3], faces[i * 3 + 1], faces[i * 3 + 2]) = (0, (i + 1) % sides + 1, i + 1);
             }
             disc = new Mesh { vertices = points, normals = ups, colors = colours, uv = new Vector2[sides + 1], triangles = faces };
-            var floor = new GameObject("Floor", typeof(MeshFilter), typeof(MeshRenderer));
-            floor.transform.SetParent(transform, false);
-            floor.GetComponent<MeshFilter>().sharedMesh = disc;
-            var looks = floor.GetComponent<MeshRenderer>();
+            Show("Floor", disc);
+        }
+
+        void Show(string name, Mesh mesh)
+        {
+            var thing = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            thing.transform.SetParent(transform, false);
+            thing.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var looks = thing.GetComponent<MeshRenderer>();
             looks.sharedMaterial = GearSet.Get.strap;
             var block = new MaterialPropertyBlock();
             block.SetFloat("_Studio", 1f);
             looks.SetPropertyBlock(block);
+        }
+
+        // High on a computer: the lights of a street at night far behind, which the lens makes soft.
+        void MakeBackdrop(VolumeProfile look, UniversalAdditionalCameraData more)
+        {
+            const int count = 16, sides = 8;
+            Vector3[] points = new Vector3[count * sides], ups = new Vector3[count * sides];
+            var colours = new Color[count * sides];
+            var faces = new int[count * (sides - 2) * 3];
+            Color[] kinds = { new(0.95f, 0.55f, 0.2f, 0.1f), new(0.9f, 0.72f, 0.42f, 0.1f), new(0.25f, 0.38f, 0.75f, 0.1f), new(0.75f, 0.14f, 0.1f, 0.1f) };
+            for (int i = 0, f = 0; i < count; i++)
+            {
+                float a = Mathf.Repeat(i * 0.618f, 1f), b = Mathf.Repeat(i * 0.7549f + 0.2f, 1f), c = Mathf.Repeat(i * 0.247f, 1f);
+                var middle = new Vector3(Mathf.Lerp(-2.6f, 2.6f, a), Mathf.Lerp(0.35f, 2.9f, b), -4.5f - c * 2f);
+                for (int s = 0; s < sides; s++)
+                {
+                    float turn = s * Mathf.PI * 2f / sides;
+                    (points[i * sides + s], ups[i * sides + s], colours[i * sides + s]) = (middle + new Vector3(Mathf.Cos(turn), Mathf.Sin(turn)) * Mathf.Lerp(0.035f, 0.07f, c), Vector3.forward, kinds[i % kinds.Length] * 0.8f);
+                    if (s > 1) (faces[f++], faces[f++], faces[f++]) = (i * sides, i * sides + s - 1, i * sides + s);
+                }
+            }
+            lights = new Mesh { vertices = points, normals = ups, colors = colours, uv = new Vector2[count * sides], triangles = faces };
+            Show("Lights", lights);
+
+            soft = Instantiate(look);
+            for (int i = 0; i < soft.components.Count; i++) soft.components[i] = Instantiate(soft.components[i]);
+            var volume = new GameObject("Lens") { layer = OwnLayer }.AddComponent<Volume>();
+            volume.transform.SetParent(transform, false);
+            (volume.isGlobal, volume.sharedProfile) = (true, soft);
+            (more.renderPostProcessing, more.volumeLayerMask) = (true, 1 << OwnLayer);
         }
 
         /// <summary>The picture gets this many dots.</summary>
@@ -99,6 +139,11 @@ namespace LilYpsi.People
             float aspect = Film != null ? (float)Film.width / Film.height : 1f, half = Mathf.Max((high - low) / 2f, wide / 2f / aspect);
             lens.transform.localPosition = new Vector3(0f, (low + high) / 2f + 0.06f * half, half / Mathf.Tan(Angle / 2f * Mathf.Deg2Rad) + 0.15f);
             lens.transform.localRotation = Quaternion.Euler(1.5f, 180f, 0f);
+            if (soft != null && soft.TryGet(out DepthOfField blur))
+            {
+                blur.gaussianStart.Override(lens.transform.localPosition.z + 0.7f);
+                blur.gaussianEnd.Override(lens.transform.localPosition.z + 3.5f);
+            }
             Body.transform.localRotation = Quaternion.Euler(0f, yaw - 180f, 0f);
         }
 
@@ -106,6 +151,10 @@ namespace LilYpsi.People
         {
             if (Film != null) Destroy(Film);
             Destroy(disc);
+            if (lights != null) Destroy(lights);
+            if (soft == null) return;
+            foreach (VolumeComponent part in soft.components) Destroy(part);
+            Destroy(soft);
         }
     }
 }

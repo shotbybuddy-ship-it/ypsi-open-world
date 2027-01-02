@@ -14,7 +14,7 @@ namespace LilYpsi.Combat
     /// moment later wakes up at the closest Lil-YATA stop with full HP, no stars, and a small clinic fee less. In jail it is the yard.
     /// Only somebody on foot can be hurt.
     /// </summary>
-    public class PlayerHealth : MonoBehaviour
+    public class PlayerHealth : MonoBehaviour, Controls.IHandsOff
     {
         [SerializeField] GetInAndOut player;
         [SerializeField] WalkingPerson person;
@@ -42,7 +42,9 @@ namespace LilYpsi.Combat
         /// <summary>Knocked out, until the player wakes up again.</summary>
         public bool Down => health.Down;
         public int ClinicFee => clinicFee;
-        public bool CanBeHurt => player.Walking && !Down && !streamer.Covered && !jail.Arriving && Time.time >= safeUntil;
+        /// <summary>Nothing hurts while the player flies the Drone Cam, because the body cannot defend itself.</summary>
+        public bool Safe { get; set; }
+        public bool CanBeHurt => !Safe && player.Walking && !Down && !streamer.Covered && !jail.Arriving && Time.time >= safeUntil;
 
         /// <summary>HP that came (or went, when negative).</summary>
         public event Action<float> Changed;

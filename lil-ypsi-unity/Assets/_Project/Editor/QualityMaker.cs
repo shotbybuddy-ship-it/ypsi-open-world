@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using LilYpsi.Core;
+using LilYpsi.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,7 +18,9 @@ namespace LilYpsi.EditorTools
     {
         const string Balanced = "Assets/Settings/Mobile_RPAsset.asset", OldName = "Mobile";
         const string PlainRenderer = "Assets/Settings/Mobile_Renderer.asset", HighRenderer = "Assets/Settings/High_Renderer.asset", Sample = "Assets/Settings/PC_Renderer.asset";
-        public const string BalancedLook = "Assets/Settings/Balanced_Look.asset", HighLook = "Assets/Settings/High_Look.asset";
+        public const string BalancedLook = "Assets/Settings/Balanced_Look.asset", HighLook = "Assets/Settings/High_Look.asset", PhoneLook = "Assets/Settings/Performance_Look.asset", StudioLook = "Assets/Settings/Studio_Look.asset";
+        /// <summary>The dark corners of High, so the game can turn them off on a phone.</summary>
+        public static ScriptableRendererFeature Corners => AssetDatabase.LoadAssetAtPath<UniversalRendererData>(HighRenderer).rendererFeatures.First(f => f != null);
 
         [MenuItem("Lil Ypsi/Set Up The Graphics Presets")]
         public static void Build()
@@ -26,8 +29,10 @@ namespace LilYpsi.EditorTools
             file.FindProperty("m_SupportsHDR").boolValue = true;
             file.FindProperty("m_ColorGradingMode").intValue = 1; // film colours need bright light to stay bright
             file.ApplyModifiedPropertiesWithoutUndo();
-            MakeLook(BalancedLook, false);
-            MakeLook(HighLook, true);
+            MakeLook(PhoneLook, QualityPreset.Performance);
+            MakeLook(BalancedLook, QualityPreset.Balanced);
+            MakeLook(HighLook, QualityPreset.High);
+            MakeStudioLook();
             foreach (QualityPreset preset in Enum.GetValues(typeof(QualityPreset))) MakeLevel(preset, MakeFile(preset));
             AssetDatabase.SaveAssets();
             Debug.Log("[Quality] Levels: " + string.Join(", ", QualitySettings.names));
@@ -49,8 +54,11 @@ namespace LilYpsi.EditorTools
             values.FindProperty("m_MainLightShadowmapResolution").intValue = high ? 4096 : 1024;
             values.FindProperty("m_ShadowCascadeCount").intValue = high ? 2 : 1;
             values.FindProperty("m_SoftShadowsSupported").boolValue = high;
-            values.FindProperty("m_SupportsHDR").boolValue = high;
-            values.FindProperty("m_ColorGradingMode").intValue = high ? 1 : 0;
+            // Also for phones: the small kind of HDR picture takes as much memory as a plain one, and lights can glow.
+            values.FindProperty("m_SupportsHDR").boolValue = true;
+            values.FindProperty("m_HDRColorBufferPrecision").intValue = 0;
+            values.FindProperty("m_ColorGradingMode").intValue = 1;
+            values.FindProperty("m_ColorGradingLutSize").intValue = high ? 32 : 24;
             if (high) values.FindProperty("m_RendererDataList").GetArrayElementAtIndex(0).objectReferenceValue = MakeRenderer();
             values.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(file);
@@ -89,18 +97,18 @@ namespace LilYpsi.EditorTools
         }
 
         // Film colours: deep blacks, slightly washed-out, a little warm. Only real lights glow.
-        static void MakeLook(string path, bool high)
+        static void MakeLook(string path, QualityPreset preset)
         {
-            AssetDatabase.DeleteAsset(path);
-            var look = ScriptableObject.CreateInstance<VolumeProfile>();
-            AssetDatabase.CreateAsset(look, path);
+            bool high = preset == QualityPreset.High, phone = preset == QualityPreset.Performance;
+            VolumeProfile look = NewLook(path);
             Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
             var bloom = Add<Bloom>();
             bloom.threshold.Override(1.15f);
-            bloom.intensity.Override(high ? 0.55f : 0.35f);
-            bloom.scatter.Override(high ? 0.66f : 0.58f);
+            bloom.intensity.Override(high ? 0.55f : phone ? 0.28f : 0.35f);
+            bloom.scatter.Override(high ? 0.66f : phone ? 0.5f : 0.58f);
             bloom.highQualityFiltering.Override(false);
-            bloom.maxIterations.Override(high ? 6 : 4);
+            bloom.maxIterations.Override(high ? 6 : phone ? 3 : 4);
+            if (phone) bloom.downscale.Override(BloomDownscaleMode.Quarter);
             var grade = Add<ColorAdjustments>();
             grade.postExposure.Override(0.66f);
             grade.contrast.Override(4f);
@@ -113,16 +121,63 @@ namespace LilYpsi.EditorTools
                 var edge = Add<Vignette>();
                 edge.intensity.Override(0.22f);
                 edge.smoothness.Override(0.55f);
+                // Dark corners and ground under things. Since Unity 6000.7 the numbers on the renderer do nothing, only these do.
+                // From the depth: by itself it would ask for normals, which our shaders do not draw, and then it sees nothing.
+                var corners = Add<ScreenSpaceAmbientOcclusionVolumeOverride>();
+                corners.mode = ScreenSpaceAmbientOcclusionMode.SSAO;
+                corners.quality = ScreenSpaceAmbientOcclusionQuality.Custom; // or the depth source below does not count
+                corners.depthSource = ScreenSpaceAmbientOcclusionDepthSource.Depth;
+                corners.normalQuality = ScreenSpaceAmbientOcclusionNormalQuality.Medium;
+                corners.intensity = 1.1f;
+                corners.radius = 0.55f;
+                corners.directLightingStrength = 0.3f;
+                corners.falloffDistance = 70f;
+                corners.downsample = true;
+                corners.SetAllOverridesTo(true);
+                // Only for the Drone Cam while it follows somebody: LookOfPreset turns it on and moves it.
+                var soft = Add<DepthOfField>();
+                soft.mode.Override(DepthOfFieldMode.Gaussian);
+                soft.gaussianStart.Override(LookOfPreset.SoftFrom);
+                soft.gaussianEnd.Override(LookOfPreset.SoftTo);
+                soft.gaussianMaxRadius.Override(0.5f);
+                soft.highQualitySampling.Override(false);
             }
             EditorUtility.SetDirty(look);
 
-            T Add<T>() where T : VolumeComponent
-            {
-                T part = look.Add<T>();
-                part.name = typeof(T).Name;
-                AssetDatabase.AddObjectToAsset(part, look);
-                return part;
-            }
+            T Add<T>() where T : VolumeComponent => AddTo<T>(look);
+        }
+
+        // The Character Creator and the clothing shops: the person is sharp, the lights behind are soft.
+        static void MakeStudioLook()
+        {
+            VolumeProfile look = NewLook(StudioLook);
+            var soft = AddTo<DepthOfField>(look);
+            soft.mode.Override(DepthOfFieldMode.Gaussian); // the other kind draws a halo around the person
+            soft.gaussianStart.Override(5.4f); // Studio moves these two with the person
+            soft.gaussianEnd.Override(8f);
+            soft.gaussianMaxRadius.Override(1.5f);
+            soft.highQualitySampling.Override(true);
+            // No dark corners here. They are on by themselves, and take away the depth that the lens needs.
+            var corners = AddTo<ScreenSpaceAmbientOcclusionVolumeOverride>(look);
+            corners.intensity = 0f;
+            corners.SetAllOverridesTo(true);
+            EditorUtility.SetDirty(look);
+        }
+
+        static VolumeProfile NewLook(string path)
+        {
+            AssetDatabase.DeleteAsset(path);
+            var look = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(look, path);
+            return look;
+        }
+
+        static T AddTo<T>(VolumeProfile look) where T : VolumeComponent
+        {
+            T part = look.Add<T>();
+            part.name = typeof(T).Name;
+            AssetDatabase.AddObjectToAsset(part, look);
+            return part;
         }
 
         static void MakeLevel(QualityPreset preset, UnityEngine.Object file)

@@ -15,6 +15,7 @@ Shader "LilYpsi/Beacon"
             #pragma fragment frag
             #include "UnityCG.cginc"
             half4 _Color;
+            float _CityCleanFeed; // 1 while filming without anything drawn over the city
             struct v2f { float4 pos : SV_POSITION; half up : TEXCOORD0; float high : TEXCOORD1; float away : TEXCOORD2; };
             v2f vert (float4 vertex : POSITION, float2 uv : TEXCOORD0)
             {
@@ -33,7 +34,7 @@ Shader "LilYpsi/Beacon"
                 half far = smoothstep(13, 32, i.away);
                 half alpha = fade * fade * lerp(0.42, 0.7, smoothstep(40, 220, i.away)) + 0.14 * wave * fade + 0.6 * band; // stronger from far away
                 alpha *= lerp(0.22, 1, far); // thin close by, so the driver can see out
-                return half4(lerp(_Color.rgb, 1, band * 0.25), saturate(alpha));
+                return half4(lerp(_Color.rgb, 1, band * 0.25), saturate(alpha) * (1 - _CityCleanFeed));
             }
             ENDHLSL
         }

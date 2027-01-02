@@ -34,7 +34,8 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Milestone 2, Pass 2 (January 1, 2027):** two clothing shops with an owned wardrobe, and diners where food gives HP back on a bench
 - [x] **Milestone 2, robbery interiors (January 1, 2027):** three made-up houses to walk through, loot to grab, an alarm that sends the YPD to the porch, all of it shared over multiplayer, faster cruisers and a punchier siren
 - [x] **Milestone 2, Hood Red Zones (January 1, 2027):** three zones with signs, a crew that watches a stash, money that only counts once you are out, all of it shared over multiplayer. **Milestone 2 is done**
-- [ ] **Next: Milestone 3**, see the locked milestones right below
+- [x] **Creator & Visual Glow-Up Pass (January 1, 2027):** Drone Cam, Clean Feed and film light for recording, a camera with weight, and a better finish for every preset. See "Filming" and "Finish of each preset"
+- [ ] **Next: Milestone 3A (Civ Jobs)**, see the locked milestones right below
 
 ## MILESTONES: LOCKED (from the owner, December 31, 2026)
 Three big passes, in this order. They win over the order of the older roadmap further down.
@@ -159,19 +160,20 @@ lil-ypsi-unity/Assets/
     Scripts/People/      WalkingPerson (walk, run, jump), CharacterProfile and MyCharacter (who somebody is, and saving it), Wardrobe (everything to wear, and Closet: what somebody owns), FitRig (one character with its hat, chain and bag), GearSet (the accessories), PersonBody (animation and sitting), Studio (films it for the creator)
     Scripts/Net/         PlayerState and Messages (what is sent), PlayerTrack (smooth motion), RemotePolice (the cruisers and officers after another player), RelayClient (the session, no 3D), Lines (the connection), Multiplayer (brings it into the game), RemotePlayer, RemoteCar
     Scripts/Admin/       AdminAccess (the PIN), AdminActions (everything the staff menu does)
+    Scripts/Creator/     DroneCam and CleanFeed: for filming, staff only
     Scripts/Vehicles/    CarController: springs, engine, brakes, grip, handbrake slide. CarLights: brake lights. TouchSteering: gentle steering for thumbs
-    Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls), MouseLook
+    Scripts/Player/      PlayerCarInput, PlayerWalkInput, GetInAndOut (E key and hint, and what else E can do nearby), FollowCamera (stays out of walls, has some weight), MouseLook
     Scripts/Streaming/   MapChunk (one map square and its file format), MapManifest, ChunkBuilder (makes one square), ChunkStreamer (loads and unloads), GraphicsPreset (uses the chosen preset)
     Scripts/Jobs/        Lil-Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, HouseVisits (in and out of a house) and HouseInside (one set of rooms), WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, PoliceOfficer (on foot), PoliceLights (light bar and siren), CopState and RemoteCruiser (the police of other players), LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots
     Scripts/Combat/      Health, MeleeCombo, Pistol, Hits and Targets (the rules, no 3D), PlayerHealth, PlayerCombat, CombatEffects (flashes, tracers, sounds)
     Scripts/Zones/       ZoneRules and RedZones (the rules and the edges, no 3D), RedZoneManager (money, crate, who moves the crew), Rival (one of a crew), CrewState (the short text about them)
     Scripts/Town/        FuelTank, PumpMeter, Energy and Dish (the rules, no 3D), Supplies (gas, cans and energy, and saving them), FuelManager, DinerManager, ClothingShops
-    Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
+    Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (the finish of each preset)
     Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
     Scripts/Travel/      BusStops: Lil-YATA and moving the player between neighborhoods
-    Scripts/UI/          CharacterCreator, AdminMenu, ChatBox, TypeField (a line to type in), SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), ZoneHud and ZoneShape (red zones), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
-    Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger. Relay: the browser's WebSocket. TypeBox: a text field of the page, so phones show their keyboard
+    Scripts/UI/          CharacterCreator, AdminMenu, ChatBox, TypeField (a line to type in), SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), ZoneHud and ZoneShape (red zones), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right, on an upright phone under the clock), ToastPlace (short messages on a phone)
+    Plugins/WebGL/       Filming: keeps the browser's own Ctrl keys quiet while the drone flies. MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger. Relay: the browser's WebSocket. TypeBox: a text field of the page, so phones show their keyboard
     Prefabs/             TestCar, RemoteCar (its looks only), Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops, YpsiTown (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
     Materials/           pictures painted by scripts (fronts, grass, asphalt, landmark surfaces), sky, plain colours
@@ -349,7 +351,12 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 | High | 1.2 | 4x | 120 m, soft and finer | 950 m | 750 m |
 
 - The left half is in Unity quality levels with the same names, made by **Lil Ypsi > Set Up The Graphics Presets** (`QualityMaker`). Run it after **Set Daylight**, because the other two are copies of Balanced. The right half is in `GraphicsPreset.Reaches`. The map must reach at least 100 m past the haze; a test checks it. Looking further waits until the map out there is loaded.
-- **Finish of each preset** (`LookOfPreset`, `Settings/Balanced_Look` and `High_Look`): Balanced has film colours (ACES) and a light glow, High also has dark corners (ambient occlusion), a stronger glow and a vignette. Performance has none of it, no bumps, and half as sharp relief pictures, for phones. Only things brighter than 1 glow: lamps, brake lights, police lights.
+- **Finish of each preset** (`LookOfPreset`, and `Settings/Performance_Look`, `Balanced_Look`, `High_Look` and `Studio_Look`, all made by `QualityMaker`):
+  - **All:** film colours (ACES), a glow around lights, leaves that sway in the wind with their shadows, and paint, glass and water that mirror the sky in the colours of the hour. Performance has the glow at a quarter of the size, no bumps, and half as sharp relief pictures, for phones.
+  - **Balanced and High:** also bumps, a fine grain close by, moving waves on water (only in the light: the surface stays flat, so it never rises onto a road), and warm light around the edges of skin and leaves, never on cloth.
+  - **High on a computer** (`LookOfPreset.Everything`): also dark corners (ambient occlusion), a vignette, damp patches on the streets (`_CityWet`, and `_Wets` per material) and a lens with a soft background in the Character Creator, in the clothing shops and behind what the Drone Cam follows. While playing everything is sharp. A phone set to High does without these.
+  - **Trap:** since Unity 6000.7 ambient occlusion listens only to `High_Look`, not to the renderer, and its quality must be Custom with the source Depth. Otherwise it asks for normals that our shaders do not draw: no dark corners, and the soft lens blurs everything. That was so until this pass.
+  - Only things brighter than 1 glow: lamps, brake lights, police lights.
 - **Touch buttons** are Unity's `OnScreenStick` and `OnScreenButton`. They pretend to be a controller, so they press the same actions in `Controls`; the names are there (`TouchStick`, `TouchGas` and so on). `TouchControls` shows them. Driving: Left and Right pads or the stick (whatever Settings says), Gas, Brake/Reverse, Handbrake. On foot: stick and Jump. E and Y always, and a gas can button when it is of use. Nothing in menus or while loading.
 - **`SteerPads`** is one area, so a thumb can slide from Left to Right. **`TouchSteering`** makes it gentle: it turns further the longer it is held (0.32 s to full), springs back in 0.14 s, and at speed never turns more than the tyres can hold, so the car does not spin. While the handbrake is held it gives all the steering, for a slide. Keyboard and controller steering do not go through it.
 - The ring of an `OnScreenStick` must have its pivot in the middle. It measures from there; with the pivot in a corner the stick always pulled up and right.
@@ -414,9 +421,18 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 ### Admin menu
 - **F9, or Settings > Admin. The default PIN is 1823.** Change it before strangers can play. In a session the relay checks it: put `{ "adminPin": "your number" }` (4 to 8 digits) in `Server/config.local.json`, which Git ignores, or set `LILYPSI_ADMIN_PIN`, and start the relay again. Playing alone the PIN is `AdminAccess.SoloPin`. Five wrong tries lock it for a minute.
 - **Player:** +$1,000, refill gas, infinite gas, refill stamina, repair/unflip, clear jail and monitor, 0 to 3 stars, teleport to a neighborhood, a landmark or your GPS pin.
-- **World:** Dawn, Afternoon, Dusk, Night. In a session for everybody.
+- **World:** Dawn, Afternoon, Dusk, Night. In a session for everybody. Below it everything for filming, which only changes your own screen.
 - **Players:** Goto, Bring, Kick (press twice) and an announcement. Staff cannot be kicked. A kicked player comes back by loading the page again; there is no ban yet.
 - A new command: a method in `AdminActions` that starts with `if (!May) return false;`, and for other players also a case in `World.admin` in `Server/world.js`.
+
+### Filming (staff only)
+- **Drone Cam** (`DroneCam`, F9 > World): only the camera of this screen flies. The player stays where they are, cannot be hurt or arrested meanwhile, and other players notice nothing. It needs a keyboard and a mouse. An arrest or a teleport lands it, and so does losing the staff rights.
+- **Following:** T takes a chase first (who runs and the closest cruiser), then whoever is closest, then the next one, and after the last one it flies free. The mouse goes around the target, the wheel zooms, and any flying key lets go.
+- **Clean Feed** (`CleanFeed`, H or F9 > World) hides every screen, the names over players and the light beacons. A menu that opens always shows. A new screen is hidden by itself; only "Loading screen" and "House fade" stay.
+- **Film light:** the slider and Freeze Time give this screen its own hour (`CityClock.Film`). `CityClock.Hour` is what we see, `CityHour` is what everybody has. Use `CityHour` for anything that is sent to others.
+- `ChunkStreamer.Eye` loads the map around the drone and keeps the nine chunks around the player.
+- A menu that only stops the controls and covers nothing is a `Controls.IHandsOff`.
+- Tests: `YpsiFilmingTests`, `YpsiFilmingOnlineTests` and `YpsiCameraTests`.
 
 ### Landmarks
 - **Lil Ypsi > Import Ypsi Landmarks** brings in the Water Tower and Signal Tower from `assets/landmarks.glb` (they are not in the building data). The Water Tower stands on its real island between W Cross St, Washtenaw Ave and N Summit St; the web game has it 12 m too far east, partly on N Summit St. Shapes come from the web game; colours are plain materials in `Materials/Landmarks/`. They are in the scene all the time, not in chunks. From far away they switch to `Far Landmark` materials, which show faintly through the haze.
@@ -467,6 +483,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **F8 (admins only):** jump menu, for testing. Click a place or press its key, 1 to 9, then 0 and minus: Water Tower, Depot Town, Washtenaw Ave, Ecorse Rd, Ford Lake, South Huron St, South Side, West Willow, Sycamore Meadows, Willow Run Airport, Carpenter & Washtenaw. It also shows chunks loaded, memory and frame rate. R then starts over at that place. The list is in `ChunkSlicer.WriteManifest`.
 - **Chat:** T or Enter opens it, Enter sends, Esc closes. On a phone the Chat button between the steering pads and the handbrake.
 - **Admin menu:** F9, or the small Admin button in Settings. It asks for the PIN.
+- **Drone Cam:** WASD fly, Q and E down and up, mouse looks (click first), wheel zooms, Shift fast, Ctrl or C slow, - and = the usual speed, T follow, H hide everything. Esc lets the mouse go, Esc again or Exit Drone goes back to the player. **Use C rather than Ctrl in a browser:** Ctrl + W closes the tab, and a page can only make the browser ask first.
 - **Settings and pause:** Esc or the gear, Start on a controller. 1, 2, 3 choose a preset, 4 touch controls, 5 and 6 the steering style, Esc closes.
 - **Touch:** Left and Right pads (or the stick) to steer, Gas, Brake/Reverse, Handbrake; on foot the stick (all the way to run) and Jump. Drag on the right to look, tap the minimap for the map, E and Y buttons.
 - **Mouse look:** click the game to turn the camera with the mouse, Esc to let the mouse go (that also opens Settings). While driving, the camera swings back behind the car by itself. It does not work inside the Claude app's browser pane, which never hands over the mouse. Test it in Edge or Chrome.
@@ -550,3 +567,44 @@ Coordinates: x=east, y=up, z=south, metres; origin 29 E Cross St. Bounds in `dat
 - Per-frame hot path: `main.js frame()` calls each module's `update` inside try/catch (disables erroring module's logging after first).
 - Persistence keys (`ypsi2.*`): view, hour, season, wx, q, pos, yaw, found.
 - Test build: "expect rough spots"; desktop keyboard+mouse only.
+
+---
+
+# Future Visual Polish Wishlist (WebGL-Safe)
+For **Lil Ypsi** (Unity), not the web game above. Planned by the owner on January 1, 2027. **Most of it was built on January 1, 2027** in the Creator & Visual Glow-Up Pass. What is left is not approved yet: wait for the owner's go-ahead, then do one item at a time. It does not change the order of the locked milestones.
+
+**Rules for every item**
+- **The frozen map chunks stay untouched:** no new slice, no edits in `StreamingAssets/Chunks/`. Do it in shaders, materials, settings or separate objects.
+- **Keep our own shaders.** `LilYpsi/City` and `LilYpsi/Fit` carry the street lamps, and `Fit` also the clothing recolour. Add to them; never swap them for URP Lit or a store shader.
+- **No compute shaders and no VFX Graph:** they do not work in our WebGL build. No extra Unity lights either, use `CityLight`.
+- Art direction stays as locked: worn and overcast, never glossy or tropical.
+- The owner's "Medium" is our **Balanced** preset.
+- "Now" below is what is in the code after that pass. Build on it, do not start over.
+
+## All presets (Performance, Balanced, High)
+Performance is for phones: use the cheapest version there, and look at the frame rate on a phone.
+
+| Wish | Now |
+|---|---|
+| Camera damping, smooth follow | Done: `FollowCamera` falls back, swings out and leans in a little, and sees wider at speed |
+| ACES tone mapping, colour grading, bloom only on things that give light | Done for all three (`QualityMaker.MakeLook`), lightest on Performance. Its speed on a real phone is not measured yet |
+| PBR roughness and metallic, normal maps, procedural noise grime | Mostly there: `City` has smoothness, metallic, relief pictures and noise dirt (`_Patchy`), `Fit` has normal maps, and Balanced and High have a fine grain close by. Left: finer tuning per material. Performance leaves the bumps of `City` out on purpose |
+| Lightweight HDRI sky, reflection probe lighting | Done without extra files: the mirrored sky picture takes the colours of the hour, and the sun on the street lights things from below. Nothing renders all the time |
+| GPU instancing for repeated props and trees | Done for trees and streetlights (`SceneryDrawer`). Left: other repeated props |
+| Wind in the vertex shader, trees and leaves sway | Done (`CityWind` in `City.hlsl`), shadows too. The solid trunks stay still |
+| Smoke with an instanced `ParticleSystem`: smoking, exhaust, gunsmoke | Not built. Few particles, a fixed limit per preset, reused instead of made new |
+
+## Balanced and High
+| Wish | Now |
+|---|---|
+| Gerstner waves on water | Done in the light only (`CityWaves`): the water mesh of the frozen chunks has a point every 8 m, too few for real waves. Water must never rise onto a road |
+| Lightweight fake subsurface scattering (wrapped diffuse, rim glow) for skin and leaves | Done for both, kept off cloth |
+
+## Desktop High only
+A phone can also choose High, so these need a check with `TouchDevice` as well as the preset.
+
+| Wish | Now |
+|---|---|
+| SSAO (ambient occlusion) | Done, at half size. Before this pass it was switched on but showed nothing |
+| Depth of Field, mostly in the Character Creator and the shops | Done there, and behind what the Drone Cam follows |
+| Wet roads and water that reflect, with reflection probes and Fresnel | Done: damp patches that mirror the sky and the lamps. **No planar reflections:** they draw the scene twice, too heavy for WebGL |

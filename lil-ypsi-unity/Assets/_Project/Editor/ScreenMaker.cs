@@ -5,6 +5,7 @@ using System.Linq;
 using LilYpsi.Admin;
 using LilYpsi.Combat;
 using LilYpsi.Core;
+using LilYpsi.Creator;
 using LilYpsi.Crime;
 using LilYpsi.Jobs;
 using LilYpsi.MapData;
@@ -38,7 +39,7 @@ namespace LilYpsi.EditorTools
     public static class ScreenMaker
     {
         const string ScenePath = "Assets/_Project/Scenes/YpsiStreets.unity", Icons = "Assets/_Project/Materials/UI/";
-        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "House fade", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out", "Red zones", "YpsiRedZones" };
+        static readonly string[] Mine = { "Game", "Yber", "HUD", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Spawn picker", "YpsiBusStops", "Crime", "YpsiJail", "Busted", "House fade", "City look", "Sounds", "YpsiTown", "Town", "Multiplayer", "Character creator", "Chat", "Admin menu", "Combat", "Knocked out", "Red zones", "YpsiRedZones", "Drone cam" };
 
         static readonly Color Dark = new(0.045f, 0.065f, 0.095f, 0.94f), Card = new(0.125f, 0.19f, 0.275f), Soft = new(0.68f, 0.76f, 0.84f), Gold = new(0.98f, 0.79f, 0.25f), Cash = new(0.56f, 0.93f, 0.58f);
         static Font font;
@@ -101,6 +102,8 @@ namespace LilYpsi.EditorTools
             Set(net, ("player", player), ("car", driver), ("person", Object.FindAnyObjectByType<WalkingPerson>(FindObjectsInactive.Include)), ("streamer", streamer), ("picker", picker), ("gps", gps), ("carPrefab", RemoteCarMaker.Make()), ("font", font));
             var staff = net.gameObject.AddComponent<AdminActions>();
             Set(staff, ("net", net), ("car", driver), ("gps", gps), ("wallet", wallet), ("wanted", wanted), ("jail", jail), ("fuel", fuel), ("supplies", supplies), ("city", city));
+            DroneCam drone = MakeDrone(staff, player, streamer, net, dispatch, wanted, jail, combat.Health);
+            Set(staff, ("drone", drone), ("feed", drone.GetComponent<CleanFeed>()));
             CharacterCreator creator = MakeCreator(picker);
             Set(picker, ("creator", creator), ("net", net));
             MakeChat(hud.transform, net);
@@ -116,7 +119,7 @@ namespace LilYpsi.EditorTools
             Set(preset, ("streamer", streamer), ("scenery", Object.FindAnyObjectByType<SceneryDrawer>()));
             foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>())
                 if (scaler.name != "Spawn picker") FitNarrow(scaler);
-            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu", "Knocked out" }) ForFingers(GameObject.Find(bigger));
+            foreach (string bigger in new[] { "HUD", "Screen", "Place names", "Bus menu", "Diner menu", "Clothing shop", "Settings menu", "City map", "Touch controls", "Busted", "Character creator", "Chat", "Admin menu", "Knocked out", "Drone cam" }) ForFingers(GameObject.Find(bigger));
 
             var jump = Object.FindAnyObjectByType<JumpMenu>();
             GameObject hint = jump.transform.Find("Jump hint").gameObject;
@@ -364,6 +367,7 @@ namespace LilYpsi.EditorTools
             Text toastWords = Words(toast, "Words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             Fill(toastWords.rectTransform, 6f);
             Shrink(toastWords);
+            toast.gameObject.AddComponent<ToastPlace>();
             toast.gameObject.SetActive(false);
 
             var hud = duty.gameObject.AddComponent<YberHud>();
@@ -784,28 +788,28 @@ namespace LilYpsi.EditorTools
                 return made;
             }
 
-            Slider MakeSlider(Transform parent, Vector2 at, Vector2 size)
-            {
-                // The whole height can be touched, the line is thin.
-                Image area = Picture(parent, "Sensitivity slider", null, Color.clear);
-                area.raycastTarget = true;
-                Put(area.rectTransform, new(0f, 1f), new(0f, 1f), at, size);
-                Image line = Picture(area.transform, "Line", round, Card);
-                line.type = Image.Type.Sliced;
-                (line.rectTransform.anchorMin, line.rectTransform.anchorMax, line.rectTransform.sizeDelta) = (new(0f, 0.5f), new(1f, 0.5f), new(0f, 10f));
-                var room = new GameObject("Room", typeof(RectTransform)).GetComponent<RectTransform>();
-                room.SetParent(area.transform, false);
-                Fill(room, 0f);
-                (room.offsetMin, room.offsetMax) = (new(14f, 0f), new(-14f, 0f));
-                Image knob = Picture(room, "Knob", IconOf("Circle"), Color.white);
-                knob.rectTransform.sizeDelta = new Vector2(30f, -18f);
-                var made = area.gameObject.AddComponent<Slider>();
-                (made.targetGraphic, made.handleRect, made.minValue, made.maxValue, made.value) = (knob, knob.rectTransform, GameSettings.LeastSensitive, GameSettings.MostSensitive, 100f);
-                return made;
-            }
-
             void Heading(string words, float left, float top) =>
                 Put(Words(box, words, words, 16, Gold, TextAnchor.MiddleLeft, FontStyle.Normal).rectTransform, new(0f, 1f), new(0f, 1f), new(left, top), new(column, 24f));
+        }
+
+        static Slider MakeSlider(Transform parent, Vector2 at, Vector2 size)
+        {
+            // The whole height can be touched, the line is thin.
+            Image area = Picture(parent, "Sensitivity slider", null, Color.clear);
+            area.raycastTarget = true;
+            Put(area.rectTransform, new(0f, 1f), new(0f, 1f), at, size);
+            Image line = Picture(area.transform, "Line", round, Card);
+            line.type = Image.Type.Sliced;
+            (line.rectTransform.anchorMin, line.rectTransform.anchorMax, line.rectTransform.sizeDelta) = (new(0f, 0.5f), new(1f, 0.5f), new(0f, 10f));
+            var room = new GameObject("Room", typeof(RectTransform)).GetComponent<RectTransform>();
+            room.SetParent(area.transform, false);
+            Fill(room, 0f);
+            (room.offsetMin, room.offsetMax) = (new(14f, 0f), new(-14f, 0f));
+            Image knob = Picture(room, "Knob", IconOf("Circle"), Color.white);
+            knob.rectTransform.sizeDelta = new Vector2(30f, -18f);
+            var made = area.gameObject.AddComponent<Slider>();
+            (made.targetGraphic, made.handleRect, made.minValue, made.maxValue, made.value) = (knob, knob.rectTransform, GameSettings.LeastSensitive, GameSettings.MostSensitive, 100f);
+            return made;
         }
 
         // The time of day, street lamps and film colours.
@@ -818,7 +822,8 @@ namespace LilYpsi.EditorTools
             var volume = look.AddComponent<Volume>();
             (volume.isGlobal, volume.priority) = (true, 10f);
             volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.BalancedLook);
-            Set(look.AddComponent<LookOfPreset>(), ("balanced", volume.sharedProfile), ("high", AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.HighLook)));
+            Set(look.AddComponent<LookOfPreset>(), ("balanced", volume.sharedProfile), ("high", AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.HighLook)), ("phone", AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.PhoneLook)),
+                ("studio", AssetDatabase.LoadAssetAtPath<VolumeProfile>(QualityMaker.StudioLook)), ("corners", QualityMaker.Corners), ("drone", Object.FindAnyObjectByType<DroneCam>()));
         }
 
         // Under the other screens, so their buttons go first.
@@ -1343,6 +1348,38 @@ namespace LilYpsi.EditorTools
             banner.gameObject.SetActive(false);
         }
 
+        // The Drone Cam: a small bar at the bottom with the speed, who it follows, and the way out.
+        static DroneCam MakeDrone(AdminActions staff, GetInAndOut player, ChunkStreamer streamer, Multiplayer net, PoliceDispatch dispatch, WantedManager wanted, JailManager jail, PlayerHealth health)
+        {
+            Transform screen = Screen("Drone cam", 12, true);
+            RectTransform bar = Box(screen, "Panel", new(0.5f, 0f), new(0f, 16f), new(640f, 92f), new Color(Dark.r, Dark.g, Dark.b, 0.82f));
+            bar.GetComponent<Image>().raycastTarget = true;
+            Put(Words(bar, "Title", "DRONE CAM", 16, Gold, TextAnchor.MiddleLeft, FontStyle.Bold).rectTransform, Vector2.up, Vector2.up, new(16f, -8f), new(110f, 24f));
+            Text target = Words(bar, "Target", "", 16, Cash, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Put(target.rectTransform, Vector2.up, Vector2.up, new(132f, -8f), new(320f, 24f));
+            Shrink(target);
+            Slider speed = MakeSlider(bar, new(12f, -32f), new(230f, 32f));
+            speed.name = "Drone speed slider";
+            Text pace = Words(bar, "Speed", "", 16, Color.white, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Put(pace.rectTransform, Vector2.up, Vector2.up, new(254f, -32f), new(216f, 32f));
+            Shrink(pace);
+            Text help = Words(bar, "Help", "", 13, Soft, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Put(help.rectTransform, new(0.5f, 0f), new(0.5f, 0f), new(0f, 4f), new(616f, 22f));
+            Shrink(help);
+            Button exit = MakeButton(bar, "Exit Drone", Vector2.one, new(-12f, -10f), new(146f, 50f));
+            exit.image.color = new Color(0.5f, 0.16f, 0.13f);
+            exit.navigation = new Navigation { mode = Navigation.Mode.None };
+            speed.navigation = new Navigation { mode = Navigation.Mode.None };
+            Label(exit, "Exit Drone", 18);
+
+            var drone = screen.gameObject.AddComponent<DroneCam>();
+            Set(drone, ("player", player), ("followCamera", Object.FindAnyObjectByType<FollowCamera>()), ("mouseLook", Object.FindAnyObjectByType<MouseLook>()), ("streamer", streamer), ("net", net), ("dispatch", dispatch), ("wanted", wanted), ("jail", jail), ("health", health),
+                ("panel", bar.gameObject), ("speed", speed), ("speedWords", pace), ("targetWords", target), ("helpWords", help), ("exit", exit));
+            Set(screen.gameObject.AddComponent<CleanFeed>(), ("actions", staff), ("jump", Object.FindAnyObjectByType<JumpMenu>()));
+            bar.gameObject.SetActive(false);
+            return drone;
+        }
+
         // The PIN, and behind it three pages.
         static AdminMenu MakeAdmin(AdminActions actions, YberHud news)
         {
@@ -1408,8 +1445,23 @@ namespace LilYpsi.EditorTools
             // World.
             Transform two = pages[1].transform;
             Text world = Words(two, "World words", "", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Normal);
-            Put(world.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -76f), new(inner, 60f));
-            Button[] times = AdminActions.Moments.Select((m, i) => Cell(two, m.name, i, -158f, quarter, 72f)).ToArray();
+            Put(world.rectTransform, new(0.5f, 1f), new(0.5f, 1f), new(0f, -58f), new(inner, 28f));
+            Button[] times = AdminActions.Moments.Select((m, i) => Cell(two, m.name, i, -90f, quarter, 46f)).ToArray();
+            Text Head(string words, float top)
+            {
+                Text t = Words(two, words, words, 16, Gold, TextAnchor.MiddleLeft, FontStyle.Normal);
+                Put(t.rectTransform, Vector2.up, Vector2.up, new(side + 2f, top), new(inner, 24f));
+                return t;
+            }
+            const float half = (inner - gap) / 2f;
+            Head("Film light, only on your screen", -148f);
+            Slider filmTime = MakeSlider(two, new(side, -174f), new(inner - 100f, 44f));
+            (filmTime.name, filmTime.minValue, filmTime.maxValue) = ("Film time slider", 0f, 24f);
+            Text filmWords = Words(two, "Film time", "", 18, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
+            Put(filmWords.rectTransform, Vector2.one, Vector2.one, new(-side - 4f, -174f), new(92f, 44f));
+            Button freeze = Cell(two, "Freeze Time: Off", 0, -222f, half, 46f), cityTime = Cell(two, "Back to City Time", 1, -222f, half, 46f);
+            Head("Camera", -284f);
+            Button fly = Cell(two, "Drone Cam", 0, -310f, half, 58f), feed = Cell(two, "Clean Feed (H): Off", 1, -310f, half, 58f);
 
             // Everybody else.
             Transform three = pages[2].transform;
@@ -1438,7 +1490,7 @@ namespace LilYpsi.EditorTools
 
             var menu = screen.gameObject.AddComponent<AdminMenu>();
             Set(menu, ("panel", shade.gameObject), ("actions", actions), ("news", news), ("pinPage", pin), ("mainPage", main), ("dots", dots), ("status", status), ("erase", erase), ("enter", enter), ("close", close), ("toPin", toPin), ("lastPlaces", before), ("nextPlaces", after),
-                ("worldWords", world), ("lastPlayers", earlier), ("nextPlayers", later), ("playersWords", count), ("announcement", news2), ("announce", announce));
+                ("worldWords", world), ("filmTime", filmTime), ("filmWords", filmWords), ("freeze", freeze), ("cityTime", cityTime), ("drone", fly), ("feed", feed), ("lastPlayers", earlier), ("nextPlayers", later), ("playersWords", count), ("announcement", news2), ("announce", announce));
             SetList(menu, "buttons", keys);
             SetList(menu, "tabs", tabs);
             SetList(menu, "pages", pages);

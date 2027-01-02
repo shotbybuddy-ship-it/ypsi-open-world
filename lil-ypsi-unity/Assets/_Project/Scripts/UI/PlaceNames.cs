@@ -9,6 +9,8 @@ namespace LilYpsi.UI
     /// <summary>
     /// The street and area name in the bottom right corner, such as "Harriet St — South Side". A new name
     /// fades in when the player gets there. The names come from the map's own road and area data.
+    /// On a phone it never runs into the Chat button: a long name gets smaller, and on an upright phone it is at the top,
+    /// under the clock.
     /// </summary>
     public class PlaceNames : MonoBehaviour
     {
@@ -21,6 +23,11 @@ namespace LilYpsi.UI
 
         // A name must hold for a moment first, so crossing an intersection does not make it flicker.
         const float LookEvery = 0.2f, HoldFor = 0.45f, FadeOut = 0.18f, FadeIn = 0.5f;
+
+        // In the units of the canvas: the Chat button ends at 370, and on an upright phone the cards end at 303.
+        const float ChatEnds = 382f, CardsEnd = 316f, Edge = 26f, UnderClock = -206f;
+        RectTransform row;
+        Vector2 corner, pivot, place;
 
         string wantedStreet = "", wantedArea = "";
         float lookAt, since;
@@ -35,6 +42,20 @@ namespace LilYpsi.UI
         {
             group.alpha = 0f;
             Write("", "");
+            row = (RectTransform)street.transform.parent;
+            (corner, pivot, place) = (row.anchorMin, row.pivot, row.anchoredPosition);
+        }
+
+        void LateUpdate()
+        {
+            if (group.alpha <= 0f) return;
+            Rect screen = ((RectTransform)row.parent).rect;
+            bool fingers = GameSettings.TouchControls, upright = fingers && screen.height > screen.width * 1.15f;
+            Vector2 at = upright ? new Vector2(-Edge, UnderClock) : place, from = upright ? Vector2.one : corner;
+            if (row.anchorMin != from) (row.anchorMin, row.anchorMax, row.pivot) = (from, from, upright ? Vector2.one : pivot);
+            if (row.anchoredPosition != at) row.anchoredPosition = at;
+            float room = screen.width - Edge - (upright ? CardsEnd : fingers ? ChatEnds : Edge), wide = LayoutUtility.GetPreferredWidth(row), size = wide > room ? room / wide : 1f;
+            if (!Mathf.Approximately(row.localScale.x, size)) row.localScale = new Vector3(size, size, 1f);
         }
 
         void Write(string newStreet, string newArea)

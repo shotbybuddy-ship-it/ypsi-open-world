@@ -188,7 +188,7 @@ namespace LilYpsi.Net
         public PlayerState Mine()
         {
             var s = new PlayerState { time = Time.realtimeSinceStartupAsDouble, driving = !player.Walking };
-            if (CityClock.Dark) s.flags |= PlayerState.Flag.Headlights;
+            if (CityClock.DarkInCity) s.flags |= PlayerState.Flag.Headlights;
             if (player.Walking)
             {
                 Transform feet = person.transform;

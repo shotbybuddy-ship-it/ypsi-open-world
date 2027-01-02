@@ -49,7 +49,7 @@ namespace LilYpsi.Combat
         public PlayerHealth Health => health;
         public CombatEffects Effects => effects;
         /// <summary>How far down the player aims, in degrees.</summary>
-        public float AimPitch => eye != null ? Mathf.DeltaAngle(0f, eye.eulerAngles.x) : 0f;
+        public float AimPitch => eye != null && followCamera.enabled ? Mathf.DeltaAngle(0f, eye.eulerAngles.x) : 0f;
 
         /// <summary>In a red zone nobody calls the police for a fist fight, and shots bring fewer of them. RedZoneManager knows where that is.</summary>
         public Func<Vector3, bool> InRedZone { get; set; } = _ => false;

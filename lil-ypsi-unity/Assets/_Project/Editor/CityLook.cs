@@ -70,6 +70,9 @@ namespace LilYpsi.EditorTools
 
             foreach (string wide in new[] { "Asphalt", "Apron", "Landmarks/LotAsphalt", "Grass", "ParkGrass" }) Load(wide).SetFloat("_Mixed", 1f);
 
+            // Only High shows it: damp patches after the rain.
+            foreach ((string name, float much) in new[] { ("Asphalt", 1f), ("Apron", 0.5f), ("Landmarks/LotAsphalt", 1f), ("Sidewalk", 0.6f), ("RoadPaint", 1f), ("CrosswalkPaint", 1f) }) Load(name).SetFloat("_Wets", much);
+
             Material fronts = Ground("Buildings", "BuildingFronts", 1f, Color.white, 1f, 0.42f);
             Switch(fronts, "_FRONTS", "_Fronts", true);
 
