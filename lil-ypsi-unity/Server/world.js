@@ -14,12 +14,20 @@ const COPS = /^c\|(\d{1,13})((?:\|-?\d{1,6}(?:\.\d{1,4})?){18}){0,3}$/;
 // A fight: f|p|stage a punch, f|s|from|to a shot, f|c|cruiser|from|to an officer's shot, f|r a reload, f|w|kind|x|z was hit, f|h|player|kind|x|z|strength hit somebody
 const N = '\\|-?\\d{1,6}(?:\\.\\d{1,4})?';
 const FIGHT = new RegExp(`^f\\|(?:p\\|[0-2]|r|s(?:${N}){6}|c\\|[0-2](?:${N}){6}|w\\|[0-3](?:${N}){2}|h\\|\\d{1,6}\\|[0-3](?:${N}){2}\\|[01](?:\\.\\d{1,2})?)$`);
+// The crew of a red zone, from the player whose game moves it: z|time|zone, and for each of at most 4
+// |number|flags|x|y|z|yaw|speed|aim|x|y|z. As in CrewState.cs
+const CREW = /^z\|(\d{1,13})\|(\d)((?:\|-?\d{1,6}(?:\.\d{1,4})?){11}){0,4}$/;
 // The flags of a player in STATE, as in PlayerState.Flag
 const PISTOL = 8, DOWN = 16, INSIDE = 256;
 // Robberies: as many houses and things in one house as there can be, and the milliseconds a robbed house stays shut. As in Burglaries.cs
 const HOUSES = 64, MOST_LOOT = 5, SHUT_FOR = 480000;
 // For fists and for the pistol: metres (with room for a slow connection), and the least milliseconds between two hits
 const REACH = { fist: 5, bullet: 100 }, GAP = { fist: 250, bullet: 180 }, BULLET = 3;
+
+// The red zones: how many there are in the crew of each, as in YpsiRedZones.asset. The milliseconds a crew stays away after
+// the last thing that happened, the most money somebody can drop, as in ZoneRules.cs. Who moves a crew and is not heard for
+// the last one, in milliseconds, has it taken away.
+const CREWS = [4, 3, 3], QUIET_FOR = 300000, MOST_DROPPED = 3000, SILENT = 6000;
 
 function cleanName(typed) {
   let name = '';
@@ -63,6 +71,7 @@ class World {
     this.setClock(startHour, 0);
     this.wrongPins = new Map(); // by address, so a new connection does not give new tries
     this.houses = new Map(); // by number: only the ones with somebody in them, or robbed a while ago
+    this.zones = CREWS.map(crew => ({ crew, beaten: 0, taken: false, backAt: 0, owner: 0, heardAt: 0, near: new Set() }));
   }
 
   // ---- The clock ----
@@ -77,12 +86,13 @@ class World {
 
   /** send(text, canSkip) and close(reason) belong to the connection. */
   connect({ send, close, address = '' }) {
-    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0, hitAt: 0, shotAt: 0, house: -1 };
+    return { id: 0, send, close, address, staff: false, look: null, state: null, cops: null, tokens: 80, tokensAt: this.now(), chats: [], dropped: 0, hitAt: 0, shotAt: 0, house: -1, zone: -1, struckBy: 0, struckAt: 0 };
   }
 
   leave(p) {
     if (!p.id || !this.players.delete(p.id)) return;
     this.goOut(p);
+    this.leaveZone(p);
     this.tell({ t: 'left', id: p.id });
     this.log(`${p.look.name} (${p.id}) left, ${this.players.size} here`);
     p.id = 0;
@@ -101,6 +111,7 @@ class World {
     if (text[0] === 's') return this.state(p, text);
     if (text[0] === 'c') return this.cops(p, text);
     if (text[0] === 'f') return this.fight(p, text);
+    if (text[0] === 'z') return this.crew(p, text);
     let m;
     try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object') return;
@@ -111,6 +122,7 @@ class World {
       this.tell({ t: 'look', id: p.id, look: p.look }, p);
     }
     else if (m.t === 'house') this.house(p, m);
+    else if (m.t === 'zone') this.zone(p, m);
     else if (m.t === 'chat') this.chat(p, m.text);
     else if (m.t === 'login') this.login(p, m.pin);
     else if (m.t === 'admin') this.admin(p, m);
@@ -140,6 +152,7 @@ class World {
       if (o.cops) p.send(`c|${o.id}|${o.cops}`);
     }
     for (const n of [...this.houses.keys()]) if (this.houseAt(n)) World.to(p, this.houseNews(n, 'state'));
+    for (let n = 0; n < CREWS.length; n++) World.to(p, this.zoneNews(n, 'state')); // also tells that we know them
     this.tell({ t: 'join', player: { id: p.id, staff: false, look: p.look } }, p);
     this.log(`${p.look.name} (${p.id}) joined, ${this.players.size} here`);
   }
@@ -150,6 +163,7 @@ class World {
     p.state = text.slice(2);
     const on = `s|${p.id}|${p.state}`;
     for (const o of this.players.values()) if (o !== p) o.send(on, true);
+    this.wake(p);
   }
 
   // Somebody who sees the chase from the sidewalk gets the cruisers and officers too.
@@ -215,6 +229,101 @@ class World {
     this.tell(this.houseNews(n, 'out', p.id));
   }
 
+  // ---- Red zones ----
+
+  /** The crew is back with a full crate once the time is over. */
+  zoneAt(n) {
+    const z = this.zones[n];
+    if (z.backAt && z.backAt <= this.now()) [z.beaten, z.taken, z.backAt] = [0, false, 0];
+    return z;
+  }
+
+  /** The whole state of a zone, so a lost message does no harm. */
+  zoneNews(n, act, more = {}) {
+    const z = this.zoneAt(n);
+    return { t: 'zone', id: 0, act, zone: n, beaten: z.beaten, taken: z.taken ? 1 : 0, wait: z.backAt ? +((z.backAt - this.now()) / 1000).toFixed(1) : 0, owner: z.owner, ...more };
+  }
+
+  // One game moves the crew, and that is the one of whoever came first.
+  zone(p, m) {
+    const n = m.zone;
+    if (!Number.isInteger(n) || n < 0 || n >= CREWS.length) return;
+    const z = this.zoneAt(n), now = this.now(), whole = (v, below) => Number.isInteger(v) && v >= 0 && v < below;
+    if (m.act === 'in') {
+      if (p.zone !== n) this.leaveZone(p);
+      p.zone = n;
+      z.near.add(p.id);
+      if (z.owner) return World.to(p, this.zoneNews(n, 'state'));
+      return this.give(n, p.id);
+    }
+    // What somebody carried goes to the one who knocked them out. That can be anywhere on the way out.
+    if (m.act === 'drop') {
+      const to = this.players.get(m.to);
+      if (!to || to === p || p.struckBy !== to.id || now - p.struckAt > 10000 || !whole(m.cash, MOST_DROPPED + 1) || !m.cash) return;
+      p.struckBy = 0; // once
+      return World.to(to, { t: 'zone', id: p.id, act: 'drop', zone: n, to: to.id, cash: m.cash });
+    }
+    if (p.zone !== n) return;
+    if (m.act === 'out') return this.leaveZone(p);
+    const me = World.onFoot(p);
+    if (m.act === 'take') {
+      if (!me || me.flags & (DOWN | INSIDE) || z.taken || z.beaten !== (1 << z.crew) - 1) return World.to(p, this.zoneNews(n, 'state'));
+      [z.taken, z.backAt] = [true, now + QUIET_FOR];
+      return this.tell(this.zoneNews(n, 'take', { id: p.id }));
+    }
+    // The rest is about one of the crew who still stands.
+    if (!whole(m.rival, z.crew)) return;
+    if (z.beaten & 1 << m.rival) return World.to(p, this.zoneNews(n, 'state'));
+    const number = v => typeof v === 'number' && Math.abs(v) < 1e6, kind = whole(m.kind, 4) ? m.kind : 0;
+    if (![m.x, m.y, m.z, m.strength].every(number)) return;
+    const on = { t: 'zone', id: p.id, act: m.act, zone: n, rival: m.rival, kind, x: m.x, y: m.y, z: m.z, strength: Math.min(1, Math.max(0, m.strength)) };
+    if (m.act === 'strike') {
+      const owner = this.players.get(z.owner), bullet = kind === BULLET;
+      if (!owner || owner === p || !me || me.flags & (DOWN | INSIDE) || now - p.hitAt < GAP[bullet ? 'bullet' : 'fist']) return;
+      if (bullet && (!(me.flags & PISTOL) || now - p.shotAt > 1000)) return;
+      p.hitAt = now;
+      return World.to(owner, on);
+    }
+    if (z.owner !== p.id) return World.to(p, this.zoneNews(n, 'state')); // it has not heard yet that somebody else does it now
+    const to = z.near.has(m.to) ? this.players.get(m.to) : null;
+    if (m.act === 'down') {
+      [z.beaten, z.backAt] = [z.beaten | 1 << m.rival, now + QUIET_FOR];
+      return this.tell(this.zoneNews(n, 'down', { rival: m.rival, to: to ? to.id : 0 }));
+    }
+    if (m.act === 'hit') {
+      const you = to && to !== p ? World.onFoot(to) : null;
+      if (you && !(you.flags & (DOWN | INSIDE))) World.to(to, { ...on, to: to.id });
+    }
+    else if (m.act === 'alert') { if (to && to !== p) World.to(to, { ...on, to: to.id }); }
+    else if (['swing', 'shot', 'ouch'].includes(m.act)) for (const id of z.near) if (id !== p.id) World.to(this.players.get(id), on);
+  }
+
+  // Where the crew is. Only from the one who moves it, and only to who is close.
+  crew(p, text) {
+    const parts = p.id ? CREW.exec(text) : null, n = parts ? +parts[2] : -1;
+    if (n < 0 || n >= CREWS.length || this.zones[n].owner !== p.id) return;
+    this.zones[n].heardAt = this.now();
+    for (const id of this.zones[n].near) if (id !== p.id) this.players.get(id).send(`z|${p.id}|${text.slice(2)}`, true);
+  }
+
+  give(n, id) {
+    [this.zones[n].owner, this.zones[n].heardAt] = [id, this.now()];
+    this.tell(this.zoneNews(n, 'state'));
+  }
+
+  // Somebody close to a crew is playing. When the game that moves it has stopped (a phone in a pocket), theirs does it now.
+  wake(p) {
+    const z = this.zones[p.zone];
+    if (z && z.owner !== p.id && this.now() - z.heardAt > SILENT) this.give(p.zone, p.id);
+  }
+
+  leaveZone(p) {
+    const n = p.zone, z = this.zones[n];
+    p.zone = -1;
+    if (!z || !z.near.delete(p.id) || z.owner !== p.id) return;
+    this.give(n, z.near.size ? [...z.near][0] : 0);
+  }
+
   // Where somebody is on foot, or null: in a car, or not known yet.
   static onFoot(p) {
     const s = p.state ? p.state.split('|') : null; // time|mode|x|y|z|yaw|pitch|roll|vx|vy|vz|flags|steer...
@@ -242,6 +351,7 @@ class World {
     if ((me.flags | you.flags) & DOWN || away(me.at, you.at) > REACH[how] || now - p.hitAt < GAP[how]) return;
     if (how === 'bullet' && (!(me.flags & PISTOL) || now - p.shotAt > 1000)) return;
     p.hitAt = now;
+    [target.struckBy, target.struckAt] = [p.id, now];
     target.send(`f|${p.id}|h|${parts.slice(3).join('|')}`);
   }
 
@@ -312,4 +422,4 @@ class World {
   }
 }
 
-module.exports = { World, SHUT_FOR, cleanName, cleanText, cleanLook, STATE, COPS, FIGHT, VERSION, MOST_PLAYERS };
+module.exports = { World, SHUT_FOR, QUIET_FOR, cleanName, cleanText, cleanLook, STATE, COPS, FIGHT, CREW, VERSION, MOST_PLAYERS };

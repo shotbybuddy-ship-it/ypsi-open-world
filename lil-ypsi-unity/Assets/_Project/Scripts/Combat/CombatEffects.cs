@@ -12,15 +12,17 @@ namespace LilYpsi.Combat
         [Tooltip("Adds light, brightest in the middle.")]
         [SerializeField] Material glow;
 
+        /// <summary>Whose aim it is: the officers of the three cruisers come first, and then the crew of a red zone.</summary>
+        public const int CrewAims = 3;
         const float StreakFor = 0.09f, FlashFor = 0.055f, SparkFor = 0.16f, HeardFrom = 170f;
         static readonly Color fire = new(3.2f, 1.9f, 0.7f), streak = new(1.7f, 1.25f, 0.6f), spark = new(1.5f, 1.1f, 0.6f), blow = new(0.9f, 0.9f, 0.85f);
         static readonly int colourId = Shader.PropertyToID("_Color");
 
         class Puff { public Transform at; public MeshRenderer looks; public Color colour; public float born = -9f, life = 1f, size; }
 
-        readonly LineRenderer[] lines = new LineRenderer[12], aims = new LineRenderer[3];
+        readonly LineRenderer[] lines = new LineRenderer[12], aims = new LineRenderer[CrewAims + Zones.CrewState.Most];
         readonly float[] lineBorn = new float[12];
-        readonly float[] aimUntil = new float[3];
+        readonly float[] aimUntil = new float[CrewAims + Zones.CrewState.Most];
         readonly Puff[] puffs = new Puff[14];
         readonly AudioSource[] voices = new AudioSource[10];
         MaterialPropertyBlock paint;
@@ -90,7 +92,7 @@ namespace LilYpsi.Combat
             Play(SoundBank.Punch, at, heavy ? 1f : 0.8f, heavy ? 0.84f : 1.06f);
         }
 
-        /// <summary>An officer takes aim: a thin red line that gets brighter until the shot.</summary>
+        /// <summary>An officer or one of a crew takes aim: a thin red line that gets brighter until the shot.</summary>
         public void TakeAim(int who, Vector3 from, Vector3 to, float part)
         {
             LineRenderer l = aims[who];

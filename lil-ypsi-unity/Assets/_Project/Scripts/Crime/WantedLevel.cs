@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LilYpsi.Crime
 {
-    public enum Offence { HouseAlarm, BurglarySeen, AlarmedBurglary, RammedCruiser, Evading, Jailbreak, Burglary, Fighting, GunFire, HitOfficer, OfficerDown }
+    public enum Offence { HouseAlarm, BurglarySeen, AlarmedBurglary, RammedCruiser, Evading, Jailbreak, Burglary, Fighting, GunFire, HitOfficer, OfficerDown, RedZoneShots, RedZoneStash }
 
     /// <summary>
     /// The rules of the wanted stars, without anything 3D. Stars go up with offences. While the police see
@@ -36,7 +36,7 @@ namespace LilYpsi.Crime
         /// <summary>The player drove away from the police for a while.</summary>
         public event Action Evaded;
 
-        static int StarsFor(Offence what) => what switch { Offence.HouseAlarm or Offence.BurglarySeen or Offence.Burglary or Offence.Fighting => 1, Offence.OfficerDown => Most, _ => 2 };
+        static int StarsFor(Offence what) => what switch { Offence.HouseAlarm or Offence.BurglarySeen or Offence.Burglary or Offence.Fighting or Offence.RedZoneShots => 1, Offence.OfficerDown => Most, _ => 2 };
 
         /// <summary>False when it does not count, like the second bump of one crash.</summary>
         public bool Offend(Offence what)
@@ -46,7 +46,7 @@ namespace LilYpsi.Crime
                 if (sinceRam < RamGap) return false;
                 sinceRam = 0f;
             }
-            if (what == Offence.GunFire)
+            if (what is Offence.GunFire or Offence.RedZoneShots)
             {
                 // A whole magazine at once is one offence, but shooting on is another.
                 if (sinceShot < ShotGap) return false;

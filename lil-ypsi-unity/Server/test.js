@@ -1,13 +1,13 @@
 // Checks the relay. Run it with: node test.js
 'use strict';
 const assert = require('assert'), net = require('net');
-const { World, cleanName, cleanText, cleanLook, SHUT_FOR } = require('./world.js');
+const { World, cleanName, cleanText, cleanLook, SHUT_FOR, QUIET_FOR } = require('./world.js');
 const { start, Reader } = require('./relay.js');
 
 let time = 1e6;
 const made = () => new World({ pin: '4455', now: () => time });
 function join(world, name, address = name) {
-  const got = [], p = world.connect({ send: t => got.push('scf'.includes(t[0]) ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
+  const got = [], p = world.connect({ send: t => got.push('scfz'.includes(t[0]) ? t : JSON.parse(t)), close: why => { p.closed = why; }, address });
   world.message(p, JSON.stringify({ t: 'hello', v: 2, look: { name, frame: 1, fit: 10, colourway: 4, hat: 1, hatColour: 9, shades: 2, chain: 1, bag: 2 } }));
   p.got = got;
   p.last = kind => got.filter(m => m.t === kind).pop();
@@ -193,6 +193,80 @@ const tests = {
     for (const bad of [-1, 5, '1', null]) act(c, 'grab', 9, bad);
     assert.equal(a.got.length, before);
     time = 1e6;
+  },
+  'one game moves the crew of a red zone, and everybody close sees it'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), c = join(w, 'Cy'), crew = p => p.got.filter(m => m[0] === 'z');
+    const act = (p, act, more = {}) => p.say({ t: 'zone', act, zone: 1, rival: 0, to: 0, cash: 0, kind: 0, x: 0, y: 0, z: 1, strength: 1, ...more });
+    const foot = (x, flags = 0) => `s|1000|0|${x}|2|0|90|0|0|0|0|0|${flags}|0|50|2|50|0`, clear = () => [a, b, c].forEach(p => { p.got.length = 0; });
+    assert.equal(a.got.filter(m => m.t === 'zone').length, 3, 'the welcome tells about all of them');
+    a.say(foot(0)); b.say(foot(2)); c.say(foot(900));
+    act(a, 'in'); act(b, 'in');
+    assert.deepEqual([b.last('zone').owner, c.last('zone').owner], [1, 1], 'the first one moves it');
+    const text = 'z|1000|1|0|1|5|2|5|90|0|0.5|6|3|6|1|0|7|2|7|90|0|0|0|0|0';
+    a.say(text); b.say(text); c.say(text);
+    assert.deepEqual([crew(a), crew(b), crew(c)], [[], ['z|1|' + text.slice(2)], []], 'only from the one, and only to who is close');
+    clear();
+    for (const bad of ['z', 'z|1|9', text + '|1', text.replace('|5|2|5|', '|NaN|2|5|'), text.replace('|1|0|1', '|2|0|1')]) a.say(bad);
+    for (const more of [{ rival: 3 }, { rival: -1 }, { zone: 3 }, { zone: 0 }, { x: 'a' }, { x: null }]) act(a, 'shot', more);
+    assert.deepEqual([b.got, c.got], [[], []], 'nonsense');
+    act(a, 'shot', { rival: 2, x: 9 });
+    assert.deepEqual([b.last('zone').act, b.last('zone').x, c.got.length], ['shot', 9, 0]);
+    time += 1000;
+    act(b, 'strike', { kind: 2, strength: 7 });
+    assert.deepEqual([a.last('zone').act, a.last('zone').id, a.last('zone').kind, a.last('zone').strength], ['strike', 2, 2, 1]);
+    clear();
+    act(b, 'strike'); // too quick
+    time += 1000;
+    act(b, 'strike', { kind: 3 }); // no pistol
+    assert.equal(a.got.length, 0);
+    act(a, 'hit', { to: 2 }); act(a, 'hit', { to: 3 });
+    assert.deepEqual([b.last('zone').act, b.last('zone').to, c.got.length], ['hit', 2, 0]);
+    clear();
+    b.say(foot(2, 16));
+    act(a, 'hit', { to: 2 });
+    act(b, 'hit', { to: 1 });
+    assert.ok(!b.got.some(m => m.act === 'hit') && !a.got.some(m => m.act === 'hit'), 'not on the ground, and not by somebody who does not move them');
+    w.leave(a);
+    assert.equal(c.last('zone').owner, 2, 'the next one takes over');
+    act(c, 'in', { zone: 1 });
+    time += 7000;
+    c.say(foot(5));
+    assert.equal(b.last('zone').owner, 3, 'whoever has gone quiet is taken over too');
+    act(c, 'out'); act(b, 'out');
+    assert.equal(c.last('zone').owner, 0);
+  },
+  'the first one at the stash gets it, and the crew comes back'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), c = join(w, 'Cy');
+    const act = (p, act, more = {}) => p.say({ t: 'zone', act, zone: 2, rival: 0, to: 0, cash: 0, kind: 0, x: 0, y: 0, z: 1, strength: 1, ...more });
+    const foot = 's|1000|0|0|2|0|90|0|0|0|0|0|0|0|50|2|50|0';
+    a.say(foot); b.say(foot);
+    act(a, 'in'); act(b, 'in');
+    for (const rival of [0, 1]) act(a, 'down', { rival, to: 2 });
+    assert.deepEqual([c.last('zone').act, c.last('zone').beaten, c.last('zone').to, c.last('zone').wait], ['down', 3, 2, QUIET_FOR / 1000]);
+    act(b, 'down', { rival: 2, to: 2 });
+    act(a, 'take');
+    assert.deepEqual([c.last('zone').beaten, a.last('zone').taken], [3, 0], 'not while one of them stands');
+    act(a, 'down', { rival: 2, to: 1 });
+    act(b, 'take'); act(a, 'take');
+    for (const p of [a, b, c]) assert.deepEqual(p.got.filter(m => m.act === 'take').map(m => m.id), [2], 'only the first');
+    time += QUIET_FOR - 1000;
+    assert.deepEqual([join(w, 'Di').got.filter(m => m.zone === 2)[0].taken, join(w, 'Ed').got.filter(m => m.zone === 2)[0].wait], [1, 1]);
+    time += 1001;
+    const late = join(w, 'Fay').got.filter(m => m.zone === 2)[0];
+    assert.deepEqual([late.beaten, late.taken, late.wait], [0, 0, 0], 'all new');
+  },
+  'money that was carried goes to who knocked them out'() {
+    const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo'), foot = 's|1000|0|0|2|0|90|0|0|0|0|0|0|0|50|2|50|0';
+    const drop = (cash, to = 2) => a.say({ t: 'zone', act: 'drop', zone: 0, to, cash }), got = () => b.got.filter(m => m.act === 'drop').map(m => m.cash);
+    a.say(foot); b.say(foot);
+    drop(500);
+    time += 1000;
+    b.say('f|h|1|0|1|0|1');
+    for (const bad of [0, -5, 3001, 2.5, 'a']) drop(bad);
+    drop(500, 1); drop(500, 9);
+    assert.deepEqual(got(), []);
+    drop(500); drop(500);
+    assert.deepEqual(got(), [500], 'once');
   },
   'nobody is hit through the floor'() {
     const w = made(), a = join(w, 'Ann'), b = join(w, 'Bo');

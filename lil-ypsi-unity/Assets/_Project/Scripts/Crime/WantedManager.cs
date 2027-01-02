@@ -57,8 +57,8 @@ namespace LilYpsi.Crime
             OffDuty();
             dispatch.Call(what switch
             {
-                Offence.HouseAlarm or Offence.AlarmedBurglary => CallKind.HouseAlarm, Offence.BurglarySeen => CallKind.BurglarySeen, Offence.Burglary => CallKind.Burglary, Offence.RammedCruiser => CallKind.Ramming,
-                Offence.Jailbreak => CallKind.Jailbreak, Offence.Fighting => CallKind.Fight, Offence.GunFire or Offence.HitOfficer or Offence.OfficerDown => CallKind.Shots, _ => CallKind.Evading,
+                Offence.HouseAlarm or Offence.AlarmedBurglary => CallKind.HouseAlarm, Offence.BurglarySeen => CallKind.BurglarySeen, Offence.Burglary or Offence.RedZoneStash => CallKind.Burglary, Offence.RammedCruiser => CallKind.Ramming,
+                Offence.Jailbreak => CallKind.Jailbreak, Offence.Fighting => CallKind.Fight, Offence.GunFire or Offence.HitOfficer or Offence.OfficerDown or Offence.RedZoneShots => CallKind.Shots, _ => CallKind.Evading,
             }, where);
             if (what == Offence.RammedCruiser) Said?.Invoke("You rammed a YPD cruiser!", false);
         }

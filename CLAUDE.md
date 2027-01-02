@@ -33,12 +33,13 @@ Lil Ypsi is a browser-based, FiveM-style open world of Ypsilanti, Michigan, buil
 - [x] **Milestone 2, part 2 (January 1, 2027):** street combat: HP and knock-outs, a three-punch combo, a pistol, officers and SWAT who shoot back, all of it shared over multiplayer
 - [x] **Milestone 2, Pass 2 (January 1, 2027):** two clothing shops with an owned wardrobe, and diners where food gives HP back on a bench
 - [x] **Milestone 2, robbery interiors (January 1, 2027):** three made-up houses to walk through, loot to grab, an alarm that sends the YPD to the porch, all of it shared over multiplayer, faster cruisers and a punchier siren
-- [ ] **Next: the rest of Milestone 2** (hood red zones), see the locked milestones right below
+- [x] **Milestone 2, Hood Red Zones (January 1, 2027):** three zones with signs, a crew that watches a stash, money that only counts once you are out, all of it shared over multiplayer. **Milestone 2 is done**
+- [ ] **Next: Milestone 3**, see the locked milestones right below
 
 ## MILESTONES: LOCKED (from the owner, December 31, 2026)
 Three big passes, in this order. They win over the order of the older roadmap further down.
 1. **Milestone 1: Characters + Multiplayer + Admin Menu.** Done.
-2. **Milestone 2** (everything but the red zones is done): **On-Foot YPD + Walkable Robbery Interiors + Melee/Guns + Hood Red Zones.**
+2. **Milestone 2** (done): **On-Foot YPD + Walkable Robbery Interiors + Melee/Guns + Hood Red Zones.**
 3. **Milestone 3: Map v2 Hills & Civ Jobs.**
 
 ## Build & Quota Discipline (permanent, from the owner, December 31, 2026)
@@ -130,7 +131,7 @@ Parody names, so nothing carries a real company's name or logo. Own lettering, o
 2. **House robberies you walk through:** *Done. The owner wants players in the same house to see each other, so a house is the same room for everybody in it.*
 3. **Fighting:** fists and melee first, firearms after that. *Done: fists and a pistol, see "Combat".*
 4. **On-Foot YPD Arrests:** uniformed officers leave the cruiser, chase on foot and make the arrest. *Done. Putting on the cuffs has no animation of its own yet.*
-5. **Hood Red Zones:** Sycamore Meadows, parts of the South Side, parts of West Willow. Higher risk, higher pay. These are real neighborhoods with real people: the danger is made up for the game, the edges are ours, and screens never claim anything about the real place.
+5. **Hood Red Zones:** Sycamore Meadows, parts of the South Side, parts of West Willow. Higher risk, higher pay. These are real neighborhoods with real people: the danger is made up for the game, the edges are ours, and screens never claim anything about the real place. Done, see "Hood Red Zones" under the Unity project.
 
 ## Strict rules
 1. **Build one system at a time.** Finish it and test it before starting the next.
@@ -164,11 +165,12 @@ lil-ypsi-unity/Assets/
     Scripts/Jobs/        Lil-Yber: YberShift (the rules), IRideSource and AiRides (who wants a ride), RideRates (pay), YberJobs (keys, beacon, wallet), Passenger
     Scripts/Crime/       Burglaries, WantedLevel, JailSentence (the rules, no 3D), CrimeManager, HouseVisits (in and out of a house) and HouseInside (one set of rooms), WantedManager, JailManager, PoliceDispatch (the radio), PoliceCar and PoliceDriver, PoliceOfficer (on foot), PoliceLights (light bar and siren), CopState and RemoteCruiser (the police of other players), LawInterfaces (for multiplayer), CrimeStore (saving), CrimeSpots
     Scripts/Combat/      Health, MeleeCombo, Pistol, Hits and Targets (the rules, no 3D), PlayerHealth, PlayerCombat, CombatEffects (flashes, tracers, sounds)
+    Scripts/Zones/       ZoneRules and RedZones (the rules and the edges, no 3D), RedZoneManager (money, crate, who moves the crew), Rival (one of a crew), CrewState (the short text about them)
     Scripts/Town/        FuelTank, PumpMeter, Energy and Dish (the rules, no 3D), Supplies (gas, cans and energy, and saving them), FuelManager, DinerManager, ClothingShops
     Scripts/World/       DayNight (sky, sun, moon), CityLight, NightLamp and NightLights (lamps, headlights, police lights), LookOfPreset (film colours)
     Scripts/Sound/       SoundBank (all sounds), RealSounds (the list of recordings), GameSounds, CarSounds, Loudness (follows the sliders), WebSound (wakes the browser's sound)
     Scripts/Travel/      BusStops: Lil-YATA and moving the player between neighborhoods
-    Scripts/UI/          CharacterCreator, AdminMenu, ChatBox, TypeField (a line to type in), SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
+    Scripts/UI/          CharacterCreator, AdminMenu, ChatBox, TypeField (a line to type in), SpawnPicker, BusMenu, SettingsMenu (all are a MenuPanel), PickerLayout, BusLayout, TouchControls, TouchLayout, SteerPads, LookPad, CashHud, YberHud, Minimap and MapDrawing, FullMap with CityDrawing and MapTouch, RouteLine, TurnBanner, GaugeHud (gas and energy), DinerMenu, PlaceMarks (gas and food on the minimap), ZoneHud and ZoneShape (red zones), JumpMenu (T key, admins), PlaceNames (street and area name, bottom right)
     Plugins/WebGL/       MouseCatch: asks the browser whether the game has the mouse, and hides Unity's popup when it says no. GameMemory: how much memory the browser gave us. TouchDevice: is it mainly used with a finger. Relay: the browser's WebSocket. TypeBox: a text field of the page, so phones show their keyboard
     Prefabs/             TestCar, RemoteCar (its looks only), Person, and YpsiLandmarks, YpsiDiners, YpsiBusStops, YpsiTown (made by the importers)
     Data/Ypsi/           the middle of the map as plain data (the tests compare the game with it), landmark meshes. One folder per city.
@@ -318,12 +320,23 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Fists** (`MeleeCombo`): jab, hook, elbow: 10, 15, 24 damage, reach 1.9 m. Each one costs energy; out of breath they are slower and weaker. The player turns to somebody close and steps in.
 - **Pistol** (`Pistol`): 25 damage, 12 rounds, 48 spare at the start, 96 at most. +12 for an officer who goes down, and the car refills it when there are no stars. Everybody has one for now, there is no gun shop yet. Not in jail. With the pistol out the camera moves over the shoulder, and a touch screen helps a little with the aim.
 - **Who can be hit** follows `ITarget` and is in `Targets`: officers and other players, found by place and height, not by colliders.
-- **Stars:** hitting another player 1, a shot or hitting an officer 2, an officer down 3, and a shootout that goes on 3.
+- **Stars** (red zones have their own, see below): hitting another player 1, a shot or hitting an officer 2, an officer down 3, and a shootout that goes on 3.
 - **Officers shoot back** only while `PoliceDispatch.Danger`: the pistol is out, or a shot fell less than 8 s ago. They stand still and take aim for 0.95 s (SWAT 0.7 s) with a thin red line, and the last 0.16 s does not follow any more, so moving sideways helps. Patrol 60 HP, SWAT 150 HP, bursts of three and coming in from the side. Without a pistol they still make an arrest. A downed officer is back in the cruiser after 7 s.
 - **There is no Mixamo "Reaction" clip in the project.** Flinching is a bend of the spine in `PersonBody.Flinch`.
 - **Animations:** `MoveMaker` puts Aim, Fight, Punch 0 to 2 and Down in all three controllers. `OfficerMaker.Arm` puts the pistol in everybody's right hand. After changing either run **3 Make The Fits**.
 - **Not in yet:** hurting people in cars, pedestrians, hitting the officers after another player.
 - Tests: `CombatRulesTests` (no game needed), `YpsiCombatTests`, `YpsiShootoutTests`, `YpsiFightOnlineTests`, `YpsiTouchTests.FightsWithThumbs`.
+
+### Hood Red Zones
+- **Three zones, in `YpsiRedZones.asset`:** Sycamore Meadows, one part of the South Side, one part of West Willow. `RedZoneMaker` (menu **Lil Ypsi > Place The Red Zones**, then **Build The Menus And Minimap**) has the edges, finds open ground for each crate, and builds the signs and the red and white lines where roads cross the edge. It only reads the map. The zones themselves are only ever called "RED ZONE" on signs and screens.
+- **The numbers (chosen while building, easy to change):** crew of 4 (two pistols, $650 stash) in Sycamore Meadows, 3 (one pistol, $450) in the other two. HP 60, with a pistol 75. A punch of theirs takes 9 HP, a shot 12. $60 for each one who goes down, and +12 rounds for one with a pistol. A house robbed in a zone pays 50% on top. The crew is back with a full crate 5 minutes after the last thing that happened.
+- **Higher risk:** all of that money is carried (`RiskMoney`) and only goes to the wallet outside the zone. Knocked out or busted first, and it is gone; a player who did the knocking out gets it.
+- **Going in counts at the line, going out 8 m past it** (`ZoneWatch`). In a house the porch counts.
+- **The crew** (`Rival`) leaves cars and houses alone, sees somebody on foot within 24 m, and follows no farther than 48 m from its place. They take aim for 1.05 s with the same red line as officers. They are wardrobe characters made from a number, the same in every game.
+- **Police:** a fist fight in a zone brings no star, a shot 1 instead of 2, taking the stash 2. Officers work there as anywhere else.
+- **On the screen** (`ZoneHud`): inside a zone the minimap has a red frame and a strip *in* it (crew left, money carried), so it can never cover anything. The banner for in and out has the place of the crime banner, which goes first. Both maps show the zones and crates.
+- **Shared:** `zone` messages and `z|...` (`CrewState`). **One game moves the crew for everybody close:** the relay picks the first one there, and somebody else when that one leaves or is silent for 6 s. The relay keeps who is down, who was first at the crate and when the crew is back. `CREWS` in `world.js` must match the crews in the asset. A relay from before this update does not know the zones, and then every game plays them alone.
+- Tests: `ZoneRulesTests` (no game needed), `YpsiZoneTests`, `YpsiZonePhoneTests`, `YpsiZoneOnlineTests`, and the relay's own tests.
 
 ### Settings, graphics and touch
 - The **gear** beside the Yber button, or **Esc**, opens `SettingsMenu`: three presets, Day Speed, Audio (see "Sound"), Show Touch Controls, the steering style (Buttons or Thumbstick) and Steering Sensitivity (50 to 150%), and "Put my car back" (the same as R, which a phone does not have). It is also the pause menu: the car is held and the Yber clock waits (`Controls.Paused`). Time itself does not stop, because it cannot in multiplayer.
@@ -395,7 +408,7 @@ lil-ypsi-unity/MapDownloads/  raw map downloads, about 300 MB, not saved in Git
 - **Police:** while cruisers are after a player, that player's game sends them 8 times a second (`c|milliseconds|`, then 18 fields per cruiser, see `CopState`), and everybody else sees the cruisers, lights, siren and officers. They are pictures only: everybody is chased by their own police. A relay started before January 1, 2027 drops these messages, so start it again after an update.
 - **Fights:** short messages `f|...` (`FightNews`): punch, shot, an officer's shot, reload, "I was hit", and a hit on somebody. Pistol out, fists up, knocked out, sitting and eating are flags of the position message. The relay checks every hit (distance, on foot, pistol out, a shot just before, not too fast) and tells only the one who was hit; that player's own game takes off the HP. A relay from before this update drops them, so start it again.
 - **Houses:** `house` messages (in, grab, alarm, out). The relay keeps what was taken in each house, so two players never get the same thing, and a robbed house is shut for everybody for 8 minutes. Without an answer within a second the game decides by itself. Somebody inside has the `Inside` flag and is seen only by players in the same house. A relay from before this update does not know these messages, so start it again.
-- Shared: characters, cars, names, clock, chat, fights, robbed houses, and how the police look. **Not shared yet:** passengers and cash. Everybody has their own.
+- Shared: characters, cars, names, clock, chat, fights, robbed houses, red zones, and how the police look. **Not shared yet:** passengers and cash. Everybody has their own.
 - Chat and names are cleaned twice, by the game and by the relay: no `<` or `>`, no control signs, 160 letters at most, 5 lines in 6 seconds.
 
 ### Admin menu

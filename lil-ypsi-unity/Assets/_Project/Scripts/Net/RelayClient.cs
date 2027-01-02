@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using LilYpsi.Crime;
 using LilYpsi.People;
+using LilYpsi.Zones;
 using UnityEngine;
 
 namespace LilYpsi.Net
@@ -31,6 +32,31 @@ namespace LilYpsi.Net
         public float wait;
     }
 
+    /// <summary>
+    /// Something in a red zone. To the relay: in and out (close to a crew or not), take (the crate), drop (money lost to
+    /// somebody), strike (we hit one of a crew that another game moves), and from the one who moves the crew swing, shot, ouch, hit,
+    /// alert and down. The relay answers with the whole state of the zone.
+    /// </summary>
+    public struct ZoneNews
+    {
+        /// <summary>Who did it, 0 is the relay. Only on the way in.</summary>
+        public int who;
+        public string act;
+        public int zone, rival;
+        /// <summary>Which player it is about: who was hit, who beat one of the crew, or who gets the money.</summary>
+        public int to;
+        /// <summary>A HitKind, or the stage of a swing.</summary>
+        public int kind;
+        public int cash;
+        /// <summary>Which way a hit goes, or where a shot ends.</summary>
+        public Vector3 spot;
+        public float strength;
+        // What the relay knows about the zone.
+        public int beaten, owner;
+        public bool taken;
+        public float wait;
+    }
+
     public enum Link { Solo, Connecting, Online }
 
     /// <summary>
@@ -45,6 +71,7 @@ namespace LilYpsi.Net
         readonly Dictionary<int, Peer> peers = new();
         readonly List<string> mail = new();
         readonly List<CopState> cops = new();
+        readonly List<CrewState> crew = new();
         ILine line;
         double tryAt, startedAt, wait = FirstWait;
         bool greeted, stopped;
@@ -80,6 +107,11 @@ namespace LilYpsi.Net
 
         /// <summary>Something happened in a house, or the relay tells what happened before we came.</summary>
         public event Action<HouseNews> HouseChanged;
+
+        /// <summary>Something happened in a red zone. The first one tells that this relay knows them at all.</summary>
+        public event Action<ZoneNews> ZoneChanged;
+        /// <summary>Where a crew is, from the one whose game moves it: who, zone, the crew, and the time on their clock.</summary>
+        public event Action<int, int, List<CrewState>, double> CrewMoved;
 
         /// <summary>Call this every frame with a clock that always goes on.</summary>
         public void Update(double now)
@@ -148,6 +180,8 @@ namespace LilYpsi.Net
             Joined = Left = LookChanged = null;
             Fought = null;
             HouseChanged = null;
+            ZoneChanged = null;
+            CrewMoved = null;
             Stop();
         }
 
@@ -167,6 +201,11 @@ namespace LilYpsi.Net
             if (text[0] == 'f')
             {
                 if (FightNews.TryDecode(text, out int id, out FightNews news) && peers.TryGetValue(id, out Peer fighter)) Fought?.Invoke(fighter, news);
+                return;
+            }
+            if (text[0] == 'z')
+            {
+                if (CrewState.TryDecode(text, out int id, out double time, out int zone, crew) && peers.ContainsKey(id)) CrewMoved?.Invoke(id, zone, crew, time);
                 return;
             }
             Incoming m;
@@ -195,6 +234,9 @@ namespace LilYpsi.Net
                     LookChanged?.Invoke(boss);
                     break;
                 case "house": HouseChanged?.Invoke(new HouseNews { who = m.id, act = m.act ?? "state", house = m.house, loot = m.loot, taken = m.taken, alarm = m.alarm, wait = m.wait }); break;
+                case "zone":
+                    ZoneChanged?.Invoke(new ZoneNews { who = m.id, act = m.act ?? "state", zone = m.zone, rival = m.rival, to = m.to, kind = m.kind, cash = m.cash, spot = new Vector3(m.x, m.y, m.z), strength = m.strength, beaten = m.beaten, owner = m.owner, taken = m.taken != 0, wait = m.wait });
+                    break;
                 case "clock": ClockSet?.Invoke(m.hour, m.day, m.rate); break;
                 case "chat": Said?.Invoke(m.id, CharacterProfile.CleanName(m.name), m.staff, ChatText.Clean(m.text)); break;
                 case "say": Said?.Invoke(0, "", false, ChatText.Clean(m.text)); break;
@@ -236,6 +278,12 @@ namespace LilYpsi.Net
 
         /// <summary>In, grab, alarm or out. False when nobody can hear it.</summary>
         public bool SendHouse(string act, int house, int loot = 0) => Tell(new HouseMessage { act = act, house = house, loot = loot });
+
+        public bool SendZone(ZoneNews n) => Tell(new ZoneMessage { act = n.act, zone = n.zone, rival = n.rival, to = n.to, cash = n.cash, kind = n.kind, x = Round(n.spot.x), y = Round(n.spot.y), z = Round(n.spot.z), strength = n.strength });
+        static float Round(float f) => Mathf.Round(f * 100f) / 100f;
+
+        /// <summary>The crew our game moves.</summary>
+        public void SendCrew(double time, int zone, List<CrewState> crew) { if (Online) line.Send(CrewState.Encode(time, zone, crew)); }
 
         /// <summary>The cruisers and officers after us. An empty list when the case is closed.</summary>
         public void SendCops(double time, List<CopState> cops) { if (Online) line.Send(CopState.Encode(time, cops)); }

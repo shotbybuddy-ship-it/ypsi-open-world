@@ -515,7 +515,7 @@ namespace LilYpsi.EditorTools
         }
 
         // Like the Yber beacon: an open tube of light that starts a bit under the ground.
-        static Mesh Ring(string name, float radius, float high)
+        internal static Mesh Ring(string name, float radius, float high)
         {
             const int sides = 32;
             var points = new List<Vector3>();

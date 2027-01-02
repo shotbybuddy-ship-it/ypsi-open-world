@@ -10,6 +10,7 @@ using LilYpsi.Streaming;
 using LilYpsi.UI;
 using LilYpsi.Vehicles;
 using LilYpsi.Wayfinding;
+using LilYpsi.Zones;
 using UnityEngine;
 
 namespace LilYpsi.Net
@@ -55,6 +56,7 @@ namespace LilYpsi.Net
         PlayerCombat combat;
         Town.DinerManager diners;
         PlayerHealth health;
+        RedZoneManager zones;
         float sendAt, stillAt, copsAt;
         bool copsOut;
         string sent;
@@ -79,6 +81,7 @@ namespace LilYpsi.Net
             MyCharacter.Changed += SendLook;
             ShareFights();
             ShareHouses();
+            ShareZones();
         }
 
         // The rooms are at the same place in everybody's game, so players in one house see each other by themselves. The
@@ -99,6 +102,20 @@ namespace LilYpsi.Net
             };
             // The line came back while we are in a house.
             Relay.LinkChanged += () => { if (Relay.Online && visits.Inside) Relay.SendHouse("in", visits.House); };
+        }
+
+        // One game moves the crew of a zone for everybody close to it. The relay picks whose, and it alone decides who gets the crate.
+        void ShareZones()
+        {
+            zones = FindAnyObjectByType<RedZoneManager>(FindObjectsInactive.Include);
+            if (zones == null) return;
+            zones.Send = n => Relay.SendZone(n);
+            zones.SendCrew = (zone, crew) => Relay.SendCrew(Time.realtimeSinceStartupAsDouble, zone, crew);
+            zones.NameOf = id => Relay.Peers.TryGetValue(id, out Peer p) ? p.look.name : "Somebody";
+            zones.Others = others.Values;
+            Relay.ZoneChanged += n => zones.Hear(n, Relay.Id);
+            Relay.CrewMoved += (who, zone, crew, time) => zones.Hear(who, zone, crew, time, Time.realtimeSinceStartupAsDouble);
+            Relay.LinkChanged += () => { if (!Relay.Online) zones.Alone(); };
         }
 
         void Show(Peer p)
@@ -122,6 +139,7 @@ namespace LilYpsi.Net
             {
                 if (news.what == FightNews.What.Hit)
                 {
+                    if (zones != null) zones.StruckBy(who.id);
                     health.Take(news.kind, news.way, news.strength);
                     if (news.kind != HitKind.Bullet && player.Walking) combat.Effects.Blow(person.transform.position + Vector3.up * 1.3f, news.kind == HitKind.Elbow);
                 }

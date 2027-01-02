@@ -89,6 +89,9 @@ namespace LilYpsi.Net
     /// <summary>In, grab, alarm or out, in which house. The relay answers everybody with the whole state of that house.</summary>
     [Serializable] class HouseMessage { public string t = "house"; public string act; public int house, loot; }
 
+    /// <summary>Something in a red zone. See ZoneNews for what each act means.</summary>
+    [Serializable] class ZoneMessage { public string t = "zone"; public string act; public int zone, rival, to, cash, kind; public float x, y, z, strength; }
+
     // ---- What it gets. One class with everything any message can have. ----
 
     [Serializable] class PlayerCard { public int id; public bool staff; public CharacterProfile look; }
@@ -97,9 +100,9 @@ namespace LilYpsi.Net
     class Incoming
     {
         public string t, name, text, reason, action, act;
-        public int id, day, house, loot, taken;
+        public int id, day, house, loot, taken, zone, rival, to, cash, kind, beaten, owner;
         public bool ok, staff, alarm;
-        public float hour, rate, x, y, z, yaw, wait;
+        public float hour, rate, x, y, z, yaw, wait, strength;
         public CharacterProfile look;
         public PlayerCard player;
         public PlayerCard[] players;

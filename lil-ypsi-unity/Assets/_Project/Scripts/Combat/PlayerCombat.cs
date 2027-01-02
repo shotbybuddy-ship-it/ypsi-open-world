@@ -51,6 +51,9 @@ namespace LilYpsi.Combat
         /// <summary>How far down the player aims, in degrees.</summary>
         public float AimPitch => eye != null ? Mathf.DeltaAngle(0f, eye.eulerAngles.x) : 0f;
 
+        /// <summary>In a red zone nobody calls the police for a fist fight, and shots bring fewer of them. RedZoneManager knows where that is.</summary>
+        public Func<Vector3, bool> InRedZone { get; set; } = _ => false;
+
         /// <summary>For the other players.</summary>
         public event Action<int> Swung;
         public event Action<Vector3, Vector3> Shot;
@@ -183,7 +186,7 @@ namespace LilYpsi.Combat
         void Strike(ITarget who, HitKind kind, Vector3 way, float strength)
         {
             who.Take(kind, way, strength);
-            if (who is not PoliceOfficer && kind != HitKind.Bullet) wanted.Offend(Offence.Fighting, player.Porch ?? who.Feet); // an officer reports it themselves
+            if (who is not PoliceOfficer && kind != HitKind.Bullet && !InRedZone(player.Outside)) wanted.Offend(Offence.Fighting, player.Porch ?? who.Feet); // an officer reports it themselves
             Landed?.Invoke(kind);
         }
 
@@ -203,7 +206,7 @@ namespace LilYpsi.Combat
             body.Kick();
             effects.Shot(body.Muzzle, end, solid || who != null);
             Shot?.Invoke(body.Muzzle, end);
-            wanted.Offend(Offence.GunFire, player.Outside);
+            wanted.Offend(InRedZone(player.Outside) ? Offence.RedZoneShots : Offence.GunFire, player.Outside);
             if (who == null) return;
             Vector3 way = end - person.transform.position;
             way.y = 0f;
