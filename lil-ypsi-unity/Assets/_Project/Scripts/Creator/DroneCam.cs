@@ -329,7 +329,7 @@ namespace LilYpsi.Creator
 
             Add(player, "You", () => player.Current.position + up);
             foreach (RemotePlayer other in net.Others.Values) Add(other, other.Peer.look.name, () => Where(other));
-            foreach (PoliceCar car in dispatch.Cars) Add(car, "YPD " + car.Name, () => car != null && car.OnDuty ? car.Position + up : null);
+            foreach (PoliceCar car in dispatch.Cars) Add(car, car.Name, () => car != null && car.OnDuty ? car.Position + up : null);
             foreach (RemotePlayer other in net.Others.Values)
                 foreach (RemoteCruiser car in other.Cops.Cars) if (car != null) Add(car, "YPD cruiser", () => car != null && car.gameObject.activeInHierarchy ? car.transform.position + up : null);
             around.Sort(chases, around.Count - chases, Comparer<Target>.Create((a, b) => Away(a).CompareTo(Away(b))));
